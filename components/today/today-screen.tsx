@@ -1,0 +1,89 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { useReminderFeed } from "@/components/pulse/reminder-provider";
+import { getRepositories } from "@/lib/repositories";
+import { useLiveQuery } from "@/lib/repositories/react";
+import { loadTodayExtras } from "@/lib/today/extras";
+import { buildTodayModel } from "@/lib/today/model";
+import { TodayView } from "./today-view";
+
+/** Cache key shared with onboarding, which primes it so the hand-off never shows a skeleton. */
+export const TODAY_EXTRAS_KEY = "today-extras";
+
+/** Live Today. Reads the shell's reminder feed plus study-progress extras — no duplicate subscriptions. */
+export function TodayScreen() {
+  const feed = useReminderFeed();
+  const { data, occurrences, now, ready } = feed;
+  const extras = useLiveQuery((r) => loadTodayExtras(r), [], { cacheKey: TODAY_EXTRAS_KEY });
+
+  const model = useMemo(
+    () =>
+      data && extras
+        ? buildTodayModel({
+            now,
+            subjects: data.subjects,
+            exams: data.exams,
+            deadlines: data.deadlines,
+            occurrences,
+            hasTimetable: data.hasTimetable,
+            extras,
+          })
+        : undefined,
+    [data, extras, occurrences, now],
+  );
+
+  // no user yet → invite to onboarding (once the first read has finished)
+  if (ready && !data) {
+    return (
+      <section className="flex flex-col gap-4 pt-6">
+        <h1 className="font-display text-5xl">Welcome to Cadence.</h1>
+        <p className="max-w-xl text-text-muted">Set up your semester first. It takes under a minute.</p>
+        <Link href="/onboarding" className="w-fit rounded-pill bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg">
+          Set up my semester
+        </Link>
+      </section>
+    );
+  }
+
+  if (!model || !data) return <TodaySkeleton />;
+
+  return (
+    <TodayView
+      name={data.user.name}
+      now={now}
+      model={model}
+      onCompleteDeadline={(id) => void getRepositories().deadlines.setDone(id, true)}
+      onUndoDeadline={(id) => void getRepositories().deadlines.setDone(id, false)}
+    />
+  );
+}
+
+/** Same skeleton of the page as the real thing: header, timeline, deck + rail columns. */
+function TodaySkeleton() {
+  return (
+    <div className="flex flex-col gap-8" aria-busy="true" aria-label="Loading Today">
+      <div>
+        <div className="skeleton h-12 w-2/3 max-w-md" />
+        <div className="skeleton mt-3 h-5 w-1/2 max-w-sm" />
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="skeleton h-4 w-16" />
+        <div className="skeleton h-28 w-full" />
+      </div>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-28" />
+          ))}
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="skeleton h-4 w-12" />
+          <div className="skeleton h-28" />
+          <div className="skeleton h-28" />
+        </div>
+      </div>
+    </div>
+  );
+}

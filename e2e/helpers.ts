@@ -1,0 +1,26 @@
+import { expect, type Page } from "@playwright/test";
+import { makeSamplePdf } from "../lib/dev/sample-pdf";
+
+/** Seed a believable semester (7 subjects, no timetable) through the dev tools page. */
+export async function seedFreshSemester(page: Page) {
+  await page.goto("/dev/pulse");
+  await page.getByRole("button", { name: "Fresh (as after onboarding)" }).click();
+  // the semester exists once the Pulse stops saying "No schedule yet"
+  await expect(page.getByText("Seeded: Fresh (as after onboarding)")).toBeVisible();
+}
+
+export function samplePdf(title: string, pages: number): { name: string; mimeType: string; buffer: Buffer } {
+  return { name: `${title}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(makeSamplePdf({ title, pages, prose: true })) };
+}
+
+/** Go to the first subject and upload one generated PDF; returns once its card is there. */
+export async function uploadFirstPdf(page: Page, title = "Entropy notes", pages = 60) {
+  await page.goto("/subjects");
+  await page.getByRole("link", { name: /Open .*|.+/ }).first().waitFor();
+  await page.locator('a[href^="/subjects/"]').first().click();
+  await page.waitForURL(/\/subjects\/[^/]+$/);
+  await page.locator('input[type="file"]').first().setInputFiles(samplePdf(title, pages));
+  const card = page.getByRole("link", { name: `Open ${title}` });
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  return card;
+}

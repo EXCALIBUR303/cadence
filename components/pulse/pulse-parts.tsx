@@ -1,0 +1,52 @@
+"use client";
+
+import { RollingNumber } from "@/components/motion/rolling-number";
+import type { Subject } from "@/lib/db/types";
+import { untilParts } from "@/lib/schedule/format";
+import type { ReminderTarget } from "@/lib/schedule/reminders";
+import { URGENCY_COLOR, urgencyFor } from "@/lib/schedule/urgency";
+
+/** CSS colour for a target: subject colour, tinted by urgency for exams/deadlines. */
+export function targetColor(target: ReminderTarget, subjects: Record<string, Subject>, now: number): string {
+  if (target.kind === "deadline" || target.kind === "exam") {
+    const u = urgencyFor(target.at, now);
+    if (u !== "calm") return URGENCY_COLOR[u];
+  }
+  const subject = target.subjectId ? subjects[target.subjectId] : undefined;
+  return subject ? `var(--${subject.color})` : "var(--accent)";
+}
+
+const KIND_LABEL: Record<ReminderTarget["kind"], string> = {
+  class: "Class",
+  exam: "Exam",
+  deadline: "Due",
+  custom: "Reminder",
+};
+export const kindLabel = (k: ReminderTarget["kind"]) => KIND_LABEL[k];
+
+/** "14 min", "2h 15m", "3d", "now" with the headline number rolling. */
+export function Until({ target, now, className = "" }: { target: number; now: number; className?: string }) {
+  const p = untilParts(target, now);
+  if (p.now) return <span className={className}>now</span>;
+  return (
+    <span className={`inline-flex items-baseline gap-[0.15em] ${className}`}>
+      <RollingNumber value={p.value} />
+      <span>{p.unit === "min" ? "min" : p.unit}</span>
+      {p.rest !== undefined && (
+        <span className="inline-flex items-baseline gap-[0.1em] pl-1 opacity-80">
+          <RollingNumber value={p.rest} minDigits={2} />
+          <span>m</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Plain-text "until" for aria-labels. */
+export function untilLabel(target: number, now: number): string {
+  const p = untilParts(target, now);
+  if (p.now) return "now";
+  if (p.unit === "min") return `${p.value} minutes`;
+  if (p.unit === "h") return p.rest !== undefined ? `${p.value} hours ${p.rest} minutes` : `${p.value} hours`;
+  return `${p.value} days`;
+}

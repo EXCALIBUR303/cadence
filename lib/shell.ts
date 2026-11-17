@@ -1,0 +1,52 @@
+"use client";
+
+import { create } from "zustand";
+
+export const NAV = [
+  { href: "/today", label: "Today" },
+  { href: "/subjects", label: "Subjects" },
+  { href: "/schedule", label: "Schedule" },
+] as const;
+
+/** Is `pathname` inside nav item `href`? ("/subjects/abc/study/xyz" is inside "/subjects"). */
+export function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+type ShellState = {
+  /**
+   * The header/bottom bar are hidden on /onboarding (derived from the route, so the
+   * first paint is right) until onboarding reveals them during the assembly.
+   */
+  chromeRevealed: boolean;
+  setChromeRevealed: (revealed: boolean) => void;
+  paletteOpen: boolean;
+  setPaletteOpen: (open: boolean) => void;
+  togglePalette: () => void;
+  /** Which quick-add dialog is open (from the header menu or ⌘K). */
+  quickAdd: QuickAddKind | null;
+  setQuickAdd: (kind: QuickAddKind | null) => void;
+  /** Backup & storage dialog. */
+  backupOpen: boolean;
+  setBackupOpen: (open: boolean) => void;
+};
+
+export type QuickAddKind = "deadline" | "exam" | "subject" | "upload";
+
+export const useShell = create<ShellState>((set) => ({
+  chromeRevealed: false,
+  setChromeRevealed: (chromeRevealed) => set({ chromeRevealed }),
+  paletteOpen: false,
+  setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+  togglePalette: () => set((s) => ({ paletteOpen: !s.paletteOpen })),
+  quickAdd: null,
+  setQuickAdd: (quickAdd) => set({ quickAdd }),
+  backupOpen: false,
+  setBackupOpen: (backupOpen) => set({ backupOpen }),
+}));
+
+/** Shell chrome is hidden on onboarding until the assembly reveals it, and always in Study Mode. */
+export function isChromeHidden(pathname: string, revealed: boolean): boolean {
+  if (/^\/subjects\/[^/]+\/study\//.test(pathname)) return true;
+  return pathname.startsWith("/onboarding") && !revealed;
+}

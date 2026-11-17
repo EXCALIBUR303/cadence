@@ -1,0 +1,584 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   CADENCE design tokens — source of truth: docs/BLUEPRINT.md §G
+   Dark ("Ink") is the default. Light ("Paper") applies via [data-theme="light"],
+   which the inline script in app/layout.tsx sets before first paint.
+   scripts/check-contrast.mjs parses the two blocks below — keep the
+   `--name: oklch(...)` declaration format.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces — lighter as they rise */
+  --bg: oklch(0.15 0.012 265);
+  --surface-1: oklch(0.19 0.012 265);
+  --surface-2: oklch(0.23 0.013 265);
+  --surface-3: oklch(0.27 0.014 265);
+
+  /* Hairlines (alpha over surfaces) */
+  --border: oklch(1 0 0 / 0.08);
+  --border-strong: oklch(1 0 0 / 0.14);
+
+  /* Text */
+  --text: oklch(0.95 0.005 265);
+  --text-muted: oklch(0.74 0.01 265);
+  --text-faint: oklch(0.62 0.01 265);
+
+  /* Brand accents — one per field family (blueprint §G1); Iris is the default.
+     [data-accent] on <html> picks one (set by onboarding, applied before paint). */
+  --accent-iris: oklch(0.72 0.15 275);
+  --accent-terracotta: oklch(0.74 0.13 50);
+  --accent-rose: oklch(0.74 0.14 350);
+  --accent-teal: oklch(0.76 0.11 190);
+  --accent: var(--accent-iris);
+  --accent-fg: oklch(0.16 0.02 275);
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+
+  /* Urgency is temperature, not alarm */
+  --urgency-near: oklch(0.8 0.14 75);
+  --urgency-now: oklch(0.7 0.17 30);
+  --danger: oklch(0.68 0.2 25);
+
+  /* Subject identity palette (10 hues, matched L/C, ~36deg steps) */
+  --subject-1: oklch(0.74 0.13 25);
+  --subject-2: oklch(0.74 0.13 61);
+  --subject-3: oklch(0.74 0.13 97);
+  --subject-4: oklch(0.74 0.13 133);
+  --subject-5: oklch(0.74 0.13 169);
+  --subject-6: oklch(0.74 0.13 205);
+  --subject-7: oklch(0.74 0.13 241);
+  --subject-8: oklch(0.74 0.13 277);
+  --subject-9: oklch(0.74 0.13 313);
+  --subject-10: oklch(0.74 0.13 349);
+
+  /* Study mode */
+  --paper: #f4efe6;
+  --paper-ink: #1c1a17;
+
+  /* Elevation — depth through light, shadows only on L2+ */
+  --shadow-l2: 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-l3: 0 16px 48px -16px rgb(0 0 0 / 0.6);
+  --blur-l3: 16px;
+
+  /* Radius */
+  --radius-chip: 6px;
+  --radius-card: 12px;
+  --radius-panel: 18px;
+  --radius-pill: 999px;
+
+  /* Motion — tweens (springs live in lib/motion.ts) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quart: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 130ms;
+  --dur-ui: 240ms;
+  --dur-screen: 400ms;
+  --dur-hero: 900ms;
+  --dur-ambient: 4s;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: oklch(0.985 0.004 85);
+  --surface-1: oklch(0.965 0.006 85);
+  --surface-2: oklch(0.945 0.007 85);
+  --surface-3: oklch(0.925 0.008 85);
+
+  --border: oklch(0 0 0 / 0.1);
+  --border-strong: oklch(0 0 0 / 0.18);
+
+  --text: oklch(0.2 0.015 265);
+  --text-muted: oklch(0.42 0.015 265);
+  --text-faint: oklch(0.5 0.012 265);
+
+  --accent-iris: oklch(0.55 0.17 275);
+  --accent-terracotta: oklch(0.53 0.13 45);
+  --accent-rose: oklch(0.54 0.17 355);
+  --accent-teal: oklch(0.5 0.09 195);
+  --accent-fg: oklch(0.99 0.004 85);
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+
+  --urgency-near: oklch(0.52 0.12 70);
+  --urgency-now: oklch(0.52 0.18 30);
+  --danger: oklch(0.5 0.2 25);
+
+  --subject-1: oklch(0.58 0.14 25);
+  --subject-2: oklch(0.58 0.14 61);
+  --subject-3: oklch(0.58 0.14 97);
+  --subject-4: oklch(0.58 0.14 133);
+  --subject-5: oklch(0.58 0.14 169);
+  --subject-6: oklch(0.58 0.14 205);
+  --subject-7: oklch(0.58 0.14 241);
+  --subject-8: oklch(0.58 0.14 277);
+  --subject-9: oklch(0.58 0.14 313);
+  --subject-10: oklch(0.58 0.14 349);
+
+  --shadow-l2: 0 8px 24px -12px rgb(30 30 60 / 0.22);
+  --shadow-l3: 0 16px 48px -16px rgb(30 30 60 / 0.28);
+}
+
+/* Accent selection (works in both themes because it only re-points variables). */
+[data-accent="terracotta"] {
+  --accent: var(--accent-terracotta);
+}
+[data-accent="rose"] {
+  --accent: var(--accent-rose);
+}
+[data-accent="teal"] {
+  --accent: var(--accent-teal);
+}
+
+/* ---- Tailwind theme bridge ------------------------------------------------ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-urgency-near: var(--urgency-near);
+  --color-urgency-now: var(--urgency-now);
+  --color-danger: var(--danger);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-subject-1: var(--subject-1);
+  --color-subject-2: var(--subject-2);
+  --color-subject-3: var(--subject-3);
+  --color-subject-4: var(--subject-4);
+  --color-subject-5: var(--subject-5);
+  --color-subject-6: var(--subject-6);
+  --color-subject-7: var(--subject-7);
+  --color-subject-8: var(--subject-8);
+  --color-subject-9: var(--subject-9);
+  --color-subject-10: var(--subject-10);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  --radius-chip: 6px;
+  --radius-card: 12px;
+  --radius-panel: 18px;
+  --radius-pill: 999px;
+
+  --shadow-elev-2: var(--shadow-l2);
+  --shadow-elev-3: var(--shadow-l3);
+
+  /* Type scale: 1.25 ratio, 16px base (blueprint §G2) */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.3;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.3;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.2;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.1;
+  --text-4xl--letter-spacing: -0.02em;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1.1;
+  --text-5xl--letter-spacing: -0.02em;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quart: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ---- Base ----------------------------------------------------------------- */
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  transition:
+    background-color var(--dur-ui) var(--ease-out-expo),
+    color var(--dur-ui) var(--ease-out-expo);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-chip);
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton sheen (blueprint §C rule 7). The shimmer is a transform on a pseudo-element
+   (compositor-only), not an animated background-position (repaints every frame). */
+@keyframes sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-1);
+  border-radius: var(--radius-card);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, oklch(from var(--text) l c h / 0.06) 50%, transparent 70%);
+  animation: sheen 2.4s linear infinite;
+}
+
+/* ---- Shared-element route morph (React <ViewTransition share="morph">, Next 16) --------- */
+::view-transition-group(.morph) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+/* ---- Reduced motion ---------------------------------------------------------
+   Two triggers: the OS preference, or the in-app toggle (html[data-motion="reduced"]).
+   Both collapse tweens to short opacity-friendly fades and kill ambient loops. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+  :root {
+    --dur-micro: 1ms;
+    --dur-ui: 120ms;
+    --dur-screen: 150ms;
+    --dur-hero: 150ms;
+  }
+  .skeleton::after {
+    animation: none;
+  }
+}
+
+html[data-motion="reduced"]::view-transition-group(*),
+html[data-motion="reduced"]::view-transition-old(*),
+html[data-motion="reduced"]::view-transition-new(*) {
+  animation-duration: 0.01ms !important;
+}
+
+html[data-motion="reduced"] {
+  --dur-micro: 1ms;
+  --dur-ui: 120ms;
+  --dur-screen: 150ms;
+  --dur-hero: 150ms;
+}
+
+html[data-motion="reduced"] .skeleton::after {
+  animation: none;
+}
+
+/* ---- Study Mode (blueprint §D) ------------------------------------------------
+   Quiet by design: no ambient animation anywhere in here. */
+.study-paper {
+  background: var(--surface-0, var(--bg));
+}
+:root[data-theme="light"] .study-paper {
+  background: var(--paper);
+}
+.pdf-scroller {
+  scrollbar-gutter: stable;
+}
+/* "Dimmed paper" in dark theme — a filter on the page bitmap, never an invert (breaks diagrams) */
+.pdf-scroller[data-dim] .pdf-canvas {
+  filter: brightness(0.78) sepia(0.12) contrast(0.96);
+}
+/* first paint of a page: a 120 ms opacity ease-in, direct feedback for scrolling to it, not ambient */
+@keyframes pdf-canvas-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.pdf-canvas-in {
+  animation: pdf-canvas-in 120ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdf-canvas-in {
+    animation: none;
+  }
+}
+html[data-motion="reduced"] .pdf-canvas-in {
+  animation: none;
+}
+.pdf-page {
+  border-radius: 2px;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 600ms var(--ease-out-expo, ease-out);
+}
+.pdf-page[data-flash="on"] {
+  outline-color: var(--accent);
+  transition-duration: 0ms;
+}
+
+/* pdf.js text layer (selection only — glyphs are transparent over the canvas).
+   Mirrors the essentials of pdfjs-dist/web/pdf_viewer.css without its viewer chrome. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: transparent;
+  z-index: 2;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer span[role="img"] {
+  user-select: none;
+  cursor: default;
+}
+.textLayer ::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: transparent;
+}
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/* highlight palette (multiply over the page, so text stays black) */
+.pdf-highlight,
+.hl-swatch {
+  mix-blend-mode: multiply;
+  border-radius: 2px;
+}
+.hl-swatch {
+  mix-blend-mode: normal;
+}
+[data-color="hl-yellow"] { background: oklch(0.9 0.16 95 / 0.55); }
+[data-color="hl-green"] { background: oklch(0.85 0.14 150 / 0.5); }
+[data-color="hl-blue"] { background: oklch(0.82 0.1 240 / 0.5); }
+[data-color="hl-pink"] { background: oklch(0.82 0.13 0 / 0.5); }
+.hl-swatch[data-color] { opacity: 1; filter: saturate(1.4); }
+
+/* resizable divider: a wider invisible hit area around the 1px line */
+.study-divider {
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* ---- Notes (Tiptap) — a calm document, not a block editor ----------------- */
+.notes-prose {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+.notes-prose > * + * {
+  margin-top: 0.75em;
+}
+.notes-prose h1 {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.15;
+  margin-top: 0.4em;
+}
+.notes-prose h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin-top: 1.4em;
+}
+.notes-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.2em;
+}
+.notes-prose ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.notes-prose ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.notes-prose li + li {
+  margin-top: 0.2em;
+}
+.notes-prose li > p {
+  margin: 0;
+}
+.notes-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.2em;
+}
+.notes-prose ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+}
+.notes-prose ul[data-type="taskList"] li > label {
+  margin-top: 0.3em;
+  user-select: none;
+}
+.notes-prose ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.notes-prose ul[data-type="taskList"] input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+}
+.notes-prose li[data-checked="true"] > div {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.notes-prose blockquote {
+  border-left: 2px solid var(--accent);
+  padding: 0.1em 0 0.1em 1em;
+  color: var(--text-muted);
+}
+.notes-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--surface-2);
+  border-radius: var(--radius-chip, 6px);
+  padding: 0.1em 0.35em;
+}
+.notes-prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 12px);
+  padding: 0.9em 1.1em;
+  overflow-x: auto;
+}
+.notes-prose pre code {
+  background: none;
+  padding: 0;
+}
+.notes-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  margin: 1.6em 0;
+}
+.notes-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.notes-prose p.is-empty:first-child::before,
+.notes-prose .is-empty.is-editor-empty::before,
+.notes-prose :is(p, h1, h2, h3).is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-faint);
+}
+.notes-prose :not(.is-editor-empty):is(p).is-empty:not(:focus-within)::before {
+  content: none;
+}
+/* ↗p.37 chip */
+.notes-prose .page-anchor {
+  display: inline-flex;
+  align-items: baseline;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 0 0.5em;
+  margin: 0 0.1em;
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  line-height: 1.6;
+  color: var(--accent);
+  background: var(--accent-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: 0.05em;
+}
+.notes-prose .page-anchor:hover {
+  border-color: var(--accent);
+}
+.notes-prose .page-anchor.ProseMirror-selectednode,
+.notes-prose .page-anchor:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.notes-prose .tiptap-mathematics-render,
+.notes-prose [data-type="inline-math"],
+.notes-prose [data-type="block-math"] {
+  cursor: pointer;
+}
+.notes-prose [data-type="block-math"] {
+  display: block;
+  text-align: center;
+  padding: 0.5em 0;
+}
+/* the notes are a document, not a form field: no focus box around the whole editor */
+.notes-prose:focus,
+.notes-prose:focus-visible {
+  outline: none;
+}

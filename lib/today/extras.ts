@@ -1,0 +1,101 @@
+import type { ID, Material, Subject } from "@/lib/db/types";
+import type { Repositories } from "@/lib/repositories/create";
+
+/** Study-progress data Today needs on top of the reminder feed. */
+export interface Coverage {
+  revised: number;
+  total: number;
+}
+
+export interface NextMaterial {
+  id: ID;
+  title: string;
+  subjectId: ID;
+}
+
+export interface TodayExtras {
+  /** revised / total materials per subject (ring on each card) */
+  subjectCoverage: Record<ID, Coverage>;
+  /** per upcoming exam: coverage of its syllabus and the next thing to revise */
+  examCoverage: Record<ID, Coverage & { next?: NextMaterial }>;
+  /** the most recent study session, if the material still exists */
+  resume?: { materialId: ID; subjectId: ID; subjectName: string; title: string; page: number; pageCount: number };
+}
+
+export const EMPTY_EXTRAS: TodayExtras = { subjectCoverage: {}, examCoverage: {} };
+
+/** Materials in reading order: by unit (group order), then their order; unsorted last. */
+export function inReadingOrder(materials: Material[], groupOrder: Map<ID, number>): Material[] {
+  const rank = (m: Material) => (m.groupId !== undefined ? (groupOrder.get(m.groupId) ?? Infinity) : Infinity);
+  return [...materials].sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    return ra === rb ? a.order - b.order : ra < rb ? -1 : 1;
+  });
+}
+
+/**
+ * Read everything Today needs about study progress. Used inside a live query, so it
+ * re-runs when materials, sessions, exams or subjects change.
+ */
+export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras> {
+  const user = await repos.users.current();
+  const semester = user ? await repos.semesters.current(user.id) : undefined;
+  if (!semester) return EMPTY_EXTRAS;
+
+  const subjects = (await repos.subjects.listBySemester(semester.id)) as Subject[];
+  const subjectIds = new Set(subjects.map((s) => s.id));
+  const exams = (await repos.exams.listAll()).filter((e) => e.status === "upcoming" && subjectIds.has(e.subjectId));
+
+  const perSubject = new Map<ID, { groups: Map<ID, number>; materials: Material[] }>();
+  for (const s of subjects) {
+    const [groups, materials] = await Promise.all([
+      repos.materialGroups.listBySubject(s.id),
+      repos.materials.listBySubject(s.id),
+    ]);
+    perSubject.set(s.id, { groups: new Map(groups.map((g) => [g.id, g.order])), materials });
+  }
+
+  const subjectCoverage: TodayExtras["subjectCoverage"] = {};
+  for (const [id, { materials }] of perSubject) {
+    subjectCoverage[id] = {
+      revised: materials.filter((m) => m.revisionState === "revised").length,
+      total: materials.length,
+    };
+  }
+
+  const examCoverage: TodayExtras["examCoverage"] = {};
+  for (const e of exams) {
+    const entry = perSubject.get(e.subjectId);
+    if (!entry) continue;
+    const scope = e.syllabusGroupIds.length
+      ? entry.materials.filter((m) => m.groupId !== undefined && e.syllabusGroupIds.includes(m.groupId))
+      : entry.materials; // no syllabus chosen yet → the whole subject counts
+    const ordered = inReadingOrder(scope, entry.groups);
+    const nextUp = ordered.find((m) => m.revisionState !== "revised");
+    examCoverage[e.id] = {
+      revised: scope.filter((m) => m.revisionState === "revised").length,
+      total: scope.length,
+      next: nextUp ? { id: nextUp.id, title: nextUp.title, subjectId: e.subjectId } : undefined,
+    };
+  }
+
+  let resume: TodayExtras["resume"];
+  const session = await repos.studySessions.latest();
+  if (session) {
+    const material = await repos.materials.get(session.materialId);
+    const subject = material ? subjects.find((s) => s.id === material.subjectId) : undefined;
+    if (material && subject) {
+      resume = {
+        materialId: material.id,
+        subjectId: subject.id,
+        subjectName: subject.name,
+        title: material.title,
+        page: material.lastPage,
+        pageCount: material.pageCount,
+      };
+    }
+  }
+
+  return { subjectCoverage, examCoverage, resume };
+}

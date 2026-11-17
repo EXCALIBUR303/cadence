@@ -1,0 +1,151 @@
+"use client";
+
+import { useState } from "react";
+import { useReminderFeed } from "@/components/pulse/reminder-provider";
+import { useClock } from "@/lib/clock";
+import { addAlarmIn, addClassIn, addDeadlineIn, addExamIn, clearAll, ensureDemoBase, noonToday, seedStudyDemo, seedTodayDemo, type TodayDemoOptions } from "@/lib/dev/demo";
+import { makeSamplePdf } from "@/lib/dev/sample-pdf";
+import { readPdf } from "@/lib/materials/pdf";
+import { studyHref } from "@/lib/routes";
+import { useRouter } from "next/navigation";
+import { useFocus } from "@/lib/focus";
+import { getRepositories } from "@/lib/repositories";
+import { formatClock, formatUntil } from "@/lib/schedule/format";
+
+/** App time (real time + dev offset), read at click time. */
+const now = () => Date.now() + useClock.getState().offsetMs;
+
+const btn =
+  "rounded-pill border border-border-strong px-3.5 py-1.5 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text active:scale-[0.97]";
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-mono text-xs uppercase tracking-widest text-text-faint">{title}</h2>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </section>
+  );
+}
+
+export function PulseDevTools() {
+  const feed = useReminderFeed();
+  const offset = useClock((s) => s.offsetMs);
+  const setOffset = useClock((s) => s.setOffset);
+  const focusActive = useFocus((s) => s.active);
+  const setFocus = useFocus((s) => s.setActive);
+  const [log, setLog] = useState("");
+  const router = useRouter();
+
+  const run = (label: string, fn: () => Promise<unknown>) => async () => {
+    try {
+      await fn();
+      setLog(label);
+    } catch (e) {
+      setLog(`${label} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+  const repos = () => getRepositories();
+
+  return (
+    <div className="flex flex-col gap-10 pt-4">
+      <header>
+        <p className="font-mono text-xs uppercase tracking-widest text-text-faint">Cadence · dev</p>
+        <h1 className="font-display text-4xl">Pulse tools</h1>
+        <p className="mt-2 max-w-xl text-sm text-text-muted">
+          Writes demo data into this browser&apos;s real local database and shifts the app clock so you can watch
+          reminders fire. Nothing here ships to production.
+        </p>
+      </header>
+
+      <Group title="Today demo (sets the app clock to 12:00 today)">
+        {(
+          [
+            ["8 subjects · 3 exams", { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true }],
+            ["1 subject · no exams", { subjects: 1, exams: 0, timetable: true, materials: false, deadlines: false }],
+            ["Fresh (as after onboarding)", { subjects: 7, exams: 0, timetable: false, materials: false, deadlines: false }],
+            ["Quiet (exams 9 d+ only)", { subjects: 5, exams: 2, timetable: true, materials: true, deadlines: true, skipSeason: true }],
+          ] as Array<[string, TodayDemoOptions & { skipSeason?: boolean }]>
+        ).map(([label, opts]) => (
+          <button
+            key={label}
+            className={btn}
+            onClick={run(`Seeded: ${label}`, async () => {
+              const noon = noonToday(Date.now());
+              setOffset(noon - Date.now());
+              await seedTodayDemo(repos(), noon, opts.skipSeason ? { ...opts, exams: 3 } : opts);
+              if (opts.skipSeason) {
+                // drop the 3-day exam so only 9 d / 40 d remain
+                const first = (await repos().exams.listAll())[0];
+                if (first) await repos().exams.remove(first.id);
+              }
+            })}
+          >
+            {label}
+          </button>
+        ))}
+      </Group>
+
+      <Group title="Seed">
+        <button className={btn} onClick={run("Demo base ready", () => ensureDemoBase(repos(), now()))}>Create demo semester + subjects</button>
+        <button
+          className={btn}
+          onClick={run("Study demo ready", async () => {
+            const pdf = makeSamplePdf({ title: "Unit 4 - Entropy", pages: 100, prose: true });
+            const ids = await seedStudyDemo(repos(), now(), pdf);
+            const info = await readPdf(new Blob([pdf as BlobPart], { type: "application/pdf" }));
+            if (info.thumbnail) await repos().materials.setThumbnail(ids.materialId, info.thumbnail);
+            router.push(studyHref(ids.subjectId, ids.materialId));
+          })}
+        >
+          Study demo: 100-page PDF
+        </button>
+        <button className={btn} onClick={run("Wiped", () => clearAll(repos()))}>Wipe all data</button>
+      </Group>
+
+      <Group title="Add a class that starts in…">
+        {[9, 25, 90].map((m) => (
+          <button key={m} className={btn} onClick={run(`Class in ${m} min`, () => addClassIn(repos(), now(), m))}>{m} min</button>
+        ))}
+      </Group>
+
+      <Group title="Add a deadline due in…">
+        {[25, 100, 600].map((m) => (
+          <button key={m} className={btn} onClick={run(`Deadline in ${m} min`, () => addDeadlineIn(repos(), now(), m))}>{m} min</button>
+        ))}
+      </Group>
+
+      <Group title="Add an exam starting in…">
+        {[90, 180, 4320].map((m) => (
+          <button key={m} className={btn} onClick={run(`Exam in ${m} min`, () => addExamIn(repos(), now(), m))}>{m >= 1440 ? `${m / 1440} days` : `${m} min`}</button>
+        ))}
+      </Group>
+
+      <Group title="Custom alarm in…">
+        <button className={btn} onClick={run("Alarm in 1 min", () => addAlarmIn(repos(), now(), 1))}>1 min</button>
+        <button className={btn} onClick={run("Alarm in 5 min", () => addAlarmIn(repos(), now(), 5))}>5 min</button>
+      </Group>
+
+      <Group title={`App clock (offset ${Math.round(offset / 60000)} min)`}>
+        {[1, 5, 10, 60].map((m) => (
+          <button key={m} className={btn} onClick={() => setOffset(useClock.getState().offsetMs + m * 60_000)}>+{m >= 60 ? `${m / 60}h` : `${m}m`}</button>
+        ))}
+        <button className={btn} onClick={() => setOffset(0)}>Reset</button>
+        <button className={btn} onClick={() => setFocus(!focusActive)}>Focus timer: {focusActive ? "on" : "off"}</button>
+      </Group>
+
+      {log && <p className="text-sm text-text-muted" data-testid="log">{log}</p>}
+
+      <section className="flex flex-col gap-2 rounded-card border border-border bg-surface-1 p-4 text-sm" data-testid="debug">
+        <h2 className="font-mono text-xs uppercase tracking-widest text-text-faint">Engine state</h2>
+        <p>app clock: <span className="tabular">{formatClock(feed.now)}</span> · ready: {String(feed.ready)} · semester: {String(feed.hasSemester)}</p>
+        <p>context events: <span className="tabular">{feed.evaluation.events.length}</span> · showing: <span className="tabular" data-testid="show-count">{feed.show.length}</span> · queued: <span className="tabular">{feed.queued.length}</span></p>
+        <ul className="flex flex-col gap-1 text-text-muted">
+          {feed.evaluation.targets.slice(0, 8).map((t) => (
+            <li key={t.id} className="tabular">{formatClock(t.at)} · {t.kind} · {t.title} · in {formatUntil(t.at, feed.now)}</li>
+          ))}
+          {feed.evaluation.targets.length === 0 && <li>no upcoming targets</li>}
+        </ul>
+      </section>
+    </div>
+  );
+}

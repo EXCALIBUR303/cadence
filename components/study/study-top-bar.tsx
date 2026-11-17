@@ -1,0 +1,229 @@
+"use client";
+
+import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { motion } from "motion/react";
+import type { Exam, Material, Subject } from "@/lib/db/types";
+import { formatTimer, remainingMs, type FocusTimer } from "@/lib/study/focus-timer";
+import type { StudyLayout } from "@/lib/study/layout";
+import { formatExamUntil } from "@/lib/schedule/format";
+import { useTransition } from "@/lib/use-transition";
+import { PulseDot } from "./study-presence";
+
+const iconBtn =
+  "grid size-9 place-items-center rounded-pill text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40";
+const menu = "z-50 min-w-52 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3";
+const menuItem =
+  "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
+
+export interface TopBarProps {
+  visible: boolean;
+  subject: Subject;
+  material: Material;
+  exam?: Exam;
+  now: number;
+  page: number;
+  pageCount: number;
+  layout: StudyLayout;
+  narrow: boolean;
+  zoom: number;
+  dark: boolean;
+  dim: boolean;
+  timer: FocusTimer;
+  timerNow: number;
+  onBack: () => void;
+  onLayout: (l: StudyLayout) => void;
+  onZoom: (dir: 1 | -1) => void;
+  onZoomReset: () => void;
+  onDim: (v: boolean) => void;
+  onRevised: (revised: boolean) => void;
+  onTimer: { start: () => void; pause: () => void; resume: () => void; stop: () => void };
+  /** the bar must stay while the pointer, focus or a menu is inside it */
+  onHold: (hold: boolean) => void;
+}
+
+/**
+ * Slim top bar (blueprint §D1): back, title, page indicator, layout toggle, focus
+ * timer, Pulse dot; exam chip when the subject has one. Desaturated chrome. Hides
+ * itself after 2s of reading; returns on pointer-near-top or any key.
+ */
+export function StudyTopBar(p: TopBarProps) {
+  const drop = useTransition("snappy");
+  const color = `var(--${p.subject.color})`;
+  const layouts: Array<{ id: StudyLayout; label: string; icon: React.ReactNode }> = [
+    { id: "split", label: "Split", icon: <SplitIcon /> },
+    { id: "pdf", label: "PDF only", icon: <PdfIcon /> },
+    { id: "notes", label: "Notes only", icon: <NotesIcon /> },
+  ];
+  const shown = p.narrow ? layouts.filter((l) => l.id !== "split") : layouts;
+
+  return (
+    <motion.header
+      initial={false}
+      animate={p.visible ? { y: 0, opacity: 1 } : { y: "-100%", opacity: 0 }}
+      transition={p.visible ? drop : { duration: 0.18 }}
+      onPointerEnter={() => p.onHold(true)}
+      onPointerLeave={() => p.onHold(false)}
+      onFocus={() => p.onHold(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) p.onHold(false);
+      }}
+      className="absolute inset-x-0 top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md"
+      style={{ filter: "saturate(0.3)" }}
+      aria-hidden={!p.visible || undefined}
+    >
+      <div className="flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-3">
+        <button type="button" onClick={p.onBack} className={iconBtn} aria-label={`Back to ${p.subject.name}`}>
+          <span aria-hidden>‹</span>
+        </button>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="size-2 shrink-0 rounded-pill" style={{ background: color }} aria-hidden />
+          <p className="min-w-0 truncate text-sm">
+            <span className="hidden text-text-muted sm:inline">{p.subject.name} · </span>
+            <span className="font-medium">{p.material.title}</span>
+          </p>
+          {p.exam && (
+            <span className="hidden shrink-0 rounded-pill border border-border px-2.5 py-0.5 text-xs text-text-muted lg:inline">
+              {p.exam.title} · {formatExamUntil(p.exam.startsAt, p.now)}
+            </span>
+          )}
+        </div>
+
+        <span className="tabular hidden shrink-0 text-xs text-text-muted sm:inline" aria-live="off">
+          p.{p.page} / {p.pageCount || "…"}
+        </span>
+
+        <div role="group" aria-label="Layout" className="flex shrink-0 items-center rounded-pill border border-border p-0.5">
+          {shown.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={p.layout === l.id}
+              aria-label={`${l.label} (⌘\\ cycles)`}
+              title={`${l.label} — ⌘\\ cycles`}
+              onClick={() => p.onLayout(l.id)}
+              className={`grid size-8 place-items-center rounded-pill transition-colors ${
+                p.layout === l.id ? "bg-surface-2 text-text" : "text-text-faint hover:text-text"
+              }`}
+            >
+              {l.icon}
+            </button>
+          ))}
+        </div>
+
+        <TimerButton timer={p.timer} now={p.timerNow} actions={p.onTimer} />
+
+        <Dropdown.Root onOpenChange={p.onHold}>
+          <Dropdown.Trigger className={iconBtn} aria-label="Study options">
+            <span aria-hidden>⋯</span>
+          </Dropdown.Trigger>
+          <Dropdown.Portal>
+            <Dropdown.Content align="end" sideOffset={8} className={menu}>
+              <Dropdown.Item className={menuItem} onSelect={() => p.onRevised(p.material.revisionState !== "revised")}>
+                {p.material.revisionState === "revised" ? "Mark not revised" : "Mark as revised"}
+                {p.material.revisionState === "revised" && <span className="text-xs text-text-faint">revised</span>}
+              </Dropdown.Item>
+              <Dropdown.Separator className="my-1.5 h-px bg-border" />
+              <Dropdown.Item className={menuItem} onSelect={(e) => (e.preventDefault(), p.onZoom(1))}>
+                Zoom in <kbd className="text-xs text-text-faint">⌘+</kbd>
+              </Dropdown.Item>
+              <Dropdown.Item className={menuItem} onSelect={(e) => (e.preventDefault(), p.onZoom(-1))}>
+                Zoom out <kbd className="text-xs text-text-faint">⌘−</kbd>
+              </Dropdown.Item>
+              <Dropdown.Item className={menuItem} onSelect={p.onZoomReset} disabled={p.zoom === 1}>
+                Fit width <span className="tabular text-xs text-text-faint">{Math.round(p.zoom * 100)}%</span>
+              </Dropdown.Item>
+              {p.dark && (
+                <Dropdown.CheckboxItem className={menuItem} checked={p.dim} onCheckedChange={p.onDim}>
+                  Dimmed paper
+                  <Dropdown.ItemIndicator>✓</Dropdown.ItemIndicator>
+                </Dropdown.CheckboxItem>
+              )}
+            </Dropdown.Content>
+          </Dropdown.Portal>
+        </Dropdown.Root>
+
+        <PulseDot onOpenChange={p.onHold} />
+      </div>
+    </motion.header>
+  );
+}
+
+function TimerButton({
+  timer,
+  now,
+  actions,
+}: {
+  timer: FocusTimer;
+  now: number;
+  actions: TopBarProps["onTimer"];
+}) {
+  const ms = remainingMs(timer, now);
+  if (timer.phase === "idle") {
+    return (
+      <button
+        type="button"
+        onClick={actions.start}
+        className="tabular inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-border px-3 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        aria-label="Start a 25 minute focus block"
+      >
+        <span className="size-1.5 rounded-pill bg-text-faint" aria-hidden />
+        {formatTimer(ms)}
+      </button>
+    );
+  }
+  const label =
+    timer.phase === "break" ? `Break, ${formatTimer(ms)} left` : timer.phase === "paused" ? `Focus paused at ${formatTimer(ms)}` : `Focusing, ${formatTimer(ms)} left`;
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-pill border border-border">
+      <button
+        type="button"
+        onClick={timer.phase === "focus" ? actions.pause : timer.phase === "paused" ? actions.resume : actions.stop}
+        aria-label={`${label}. ${timer.phase === "focus" ? "Pause" : timer.phase === "paused" ? "Resume" : "End break"}`}
+        className="tabular inline-flex h-9 items-center gap-2 rounded-l-pill pl-3 pr-2 text-xs transition-colors hover:bg-surface-2"
+        style={{ color: timer.phase === "break" ? "var(--text-muted)" : "var(--text)" }}
+      >
+        <span
+          className="size-1.5 rounded-pill"
+          style={{ background: timer.phase === "break" ? "var(--subject-5)" : timer.phase === "paused" ? "var(--text-faint)" : "var(--accent)" }}
+          aria-hidden
+        />
+        {timer.phase === "break" ? "Break " : ""}
+        {formatTimer(ms)}
+      </button>
+      <button
+        type="button"
+        onClick={actions.stop}
+        aria-label="Stop the timer"
+        className="grid h-9 w-7 place-items-center rounded-r-pill text-text-faint hover:bg-surface-2 hover:text-text"
+      >
+        <span aria-hidden className="text-xs">✕</span>
+      </button>
+    </span>
+  );
+}
+
+const svg = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.4, "aria-hidden": true } as const;
+function SplitIcon() {
+  return (
+    <svg {...svg}>
+      <rect x="2" y="3" width="12" height="10" rx="2" />
+      <path d="M9.5 3v10" />
+    </svg>
+  );
+}
+function PdfIcon() {
+  return (
+    <svg {...svg}>
+      <rect x="3.5" y="2" width="9" height="12" rx="1.5" />
+      <path d="M6 5.5h4M6 8h4M6 10.5h2.5" />
+    </svg>
+  );
+}
+function NotesIcon() {
+  return (
+    <svg {...svg}>
+      <path d="M3 4h10M3 7h10M3 10h6" />
+      <path d="M11 11.5l1.5-1.5 1.5 1.5-1.5 1.5z" />
+    </svg>
+  );
+}

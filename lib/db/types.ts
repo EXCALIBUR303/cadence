@@ -1,0 +1,224 @@
+/**
+ * Cadence data model — blueprint §E2.
+ *
+ * Conventions
+ *  - ids are UUID strings
+ *  - calendar dates are local `YYYY-MM-DD` strings (ISODate), clock times `HH:mm` (HHmm)
+ *  - instants (startsAt, dueAt, createdAt, ...) are epoch milliseconds
+ *  - subject colours are token keys ("subject-3"), never hex
+ */
+
+export type ID = string;
+export type ISODate = string;
+export type HHmm = string;
+export type EpochMs = number;
+
+export type FieldId =
+  | "engineering"
+  | "architecture"
+  | "design"
+  | "sciences"
+  | "commerce"
+  | "medicine"
+  | "law"
+  | "arts"
+  | "other";
+
+export type AccentKey = "iris" | "terracotta" | "rose" | "teal";
+export type ThemePref = "dark" | "light" | "system";
+export type SubjectColor =
+  | "subject-1" | "subject-2" | "subject-3" | "subject-4" | "subject-5"
+  | "subject-6" | "subject-7" | "subject-8" | "subject-9" | "subject-10";
+
+export interface User {
+  id: ID;
+  name: string;
+  field: FieldId;
+  /** discipline id within the field, or null for "keep it broad" */
+  discipline: string | null;
+  degree?: string;
+  year: number;
+  semester: number;
+  institution?: string;
+  accent: AccentKey;
+  theme: ThemePref;
+  reducedMotion: boolean;
+  createdAt: EpochMs;
+}
+
+export type WeekRotation = "none" | "AB";
+export type WeekType = "A" | "B";
+
+export interface Semester {
+  id: ID;
+  userId: ID;
+  label: string;
+  startDate: ISODate;
+  endDate: ISODate;
+  weekRotation: WeekRotation;
+  /** Which type the Monday-week containing startDate is. Ignored when rotation is "none". */
+  firstWeekType: WeekType;
+  holidays: ISODate[];
+}
+
+export interface Subject {
+  id: ID;
+  semesterId: ID;
+  name: string;
+  code?: string;
+  color: SubjectColor;
+  glyph: string;
+  order: number;
+  credits?: number;
+  faculty?: string;
+  /** Short names learned from timetable labels ("dsa", "dsal"); normalised, lower-case. */
+  aliases?: string[];
+  archived: boolean;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
+}
+
+export interface MaterialGroup {
+  id: ID;
+  subjectId: ID;
+  name: string;
+  order: number;
+}
+
+export type MaterialKind = "pdf" | "link" | "note";
+export type RevisionState = "none" | "in_progress" | "revised";
+
+export interface Material {
+  id: ID;
+  subjectId: ID;
+  groupId?: ID;
+  title: string;
+  kind: MaterialKind;
+  /** key into the `blobs` table (pdf), or a URL (link) */
+  blobRef?: string;
+  pageCount: number;
+  sizeBytes: number;
+  lastPage: number;
+  revisionState: RevisionState;
+  order: number;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
+}
+
+export interface BlobRecord {
+  id: ID;
+  data: Blob;
+}
+
+export interface Note {
+  id: ID;
+  subjectId: ID;
+  /** null/undefined = free subject notes */
+  materialId?: ID;
+  /** Tiptap JSON document */
+  doc: unknown;
+  updatedAt: EpochMs;
+}
+
+export interface HighlightRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Highlight {
+  id: ID;
+  materialId: ID;
+  page: number;
+  /** PDF-space coordinates */
+  rects: HighlightRect[];
+  color: string;
+  text: string;
+  noteBlockId?: string;
+}
+
+export interface StudySession {
+  id: ID;
+  materialId: ID;
+  startedAt: EpochMs;
+  endedAt?: EpochMs;
+  pagesViewed: number[];
+  focusBlocks: number;
+}
+
+export type SlotKind = "lecture" | "lab" | "tutorial" | "studio" | "other";
+export type WeekFilter = "all" | "A" | "B";
+
+export interface TimetableSlot {
+  id: ID;
+  semesterId: ID;
+  subjectId: ID;
+  /** 0 = Sunday ... 6 = Saturday (JS getDay) */
+  dayOfWeek: number;
+  start: HHmm;
+  end: HHmm;
+  kind: SlotKind;
+  room?: string;
+  faculty?: string;
+  weekFilter: WeekFilter;
+  batch?: string;
+}
+
+export type ExceptionType = "cancelled" | "moved" | "extra";
+
+export interface SlotException {
+  id: ID;
+  slotId: ID;
+  date: ISODate;
+  type: ExceptionType;
+  newStart?: HHmm;
+  newEnd?: HHmm;
+  room?: string;
+}
+
+export type ExamKind = "midterm" | "final" | "quiz" | "viva" | "jury" | "practical";
+export type ExamStatus = "upcoming" | "done" | "archived";
+
+export interface Exam {
+  id: ID;
+  subjectId: ID;
+  title: string;
+  kind: ExamKind;
+  startsAt: EpochMs;
+  durationMin?: number;
+  venue?: string;
+  /** material groups (units) that are in the syllabus; drives the coverage ring */
+  syllabusGroupIds: ID[];
+  status: ExamStatus;
+}
+
+export type DeadlineKind = "assignment" | "submission" | "lab_record" | "project" | "other";
+
+export interface Deadline {
+  id: ID;
+  subjectId?: ID;
+  title: string;
+  kind: DeadlineKind;
+  dueAt: EpochMs;
+  done: boolean;
+  doneAt?: EpochMs;
+  notes?: string;
+}
+
+export type ReminderSourceType = "slot" | "exam" | "deadline" | "custom";
+export type ReminderChannel = "in_app" | "system";
+
+export interface Reminder {
+  id: ID;
+  sourceType: ReminderSourceType;
+  /** slot id (all occurrences), exam id, deadline id; for "custom" the reminder's own id */
+  sourceId: ID;
+  /** minutes before the target; [] disables reminders for this source */
+  offsetsMin: number[];
+  channel: ReminderChannel;
+  snoozedUntil?: EpochMs;
+  /** custom alarms only */
+  title?: string;
+  at?: EpochMs;
+}
