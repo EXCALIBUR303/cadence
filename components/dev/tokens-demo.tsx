@@ -6,6 +6,40 @@ import { motion } from "motion/react";
 import { usePrefs } from "@/lib/prefs";
 import { springs, durations, easings, type SpringName } from "@/lib/motion";
 import { useTransition } from "@/lib/use-transition";
+import { RevealText } from "@/components/motion/reveal-text";
+import { useMagnetic } from "@/components/motion/use-magnetic";
+
+function AlmanacSamples() {
+  const [run, setRun] = useState(0);
+  const [magRef, magStyle] = useMagnetic<HTMLButtonElement>();
+  return (
+    <div className="flex flex-col gap-5 rounded-panel border border-border bg-surface-1 p-6 shadow-elev-2">
+      <p className="font-display text-5xl leading-[0.98] tracking-tight" style={{ fontWeight: 420 }}>
+        <RevealText key={run}>Good morning, Sid.</RevealText>
+      </p>
+      <p className="font-display text-lg italic text-text-muted">Friday 21 November · the unit tests are in three days.</p>
+      <div className="flex items-baseline gap-2">
+        <span className="font-display text-7xl leading-none tabular-nums" style={{ fontWeight: 380 }}>03</span>
+        <span className="tabular text-sm text-text-muted">d</span>
+        <span className="font-display text-7xl leading-none tabular-nums" style={{ fontWeight: 380 }}>05</span>
+        <span className="tabular text-sm text-text-muted">h</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <motion.button
+          ref={magRef}
+          style={magStyle}
+          type="button"
+          className="rounded-card px-5 py-3 text-sm font-medium"
+          // terracotta CTA: the field accent, whatever it is, on paper
+          onClick={() => setRun((n) => n + 1)}
+        >
+          <span className="rounded-card bg-accent px-5 py-3 text-accent-fg">Replay the reveal</span>
+        </motion.button>
+        <span className="text-xs text-text-faint">Magnetic on a fine pointer; plain with reduced motion.</span>
+      </div>
+    </div>
+  );
+}
 
 const surfaces = ["bg", "surface-1", "surface-2", "surface-3"] as const;
 const texts = ["text", "text-muted", "text-faint"] as const;
@@ -205,7 +239,7 @@ export function TokensDemo() {
         </div>
       </Section>
 
-      <Section title="Type — Geist · Instrument Serif · Geist Mono">
+      <Section title="Type — Geist · Newsreader · Geist Mono">
         <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-1 p-6">
           {scale.map(([k, cls, sample]) => (
             <div key={k} className="flex items-baseline gap-4">
@@ -224,6 +258,10 @@ export function TokensDemo() {
         </div>
       </Section>
 
+      <Section title="The Almanac — Newsreader, RevealText, useMagnetic">
+        <AlmanacSamples />
+      </Section>
+
       <Section title="Spacing · radius">
         <div className="flex flex-wrap items-end gap-4 rounded-card border border-border bg-surface-1 p-5">
           {[4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80].map((n) => (
@@ -236,8 +274,8 @@ export function TokensDemo() {
         <div className="flex flex-wrap gap-4">
           {[
             ["chip 6", "rounded-chip"],
-            ["card 12", "rounded-card"],
-            ["panel 18", "rounded-panel"],
+            ["card 10", "rounded-card"],
+            ["panel 14", "rounded-panel"],
             ["pill", "rounded-pill"],
           ].map(([l, c]) => (
             <div

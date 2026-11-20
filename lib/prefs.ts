@@ -54,14 +54,14 @@ export const usePrefs = create<Prefs>((set, get) => {
     set(patch);
   };
   return {
-    theme: "dark",
+    theme: "light",
     reducedMotion: false,
     accent: "iris",
     hydrate: () => {
       const saved = read();
       const next: Saved = {
-        theme:
-          saved.theme ?? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"),
+        // a saved choice always wins; a first visit gets the light "Parchment" theme
+        theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : "light",
         reducedMotion:
           saved.reducedMotion ?? window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         accent: saved.accent && ACCENTS.includes(saved.accent) ? saved.accent : "iris",
