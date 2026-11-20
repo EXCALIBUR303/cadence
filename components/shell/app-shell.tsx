@@ -14,14 +14,16 @@ import { BackupDialog } from "./backup-dialog";
 import { CommandPalette } from "./command-palette";
 import { QuickAddHost } from "./quick-add-host";
 import { StorageBadge } from "./storage-badge";
-import { CheckIcon, PlusIcon, SearchIcon, UserIcon } from "./icons";
+import { CheckIcon, NavScheduleIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon, StarIcon, UserIcon } from "./icons";
+
+const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon } as const;
 
 const menu =
   "z-50 min-w-48 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3";
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
 
-function NavLinks({ className = "" }: { className?: string }) {
+function NavLinks({ className = "", stacked = false }: { className?: string; stacked?: boolean }) {
   const pathname = usePathname();
   const spring = useTransition("snappy");
   const id = useId(); // desktop + mobile navs both mount; keep their indicators separate
@@ -29,14 +31,15 @@ function NavLinks({ className = "" }: { className?: string }) {
     <nav aria-label="Main" className={`flex items-center gap-1 ${className}`}>
       {NAV.map((n) => {
         const active = isActive(pathname, n.href);
+        const Icon = NAV_ICON[n.href];
         return (
           <Link
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={`relative rounded-pill px-3.5 py-1.5 text-sm transition-colors ${
-              active ? "text-text" : "text-text-muted hover:text-text"
-            }`}
+            className={`relative flex items-center rounded-pill text-sm transition-colors ${
+              stacked ? "flex-col gap-0.5 px-5 py-1 text-xs" : "gap-2 px-3.5 py-1.5"
+            } ${active ? "text-text" : "text-text-muted hover:text-text"}`}
           >
             {active && (
               <motion.span
@@ -46,7 +49,8 @@ function NavLinks({ className = "" }: { className?: string }) {
                 transition={spring}
               />
             )}
-            {n.label}
+            <Icon width={stacked ? 20 : 16} height={stacked ? 20 : 16} />
+            <span className={stacked ? undefined : "sr-only lg:not-sr-only"}>{n.label}</span>
           </Link>
         );
       })}
@@ -161,10 +165,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <motion.header {...chrome} className="sticky top-0 z-30 border-b border-border bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
+        <div className="mx-auto grid max-w-[1240px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
           <div className="flex items-center gap-6">
-            <Link href="/today" className="font-display text-2xl leading-none">
+            <Link href="/today" className="flex items-baseline gap-1.5 font-display text-[1.7rem] leading-none tracking-tight" style={{ fontWeight: 480 }}>
               Cadence
+              <StarIcon width={11} height={11} className="relative -top-2 text-accent" />
             </Link>
             <NavLinks className="hidden md:flex" />
           </div>
@@ -179,17 +184,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
-              className="hidden h-9 items-center gap-2 rounded-pill border border-border bg-surface-1 pl-3 pr-2 text-sm text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted sm:flex"
+              className="hidden h-9 items-center gap-2 whitespace-nowrap rounded-pill border border-border bg-surface-1 pl-3 pr-2 text-sm text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted lg:flex"
             >
               <SearchIcon width={15} height={15} />
-              Jump to
+              Search or jump
               <kbd className="tabular rounded-chip border border-border px-1.5 text-xs">⌘K</kbd>
             </button>
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
-              className="grid size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted sm:hidden"
+              className="grid size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted lg:hidden"
             >
               <SearchIcon />
             </button>
@@ -199,11 +204,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </motion.header>
 
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-8 sm:px-8">
+      <main id="main" className={`mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 sm:px-8 ${isActive(pathname, "/today") ? "pb-28 md:pb-14" : "pb-8"}`}>
         {children}
       </main>
-      {!hidden && (
-        <footer className="mx-auto flex w-full max-w-6xl justify-start px-4 pb-28 sm:px-8 md:pb-10">
+      {!hidden && !isActive(pathname, "/today") && (
+        <footer className="mx-auto flex w-full max-w-[1240px] justify-start px-4 pb-28 sm:px-8 md:pb-10">
           <StorageBadge />
         </footer>
       )}
@@ -213,7 +218,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         animate={hidden ? { y: "110%", opacity: 0 } : { y: "0%", opacity: 1 }}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/90 px-4 py-2 backdrop-blur-md md:hidden"
       >
-        <NavLinks className="justify-around" />
+        <NavLinks className="justify-around" stacked />
       </motion.div>
 
       <CommandPalette />

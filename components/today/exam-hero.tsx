@@ -36,7 +36,7 @@ export function ExamHero({ exam, now }: { exam: RailExam; now: number }) {
   const card = (
     <div
       className="flex flex-col gap-5 border border-border bg-surface-1 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6"
-      style={{ borderRadius: 12 }}
+      style={{ borderRadius: "var(--radius-card)" }}
     >
       <div className="sm:min-w-56">
         <div className="flex items-center gap-2">

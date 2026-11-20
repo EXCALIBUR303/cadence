@@ -1,22 +1,25 @@
 "use client";
 
+import { format } from "date-fns";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useState } from "react";
+import { RevealText } from "@/components/motion/reveal-text";
 import { Segmented } from "@/components/ui/segmented";
 import { springs } from "@/lib/motion";
 import type { TodayModel } from "@/lib/today/model";
 import { greetingFor } from "@/lib/today/summary";
-import { ContinueStrip } from "./continue-strip";
-import { DeadlineList } from "./deadline-list";
+import { useEntrance } from "./entrance";
 import { ExamHero } from "./exam-hero";
-import { ExamRail } from "./exam-rail";
+import { FooterRail } from "./footer-rail";
+import { Ledger } from "./ledger";
 import { SubjectDeck } from "./subject-deck";
 import { TimelineStrip, WeekGrid } from "./timeline-strip";
 
 type View = "Day" | "Week";
 
 /**
- * The Today composition (blueprint §C, Concept 1 "Timeline River").
+ * The Today composition, "The Almanac" (docs/redesign): masthead → exam card → ribbon
+ * (timeline) → register (subjects) beside the ledger (exams + deadlines) → footer rail.
  * Pure presentation: the live page and onboarding's assembly frame feed it the same
  * `TodayModel`, so the hand-off between them is pixel-identical.
  *
@@ -43,6 +46,8 @@ export function TodayView({
   const season = model.season;
   const railExams = season ? model.exams.filter((e) => e.id !== season.id) : model.exams;
   const flow = { layout: "position" as const, transition: springs.smooth };
+  const { play } = useEntrance(flight);
+  const greeting = `${greetingFor(new Date(now).getHours())}, ${name}.`;
 
   return (
     <LayoutGroup id="today">
@@ -56,12 +61,13 @@ export function TodayView({
         transition={{ duration: 0.8 }}
       />
 
-      <div className="relative flex flex-col gap-8">
-        <motion.header {...flow}>
-          <h1 className="font-display text-4xl sm:text-5xl">
-            {greetingFor(new Date(now).getHours())}, {name}.
+      <div className="relative flex flex-col gap-10">
+        <motion.header {...flow} className="flex flex-col gap-3">
+          <p className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</p>
+          <h1 className="font-display text-[clamp(2.75rem,6.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em]" style={{ fontWeight: 420 }}>
+            <RevealText play={play} by="word">{greeting}</RevealText>
           </h1>
-          <p className="mt-2 text-text-muted">{model.summary}</p>
+          <p className="max-w-2xl text-base text-text-muted">{model.summary}</p>
         </motion.header>
 
         <AnimatePresence initial={false} mode="popLayout">
@@ -78,7 +84,7 @@ export function TodayView({
           )}
         </AnimatePresence>
 
-        <motion.section {...flow} className="flex flex-col gap-3" aria-label="Schedule">
+        <motion.section {...flow} className="flex flex-col gap-4" aria-label="Schedule">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-mono text-xs uppercase tracking-widest text-text-faint">{view === "Day" ? "Today" : "This week"}</h2>
             {model.hasTimetable && <Segmented label="Timeline range" options={["Day", "Week"] as const} value={view} onChange={setView} />}
@@ -90,17 +96,27 @@ export function TodayView({
           )}
         </motion.section>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <motion.div {...flow} className="flex min-w-0 flex-col gap-6">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <motion.div {...flow} className="min-w-0">
             <SubjectDeck subjects={model.subjects} flight={flight} />
-            <ContinueStrip resume={model.resume} hasSubjects={model.subjects.length > 0} />
           </motion.div>
 
-          <motion.aside {...flow} className="flex flex-col gap-8">
-            <ExamRail exams={railExams} now={now} hasAny={model.exams.length > 0} />
-            <DeadlineList deadlines={model.deadlines} overdue={model.overdue} onComplete={onCompleteDeadline} onUndo={onUndoDeadline} />
-          </motion.aside>
+          <motion.div {...flow}>
+            <Ledger
+              exams={railExams}
+              hasAnyExam={model.exams.length > 0}
+              deadlines={model.deadlines}
+              overdue={model.overdue}
+              now={now}
+              onComplete={onCompleteDeadline}
+              onUndo={onUndoDeadline}
+            />
+          </motion.div>
         </div>
+
+        <motion.div {...flow}>
+          <FooterRail resume={model.resume} hasSubjects={model.subjects.length > 0} flight={flight} />
+        </motion.div>
       </div>
     </LayoutGroup>
   );

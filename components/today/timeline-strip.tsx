@@ -69,7 +69,7 @@ export function TimelineStrip({
       ref={ref}
       layoutId={TIMELINE_LAYOUT_ID}
       className="relative h-28 border border-border bg-surface-1 px-5 pt-3"
-      style={{ borderRadius: 12 }}
+      style={{ borderRadius: "var(--radius-card)" }}
       aria-label={hasTimetable ? "Today's classes" : "No timetable yet"}
     >
       <div className="relative h-full">
@@ -152,7 +152,7 @@ export function TimelineStrip({
 /** Week view: seven compact rows (rolling from today), same 08–20 scale. */
 export function WeekGrid({ week, now }: { week: WeekDay[]; now: number }) {
   return (
-    <div className="flex flex-col gap-1 border border-border bg-surface-1 p-3" style={{ borderRadius: 12 }} aria-label="This week's classes">
+    <div className="flex flex-col gap-1 border border-border bg-surface-1 p-3" style={{ borderRadius: "var(--radius-card)" }} aria-label="This week's classes">
       {week.map((day) => {
         const g = dayGeometry(day.date);
         return (

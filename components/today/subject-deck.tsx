@@ -60,7 +60,7 @@ export function SubjectDeck({ subjects, flight = false }: { subjects: DeckSubjec
       <h2 id={headingId} className="font-mono text-xs uppercase tracking-widest text-text-faint">
         Subjects
       </h2>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {subjects.map((s, i) => (
           <motion.li
             key={s.id}
@@ -70,7 +70,7 @@ export function SubjectDeck({ subjects, flight = false }: { subjects: DeckSubjec
             }}
             whileHover={allowed ? { y: -2 } : undefined}
             className="relative min-h-28 overflow-hidden border border-border bg-surface-1"
-            style={{ borderRadius: 12 }}
+            style={{ borderRadius: "var(--radius-card)" }}
           >
             <Link
               href="/subjects"

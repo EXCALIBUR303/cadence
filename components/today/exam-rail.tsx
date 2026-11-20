@@ -17,8 +17,7 @@ function ExamCard({ exam, now }: { exam: RailExam; now: number }) {
   return (
     <Link
       href="/subjects"
-      className="flex flex-col gap-3 border border-border bg-surface-1 p-4 transition-colors hover:bg-surface-2"
-      style={{ borderRadius: 12 }}
+      className="-mx-3 flex flex-col gap-3 rounded-card px-3 py-3 transition-colors hover:bg-surface-2"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-sm font-medium">

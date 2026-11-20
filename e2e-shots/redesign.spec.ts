@@ -120,4 +120,31 @@ for (const theme of THEMES) {
     await s.shot(`onboarding-field-${theme}`);
     await s.finish();
   });
+
+  test(`onboarding hand-off into Today · ${theme}`, async () => {
+    const s = await session(1280, 800);
+    const { page } = s;
+    await s.go("/dev/pulse", 400);
+    await s.setTheme(theme);
+    await page.getByRole("button", { name: "Wipe all data" }).click();
+    await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
+    await page.goto("/");
+    await page.waitForURL("**/onboarding");
+    await page.getByRole("button", { name: "Begin" }).click();
+    await page.getByPlaceholder("Your name").pressSequentially("Asha", { delay: 30 });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: /Engineering/ }).first().click();
+    await page.getByRole("button", { name: "Keep it broad" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("radio", { name: /Later/ }).click();
+    await page.getByRole("button", { name: "Finish setup" }).click();
+    await s.settle(700);
+    await s.shot(`handoff-midway-${theme}`);
+    await page.waitForURL("**/today", { timeout: 20_000 });
+    await s.settle(2200);
+    await s.shot(`handoff-landed-${theme}`);
+    await s.finish();
+  });
 }

@@ -60,29 +60,26 @@ export function TodayScreen() {
   );
 }
 
-/** Same skeleton of the page as the real thing: header, timeline, deck + rail columns. */
+/** Same skeleton of the page as the real thing: masthead, exam card, ribbon, register + ledger. */
 function TodaySkeleton() {
   return (
-    <div className="flex flex-col gap-8" aria-busy="true" aria-label="Loading Today">
-      <div>
-        <div className="skeleton h-12 w-2/3 max-w-md" />
-        <div className="skeleton mt-3 h-5 w-1/2 max-w-sm" />
-      </div>
+    <div className="flex flex-col gap-10" aria-busy="true" aria-label="Loading Today">
       <div className="flex flex-col gap-3">
+        <div className="skeleton h-5 w-40" />
+        <div className="skeleton h-16 w-2/3 max-w-xl" />
+        <div className="skeleton h-5 w-1/2 max-w-md" />
+      </div>
+      <div className="flex flex-col gap-4">
         <div className="skeleton h-4 w-16" />
         <div className="skeleton h-28 w-full" />
       </div>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
             <div key={i} className="skeleton h-28" />
           ))}
         </div>
-        <div className="flex flex-col gap-3">
-          <div className="skeleton h-4 w-12" />
-          <div className="skeleton h-28" />
-          <div className="skeleton h-28" />
-        </div>
+        <div className="skeleton h-80" />
       </div>
     </div>
   );
