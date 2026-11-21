@@ -28,3 +28,9 @@ PDF ⌘F search + page-thumbnail rail; PDF-only notes drawer; subject-level note
 
 ## Tool notes
 `/dev/pulse?demo=busy&go=/today` seeds the busy demo and redirects (for auditors with a fresh browser). MotionScore needs `PUPPETEER_EXECUTABLE_PATH` set to the installed Chrome here.
+
+## Decisions (Sid, 2026-11-21)
+- Direction **B (Instrument)**: auto sun theme + continuous palette + hero dial. No full-bleed gradient sky (that was option C).
+- **All backlog items are in scope**, not deferred: PDF ⌘F search + thumbnail rail, PDF-only notes drawer, subject-level notes page, class moves/extras (per-date exceptions), photo skew alignment, ICS/vision timetable import, Pulse thrash fix, one-row phone header.
+- Workflow: **Opus plans** (staged, one commit per stage, each with a definition of done and checks, like `IMPLEMENTATION_PLAN.md`), **Sonnet 5.5 builds** stage by stage with Sid's "continue" between stages.
+- Opus deliverable: `docs/redesign/PLAN_V2.md` (ordered stages, dependencies and risks, what to cut if too big, new dependencies justified one by one). Opus does not write app code.
