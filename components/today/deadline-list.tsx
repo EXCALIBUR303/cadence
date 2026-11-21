@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@/components/shell/icons";
+import { Linked } from "./linked";
 import { URGENCY_COLOR } from "@/lib/schedule/urgency";
 import type { DeadlineRow } from "@/lib/today/model";
 import { useTransition } from "@/lib/use-transition";
@@ -90,8 +91,9 @@ export function DeadlineList({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.14 } }}
                   transition={spring}
-                  className="flex items-center gap-3 rounded-card px-3 py-2.5 transition-colors hover:bg-surface-1"
+                  className="rounded-card transition-colors hover:bg-surface-2"
                 >
+                  <Linked subjectId={r.subjectId} color={r.color} source="ledger" className="flex items-center gap-3 rounded-card px-3 py-2.5">
                   <button
                     type="button"
                     role="checkbox"
@@ -111,6 +113,7 @@ export function DeadlineList({
                   <span className="tabular shrink-0 text-xs" style={{ color }}>
                     {r.late ? `overdue · ${r.label}` : r.label}
                   </span>
+                  </Linked>
                 </motion.li>
               );
             })}

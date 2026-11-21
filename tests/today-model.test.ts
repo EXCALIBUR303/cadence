@@ -5,7 +5,7 @@ import { createRepositories, type Repositories } from "@/lib/repositories/create
 import { countdownParts } from "@/lib/schedule/format";
 import { DAY, HOUR, MINUTE } from "@/lib/schedule/time";
 import { EMPTY_EXTRAS, loadTodayExtras, type TodayExtras } from "@/lib/today/extras";
-import { buildTodayModel, deadlineLabel, type TodayModelInput } from "@/lib/today/model";
+import { buildTodayModel, deadlineLabel, lastStudiedLine, type TodayModelInput } from "@/lib/today/model";
 
 // Monday 16 Nov 2026, 12:00
 const NOW = new Date(2026, 10, 16, 12, 0).getTime();
@@ -79,11 +79,62 @@ describe("buildTodayModel — exams", () => {
     const extras: TodayExtras = {
       subjectCoverage: { thermo: { revised: 4, total: 6 }, dsa: { revised: 0, total: 0 } },
       examCoverage: { thermo: { revised: 4, total: 6, next: { id: "m5", title: "Unit 5.pdf", subjectId: "thermo" } } },
+      subjectUnits: {},
+      lastStudied: {},
+      resumeBySubject: {},
     };
     const m = buildTodayModel(base({ exams: [exam("thermo", "thermo", at(19))], extras }));
     expect(m.exams[0].coverage).toEqual({ revised: 4, total: 6 });
     expect(m.exams[0].next?.title).toBe("Unit 5.pdf");
     expect(m.subjects.map((s) => s.coverage)).toEqual([4 / 6, null, null]);
+  });
+});
+
+describe("buildTodayModel — the register (subject rows)", () => {
+  const occ = (id: string, subjectId: string, start: number, extra: object = {}) => ({ id, subjectId, start, end: start + 90 * MINUTE, status: "scheduled" as const, ...extra });
+  const extras = (p: Partial<TodayExtras> = {}): TodayExtras => ({ ...EMPTY_EXTRAS, ...p });
+
+  it("carries units, resume, last studied, exam and the next class (with its room) per subject", () => {
+    const m = buildTodayModel(
+      base({
+        exams: [exam("thermo", "thermo", at(19))],
+        occurrences: [occ("o1", "dsa", at(18, 10), { room: "B204" }), occ("o2", "dsa", at(17, 9))],
+        extras: extras({
+          subjectUnits: { thermo: [{ groupId: "u1", name: "Unit 1", revised: 2, total: 3 }] },
+          lastStudied: { thermo: at(15, 20) },
+          resumeBySubject: { thermo: { materialId: "m1", title: "Unit 1.pdf", page: 12 } },
+        }),
+      }),
+    );
+    const [thermo, dsa, maths] = m.subjects;
+    expect(thermo.units).toEqual([{ groupId: "u1", name: "Unit 1", revised: 2, total: 3 }]);
+    expect(thermo.resume).toEqual({ materialId: "m1", title: "Unit 1.pdf", page: 12 });
+    expect(thermo.exam).toMatchObject({ id: "thermo", at: at(19) });
+    expect(thermo.lastStudiedAt).toBe(at(15, 20));
+    expect(dsa.nextClass).toEqual({ at: at(17, 9), room: undefined }); // earliest upcoming, not the first listed
+    expect(maths).toMatchObject({ units: [], nextClass: undefined, exam: undefined, resume: undefined });
+  });
+
+  it("writes the status line: exam first, then class, then next class this week, then last studied", () => {
+    const m = buildTodayModel(
+      base({
+        exams: [exam("thermo", "thermo", at(19))],
+        occurrences: [occ("o1", "dsa", at(18, 10))],
+        extras: extras({ lastStudied: { maths: at(14, 9) } }),
+      }),
+    );
+    expect(m.subjects.map((s) => s.line)).toEqual(["exam in 3d", "next class Wed 10:00", "last studied 2 days ago"]);
+  });
+
+  it("describes how long ago a subject was studied", () => {
+    expect(lastStudiedLine(NOW - HOUR, NOW)).toBe("studied today");
+    expect(lastStudiedLine(NOW - DAY, NOW)).toBe("studied yesterday");
+    expect(lastStudiedLine(NOW - 5 * DAY, NOW)).toBe("last studied 5 days ago");
+  });
+
+  it("gives every timeline class its subject and slot details for the popover", () => {
+    const m = buildTodayModel(base({ occurrences: [occ("s1@2026-11-16", "dsa", at(16, 14), { slotId: "s1", kind: "lab", date: "2026-11-16", room: "B204", faculty: "Dr Rao" })] }));
+    expect(m.classes[0]).toMatchObject({ subjectId: "dsa", slotId: "s1", kind: "lab", room: "B204", faculty: "Dr Rao", date: "2026-11-16" });
   });
 });
 
@@ -198,6 +249,42 @@ describe("loadTodayExtras (real repositories)", () => {
     for (const m of await repos.materials.listBySubject(thermo.id)) await repos.materials.setRevision(m.id, "revised");
     const done = await loadTodayExtras(repos);
     expect(done.examCoverage[ex.id]).toMatchObject({ revised: 3, total: 3, next: undefined });
+  });
+
+  it("lists each subject's units in order with revised/total, last studied, and a per-subject resume", async () => {
+    const { thermo, dsa } = await world();
+    const u2 = await repos.materialGroups.create({ subjectId: thermo.id, name: "Unit 2" });
+    const u1 = await repos.materialGroups.create({ subjectId: thermo.id, name: "Unit 1" });
+    await repos.materialGroups.reorder([u1.id, u2.id]);
+    const a = await mat(thermo.id, "A", u1.id);
+    await mat(thermo.id, "B", u1.id);
+    await mat(thermo.id, "C", u2.id);
+    await mat(thermo.id, "Loose"); // unsorted: in the subject coverage, in no unit
+    const d = await mat(dsa.id, "Arrays");
+    await repos.materials.setRevision(a.id, "revised");
+
+    let x = await loadTodayExtras(repos);
+    expect(x.subjectUnits[thermo.id].map((u) => [u.name, u.revised, u.total])).toEqual([["Unit 1", 1, 2], ["Unit 2", 0, 1]]);
+    expect(x.subjectUnits[dsa.id]).toEqual([]);
+    expect(x.lastStudied).toEqual({});
+    expect(x.resumeBySubject).toEqual({});
+
+    await repos.materials.setLastPage(a.id, 9);
+    const s1 = await repos.studySessions.start(a.id);
+    await repos.studySessions.end(s1.id, [9]);
+    await new Promise((r) => setTimeout(r, 5));
+    const s2 = await repos.studySessions.start(d.id);
+    await repos.studySessions.end(s2.id, [1]);
+    x = await loadTodayExtras(repos);
+    expect(x.resumeBySubject[thermo.id]).toEqual({ materialId: a.id, title: "A", page: 9 });
+    expect(x.resumeBySubject[dsa.id]).toMatchObject({ materialId: d.id });
+    expect(x.lastStudied[dsa.id]).toBeGreaterThan(x.lastStudied[thermo.id]);
+
+    // deleting the material removes its sessions, so the subject has no resume or last-studied again
+    await repos.materials.remove(d.id);
+    x = await loadTodayExtras(repos);
+    expect(x.resumeBySubject[dsa.id]).toBeUndefined();
+    expect(x.lastStudied[dsa.id]).toBeUndefined();
   });
 
   it("resumes the latest study session at the last page, and ignores deleted materials", async () => {

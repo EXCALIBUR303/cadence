@@ -20,12 +20,11 @@ import { GlyphRing } from "@/components/today/subject-deck";
 import type { Subject } from "@/lib/db/types";
 import { arrayMove } from "@/lib/materials/board";
 import { getRepositories } from "@/lib/repositories";
-import { subjectHref } from "@/lib/routes";
+import { subjectHref, subjectTransitionName } from "@/lib/routes";
 import { subjectColorAt } from "@/lib/seeds/catalog";
 import { materialStats } from "@/lib/subjects/stats";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
-import { subjectTransitionName } from "./subject-screen";
 
 interface CardInfo {
   subject: Subject;

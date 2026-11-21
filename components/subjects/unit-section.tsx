@@ -5,6 +5,7 @@ import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sort
 import { CSS } from "@dnd-kit/utilities";
 import type { Material, MaterialGroup } from "@/lib/db/types";
 import { UNSORTED } from "@/lib/materials/board";
+import { unitAnchor } from "@/lib/routes";
 import { materialStats } from "@/lib/subjects/stats";
 import { EditableText } from "./editable-text";
 import { SortableMaterialCard, type MaterialCardActions } from "./material-card";
@@ -83,7 +84,8 @@ export function UnitSection({
 
   return (
     <section
-      className="flex flex-col gap-3"
+      id={group ? unitAnchor(group.id) : undefined}
+      className="flex scroll-mt-24 flex-col gap-3"
       aria-label={group ? `Unit: ${group.name}` : "Unsorted materials"}
     >
       <header className="flex items-center gap-2">

@@ -1,4 +1,4 @@
-import type { ID, Material, Subject } from "@/lib/db/types";
+import type { ID, Material, MaterialGroup, Subject } from "@/lib/db/types";
 import type { Repositories } from "@/lib/repositories/create";
 
 /** Study-progress data Today needs on top of the reminder feed. */
@@ -13,16 +13,30 @@ export interface NextMaterial {
   subjectId: ID;
 }
 
+/** One unit of a subject (in unit order) with how much of it is revised. */
+export interface UnitProgress {
+  groupId: ID;
+  name: string;
+  revised: number;
+  total: number;
+}
+
 export interface TodayExtras {
   /** revised / total materials per subject (ring on each card) */
   subjectCoverage: Record<ID, Coverage>;
   /** per upcoming exam: coverage of its syllabus and the next thing to revise */
   examCoverage: Record<ID, Coverage & { next?: NextMaterial }>;
+  /** per subject: its units in order, with revised/total (Register expand, later the exam ticks) */
+  subjectUnits: Record<ID, UnitProgress[]>;
+  /** per subject: when a PDF of it was last opened for study (epoch ms) */
+  lastStudied: Record<ID, number>;
+  /** per subject: the PDF and page its latest study session left off at */
+  resumeBySubject: Record<ID, { materialId: ID; title: string; page: number }>;
   /** the most recent study session, if the material still exists */
   resume?: { materialId: ID; subjectId: ID; subjectName: string; title: string; page: number; pageCount: number };
 }
 
-export const EMPTY_EXTRAS: TodayExtras = { subjectCoverage: {}, examCoverage: {} };
+export const EMPTY_EXTRAS: TodayExtras = { subjectCoverage: {}, examCoverage: {}, subjectUnits: {}, lastStudied: {}, resumeBySubject: {} };
 
 /** Materials in reading order: by unit (group order), then their order; unsorted last. */
 export function inReadingOrder(materials: Material[], groupOrder: Map<ID, number>): Material[] {
@@ -47,13 +61,13 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
   const subjectIds = new Set(subjects.map((s) => s.id));
   const exams = (await repos.exams.listAll()).filter((e) => e.status === "upcoming" && subjectIds.has(e.subjectId));
 
-  const perSubject = new Map<ID, { groups: Map<ID, number>; materials: Material[] }>();
+  const perSubject = new Map<ID, { groups: Map<ID, number>; groupList: MaterialGroup[]; materials: Material[] }>();
   for (const s of subjects) {
     const [groups, materials] = await Promise.all([
       repos.materialGroups.listBySubject(s.id),
       repos.materials.listBySubject(s.id),
     ]);
-    perSubject.set(s.id, { groups: new Map(groups.map((g) => [g.id, g.order])), materials });
+    perSubject.set(s.id, { groups: new Map(groups.map((g) => [g.id, g.order])), groupList: [...groups].sort((a, b) => a.order - b.order), materials });
   }
 
   const subjectCoverage: TodayExtras["subjectCoverage"] = {};
@@ -62,6 +76,14 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
       revised: materials.filter((m) => m.revisionState === "revised").length,
       total: materials.length,
     };
+  }
+
+  const subjectUnits: TodayExtras["subjectUnits"] = {};
+  for (const [id, { groupList, materials }] of perSubject) {
+    subjectUnits[id] = groupList.map((g) => {
+      const inUnit = materials.filter((m) => m.groupId === g.id);
+      return { groupId: g.id, name: g.name, revised: inUnit.filter((m) => m.revisionState === "revised").length, total: inUnit.length };
+    });
   }
 
   const examCoverage: TodayExtras["examCoverage"] = {};
@@ -97,5 +119,19 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
     }
   }
 
-  return { subjectCoverage, examCoverage, resume };
+  // last studied + per-subject resume, from every session whose material still exists
+  const lastStudied: TodayExtras["lastStudied"] = {};
+  const resumeBySubject: TodayExtras["resumeBySubject"] = {};
+  const materialById = new Map<ID, Material>();
+  for (const { materials } of perSubject.values()) for (const m of materials) materialById.set(m.id, m);
+  for (const sess of await repos.studySessions.listAll()) {
+    const m = materialById.get(sess.materialId);
+    if (!m) continue; // deleted material, or one from another semester
+    if (sess.startedAt >= (lastStudied[m.subjectId] ?? 0)) {
+      lastStudied[m.subjectId] = sess.startedAt;
+      resumeBySubject[m.subjectId] = { materialId: m.id, title: m.title, page: m.lastPage };
+    }
+  }
+
+  return { subjectCoverage, examCoverage, subjectUnits, lastStudied, resumeBySubject, resume };
 }

@@ -1,3 +1,8 @@
 /** Route helpers so links stay consistent as Steps 6–7 fill the pages in. */
 export const subjectHref = (subjectId: string) => `/subjects/${subjectId}`;
 export const studyHref = (subjectId: string, materialId: string) => `/subjects/${subjectId}/study/${materialId}`;
+
+/** Same name on a subject's Today row, its Subjects grid card and its page header: React morphs one into the next. */
+export const subjectTransitionName = (id: string) => `subject-${id}`;
+/** A unit's anchor on the subject page (the Register's unit chips link here). */
+export const unitAnchor = (groupId: string) => `unit-${groupId}`;

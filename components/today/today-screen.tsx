@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { getRepositories } from "@/lib/repositories";
 import { useLiveQuery } from "@/lib/repositories/react";
+import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
 import { loadTodayExtras } from "@/lib/today/extras";
 import { buildTodayModel } from "@/lib/today/model";
 import { TodayView } from "./today-view";
@@ -17,6 +18,9 @@ export function TodayScreen() {
   const feed = useReminderFeed();
   const { data, occurrences, now, ready } = feed;
   const extras = useLiveQuery((r) => loadTodayExtras(r), [], { cacheKey: TODAY_EXTRAS_KEY });
+  // Keeps the Subjects data cache warm, so a Register row's page renders in the same commit as the
+  // click and React can morph the row into the page header (a page that suspends first can't pair).
+  useSubjectsData();
 
   const model = useMemo(
     () =>

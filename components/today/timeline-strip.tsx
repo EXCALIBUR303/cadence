@@ -58,9 +58,9 @@ export function TimelineStrip({
 
   // Ghost week: believable example capsules, clearly not real data.
   const ghost: StripClass[] = [
-    { id: "g1", title: "Lecture", start: g.at(9), end: g.at(10, 30), color: "var(--border-strong)" },
-    { id: "g2", title: "Lab", start: g.at(11, 30), end: g.at(13, 30), color: "var(--border-strong)" },
-    { id: "g3", title: "Tutorial", start: g.at(15), end: g.at(16), color: "var(--border-strong)" },
+    { id: "g1", subjectId: "", title: "Lecture", start: g.at(9), end: g.at(10, 30), color: "var(--border-strong)" },
+    { id: "g2", subjectId: "", title: "Lab", start: g.at(11, 30), end: g.at(13, 30), color: "var(--border-strong)" },
+    { id: "g3", subjectId: "", title: "Tutorial", start: g.at(15), end: g.at(16), color: "var(--border-strong)" },
   ];
   const shown = hasTimetable ? classes : ghost;
 
@@ -84,7 +84,12 @@ export function TimelineStrip({
           const past = hasTimetable && c.end <= now;
           const current = hasTimetable && c.start <= now && now < c.end;
           return (
-            <div key={c.id} className="absolute top-8 h-12" style={{ left: g.pct(c.start), width: g.width(c.start, c.end) }}>
+            <div
+              key={c.id}
+              data-subject={hasTimetable ? c.subjectId : undefined}
+              style={{ "--tint": c.color, left: g.pct(c.start), width: g.width(c.start, c.end) } as React.CSSProperties}
+              className="absolute top-8 h-12 transition-opacity duration-150"
+            >
               {current && allowed && (
                 <motion.span
                   aria-hidden

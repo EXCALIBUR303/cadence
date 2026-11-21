@@ -54,6 +54,14 @@ for (const theme of THEMES) {
     await s.setTheme(theme);
     await s.go("/today", 2200);
     await s.shot(`today-${theme}-1440`, true);
+    // a Register row hovered (linked highlighting), then opened in place
+    const row = s.page.locator("ul > li [data-subject] a[href^='/subjects/']").first();
+    await row.hover();
+    await s.settle(600);
+    await s.shot(`register-hover-${theme}`, true);
+    await s.page.getByRole("button", { name: /^Expand / }).first().click();
+    await s.settle(700);
+    await s.shot(`register-open-${theme}`, true);
     for (const w of [1024, 768, 375]) {
       await s.page.setViewportSize({ width: w, height: w === 375 ? 812 : 900 });
       await s.go("/today", 1600);

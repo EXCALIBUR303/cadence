@@ -2,11 +2,12 @@
 
 import { format } from "date-fns";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RevealText } from "@/components/motion/reveal-text";
 import { Segmented } from "@/components/ui/segmented";
 import { springs } from "@/lib/motion";
 import type { TodayModel } from "@/lib/today/model";
+import { useSubjectFocusRoot } from "@/lib/today/focus";
 import { greetingFor } from "@/lib/today/summary";
 import { useEntrance } from "./entrance";
 import { ExamHero } from "./exam-hero";
@@ -47,6 +48,8 @@ export function TodayView({
   const railExams = season ? model.exams.filter((e) => e.id !== season.id) : model.exams;
   const flow = { layout: "position" as const, transition: springs.smooth };
   const { play } = useEntrance(flight);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useSubjectFocusRoot(rootRef);
   const greeting = `${greetingFor(new Date(now).getHours())}, ${name}.`;
 
   return (
@@ -61,7 +64,7 @@ export function TodayView({
         transition={{ duration: 0.8 }}
       />
 
-      <div className="relative flex flex-col gap-10">
+      <div ref={rootRef} className="relative flex flex-col gap-10">
         <motion.header {...flow} className="flex flex-col gap-3">
           <p className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</p>
           <h1 className="font-display text-[clamp(2.75rem,6.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em]" style={{ fontWeight: 420 }}>
@@ -98,7 +101,7 @@ export function TodayView({
 
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
           <motion.div {...flow} className="min-w-0">
-            <SubjectDeck subjects={model.subjects} flight={flight} />
+            <SubjectDeck subjects={model.subjects} now={now} flight={flight} />
           </motion.div>
 
           <motion.div {...flow}>

@@ -9,15 +9,17 @@ import { URGENCY_COLOR } from "@/lib/schedule/urgency";
 import type { RailExam } from "@/lib/today/model";
 import { useTransition } from "@/lib/use-transition";
 import { CoverageBar } from "./coverage-bar";
+import { Linked } from "./linked";
 import { ExamCountdown } from "./exam-countdown";
 
 /** ≤7 days but not the season hero: a full card with its coverage bar. */
 function ExamCard({ exam, now }: { exam: RailExam; now: number }) {
   const c = exam.coverage;
   return (
+    <Linked subjectId={exam.subjectId} color={exam.color} source="ledger" className="-mx-3 rounded-card">
     <Link
       href="/subjects"
-      className="-mx-3 flex flex-col gap-3 rounded-card px-3 py-3 transition-colors hover:bg-surface-2"
+      className="flex flex-col gap-3 rounded-card px-3 py-3 transition-colors hover:bg-surface-2"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
@@ -33,15 +35,17 @@ function ExamCard({ exam, now }: { exam: RailExam; now: number }) {
         {format(exam.at, "EEE d MMM · HH:mm")} · {c.total === 0 ? "No materials yet" : `${c.revised}/${c.total} revised`}
       </p>
     </Link>
+    </Linked>
   );
 }
 
 /** 8–30 days: one quiet line. */
 function ExamRow({ exam, now }: { exam: RailExam; now: number }) {
   return (
+    <Linked subjectId={exam.subjectId} color={exam.color} source="ledger" className="rounded-card">
     <Link
       href="/subjects"
-      className="flex items-center justify-between gap-3 rounded-card px-3 py-2.5 text-sm transition-colors hover:bg-surface-1"
+      className="flex items-center justify-between gap-3 rounded-card px-3 py-2.5 text-sm transition-colors hover:bg-surface-2"
     >
       <span className="flex min-w-0 items-center gap-2.5">
         <span className="size-2 shrink-0 rounded-pill" style={{ background: exam.color }} aria-hidden />
@@ -51,6 +55,7 @@ function ExamRow({ exam, now }: { exam: RailExam; now: number }) {
         <ExamCountdown at={exam.at} now={now} size="sm" />
       </span>
     </Link>
+    </Linked>
   );
 }
 

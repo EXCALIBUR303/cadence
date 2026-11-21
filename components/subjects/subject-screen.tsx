@@ -8,6 +8,7 @@ import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { GlyphRing } from "@/components/today/subject-deck";
 import { getRepositories } from "@/lib/repositories";
+import { subjectTransitionName } from "@/lib/routes";
 import { formatExamUntil } from "@/lib/schedule/format";
 import { materialStats } from "@/lib/subjects/stats";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
@@ -15,8 +16,7 @@ import { EditableText } from "./editable-text";
 import { MaterialsBoard } from "./materials-board";
 import { SubjectSide } from "./subject-side";
 
-/** Same name on the Subjects grid card and this header: React morphs one into the other. */
-export const subjectTransitionName = (id: string) => `subject-${id}`;
+export { subjectTransitionName };
 
 export function SubjectScreen() {
   const { subjectId } = useParams<{ subjectId: string }>();

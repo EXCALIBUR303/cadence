@@ -370,6 +370,8 @@ export function createRepositories(db: CadenceDB) {
       await db.studySessions.update(id, { endedAt: now(), pagesViewed, focusBlocks });
     },
     listByMaterial: (materialId: ID) => db.studySessions.where("materialId").equals(materialId).toArray(),
+    /** Every session, oldest first: Today derives "last studied" and per-subject Resume from it. */
+    listAll: () => db.studySessions.orderBy("startedAt").toArray(),
     /** Most recently started session overall — powers the "Continue" strip. */
     async latest(): Promise<StudySession | undefined> {
       return db.studySessions.orderBy("startedAt").last();

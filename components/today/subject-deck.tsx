@@ -1,13 +1,21 @@
 "use client";
 
-import { motion } from "motion/react";
+import { differenceInCalendarDays, format } from "date-fns";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useId } from "react";
+import { ViewTransition, useId, useState } from "react";
 import { SubjectGlyph } from "@/components/glyphs";
-import { springs } from "@/lib/motion";
+import { RollingNumber } from "@/components/motion/rolling-number";
+import { ArrowIcon } from "@/components/shell/icons";
+import { springs, tweens } from "@/lib/motion";
+import { studyHref, subjectHref, subjectTransitionName, unitAnchor } from "@/lib/routes";
+import { formatClock } from "@/lib/schedule/format";
+import { useShell } from "@/lib/shell";
+import { useSubjectFocusProps } from "@/lib/today/focus";
 import type { DeckSubjectModel } from "@/lib/today/model";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { useTransition } from "@/lib/use-transition";
+import { Contour } from "./contour";
 
 export type DeckSubject = DeckSubjectModel;
 
@@ -44,63 +52,218 @@ export function GlyphRing({ glyph, color, coverage, size = 40 }: { glyph: string
   );
 }
 
-/** Shared-layout id, so an onboarding chip can fly into its card (blueprint §B1 step 8). */
+/** Shared-layout id, so an onboarding chip can fly into its row (blueprint §B1 step 8). */
 export const subjectLayoutId = (id: string) => `subject-${id}`;
 
-/**
- * The subject deck. Used by Today and by onboarding's assembly frame — identical
- * markup in both, which is what makes the hand-off seamless.
- * `flight` staggers the shared-layout flight of each card (onboarding only).
- */
-export function SubjectDeck({ subjects, flight = false }: { subjects: DeckSubject[]; flight?: boolean }) {
-  const allowed = useMotionAllowed();
-  const headingId = useId(); // hidden copies of a route can coexist in the DOM (Activity)
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3" aria-labelledby={headingId}>
+    <div className="flex items-baseline gap-3 text-sm">
+      <dt className="w-24 shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint">{label}</dt>
+      <dd className="min-w-0 text-text-muted">{children}</dd>
+    </div>
+  );
+}
+
+/** One subject: a row that opens its page (morphing into the page header) and unfolds in place. */
+function RegisterRow({
+  s,
+  index,
+  now,
+  open,
+  onOpenChange,
+  flight,
+}: {
+  s: DeckSubject;
+  index: number;
+  now: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  flight: boolean;
+}) {
+  const allowed = useMotionAllowed();
+  const settle = useTransition("settle");
+  const ink = useTransition(tweens.ink);
+  const panelId = useId();
+  const focus = useSubjectFocusProps(s.id, "register");
+  const color = `var(--${s.color})`;
+  const pct = s.coverage === null ? null : Math.round(s.coverage * 100);
+
+  return (
+    <motion.li
+      layout="position"
+      transition={settle}
+      className="group/row relative"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight" && !open) onOpenChange(true);
+        else if ((e.key === "ArrowLeft" || e.key === "Escape") && open) {
+          e.stopPropagation();
+          onOpenChange(false);
+        }
+      }}
+    >
+      <ViewTransition name={flight ? undefined : subjectTransitionName(s.id)} share="morph" default="none">
+        <motion.div
+          layoutId={subjectLayoutId(s.id)}
+          transition={{ layout: flight && allowed ? { ...springs.gentle, delay: Math.min(index, 8) * 0.05 } : springs.settle }}
+          data-subject={s.id}
+          style={{ "--tint": color, borderRadius: open ? "var(--radius-card) var(--radius-card) 0 0" : "var(--radius-card)" } as React.CSSProperties}
+          className="relative overflow-hidden border border-border bg-surface-1 transition-[background-color,opacity] duration-150 hover:bg-surface-2"
+          {...focus}
+        >
+          <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: color }} aria-hidden />
+          <Contour
+            id={s.id}
+            className="opacity-0 transition-opacity duration-200 group-hover/row:opacity-[0.1] group-focus-within/row:opacity-[0.1]"
+          />
+          <div className="relative flex items-center gap-3.5 py-3.5 pl-5 pr-2">
+            <GlyphRing glyph={s.glyph} color={color} coverage={s.coverage} size={40} />
+            <Link
+              href={subjectHref(s.id)}
+              aria-label={`${s.name}. ${s.line}`}
+              className="min-w-0 flex-1 rounded-chip outline-offset-4 after:absolute after:inset-0 after:content-['']"
+            >
+              <span className="block truncate font-display text-[1.2rem] leading-tight" style={{ fontWeight: 480 }}>
+                {s.name}
+              </span>
+              <span className="mt-0.5 block truncate text-[13px] text-text-muted">{s.line}</span>
+            </Link>
+            <span className="tabular shrink-0 text-sm text-text-muted" aria-hidden={pct === null ? true : undefined}>
+              {pct === null ? "" : <><RollingNumber value={pct} />%</>}
+            </span>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={open ? `Collapse ${s.name}` : `Expand ${s.name}`}
+              onClick={() => onOpenChange(!open)}
+              className="relative z-10 grid size-8 shrink-0 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-3 hover:text-text"
+            >
+              <motion.span animate={{ rotate: open ? 90 : 0 }} transition={settle} className="inline-flex transition-transform group-hover/row:translate-x-0.5">
+                <ArrowIcon width={15} height={15} />
+              </motion.span>
+            </button>
+          </div>
+          <div className="absolute inset-x-0 bottom-0 h-[2px] bg-border" aria-hidden>
+            <motion.div
+              className="h-full origin-left"
+              style={{ background: color }}
+              initial={false}
+              animate={{ scaleX: s.coverage ?? 0 }}
+              transition={ink}
+            />
+          </div>
+        </motion.div>
+      </ViewTransition>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={panelId}
+            role="region"
+            aria-label={`${s.name} details`}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0, transition: { duration: 0.12 } }}
+            transition={settle}
+            className="overflow-hidden rounded-b-card border border-t-0 border-border bg-surface-1"
+          >
+            <div className="flex flex-col gap-4 px-5 pb-4 pt-1">
+              {s.units.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5" aria-label="Units">
+                  {s.units.map((u) => (
+                    <li key={u.groupId}>
+                      <Link
+                        href={`${subjectHref(s.id)}#${unitAnchor(u.groupId)}`}
+                        className="inline-flex items-center gap-2 rounded-pill border border-border-strong px-2.5 py-1 text-xs transition-colors hover:bg-surface-2"
+                      >
+                        {u.name}
+                        <span className="tabular" style={{ color: u.total > 0 && u.revised === u.total ? color : "var(--text-faint)" }}>
+                          {u.revised}/{u.total}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <dl className="flex flex-col gap-1.5">
+                <Fact label="Next class">
+                  {s.nextClass ? (
+                    <span className="tabular">
+                      {format(s.nextClass.at, "EEE d MMM")} · {formatClock(s.nextClass.at)}
+                      {s.nextClass.room ? ` · ${s.nextClass.room}` : ""}
+                    </span>
+                  ) : (
+                    "None this week"
+                  )}
+                </Fact>
+                {s.exam && (
+                  <Fact label="Exam">
+                    {s.exam.title} · {format(s.exam.at, "EEE d MMM")} · {Math.max(0, differenceInCalendarDays(s.exam.at, now))}d
+                  </Fact>
+                )}
+                {s.lastStudiedAt !== undefined && <Fact label="Studied">{format(s.lastStudiedAt, "EEE d MMM")}</Fact>}
+              </dl>
+              {s.resume ? (
+                <Link
+                  href={studyHref(s.id, s.resume.materialId)}
+                  className="inline-flex w-fit max-w-full items-center gap-2 rounded-pill border border-border-strong px-3.5 py-1.5 text-sm transition-colors hover:bg-surface-2"
+                >
+                  <span className="truncate">Resume {s.resume.title.replace(/\.pdf$/i, "")}</span>
+                  <span className="tabular shrink-0 text-text-faint">p.{s.resume.page}</span>
+                  <ArrowIcon width={13} height={13} className="shrink-0" />
+                </Link>
+              ) : (
+                <Link href={subjectHref(s.id)} className="w-fit text-sm text-text-muted underline-offset-4 hover:text-text hover:underline">
+                  {s.units.length > 0 ? "Open the subject" : "Add PDFs to start revising"}
+                </Link>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.li>
+  );
+}
+
+const addRow =
+  "flex min-h-[76px] w-full items-center justify-center rounded-card border border-dashed border-border-strong text-sm text-text-faint transition-colors hover:bg-surface-1 hover:text-text-muted";
+
+/**
+ * The Register: the semester's subjects as ruled rows. Used by Today and by onboarding's
+ * assembly frame; the row's shared-layout id is what lets an onboarding chip fly into it.
+ * One row open at a time. `flight` (onboarding only) staggers the flight and switches the
+ * page-morph off, since nothing is navigating.
+ */
+export function SubjectDeck({ subjects, now, flight = false }: { subjects: DeckSubject[]; now: number; flight?: boolean }) {
+  const headingId = useId(); // hidden copies of a route can coexist in the DOM (Activity)
+  const [openId, setOpenId] = useState<string | null>(null);
+  const addSubject = () => useShell.getState().setQuickAdd("subject");
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby={headingId}>
       <h2 id={headingId} className="font-mono text-xs uppercase tracking-widest text-text-faint">
         Subjects
       </h2>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {subjects.map((s, i) => (
-          <motion.li
-            key={s.id}
-            layoutId={subjectLayoutId(s.id)}
-            transition={{
-              layout: flight && allowed ? { ...springs.gentle, delay: Math.min(i, 8) * 0.05 } : springs.smooth,
-            }}
-            whileHover={allowed ? { y: -2 } : undefined}
-            className="relative min-h-28 overflow-hidden border border-border bg-surface-1"
-            style={{ borderRadius: "var(--radius-card)" }}
-          >
-            <Link
-              href="/subjects"
-              className="flex h-full min-h-28 flex-col justify-between p-4 outline-offset-[-2px]"
-              aria-label={`${s.name}. ${s.line}`}
-            >
-              <span className="absolute inset-y-0 left-0 w-1" style={{ background: `var(--${s.color})` }} />
-              <span
-                className="pointer-events-none absolute -left-10 -top-10 size-28 rounded-full opacity-20 blur-2xl"
-                style={{ background: `var(--${s.color})` }}
-              />
-              <motion.span layout="position" className="relative flex items-start justify-between gap-3">
-                <span className="text-sm font-medium leading-snug">{s.name}</span>
-                <GlyphRing glyph={s.glyph} color={`var(--${s.color})`} coverage={s.coverage} />
-              </motion.span>
-              <motion.span layout="position" className="relative text-xs text-text-muted">
-                {s.line}
-              </motion.span>
-            </Link>
-          </motion.li>
-        ))}
-        <li>
-          <Link
-            href="/subjects"
-            className="flex h-full min-h-28 items-center justify-center rounded-card border border-dashed border-border-strong text-sm text-text-faint transition-colors hover:bg-surface-1 hover:text-text-muted"
-          >
-            + Add subject
-          </Link>
-        </li>
-      </ul>
+      {subjects.length === 0 ? (
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-[76px] rounded-card border border-dashed border-border opacity-60" aria-hidden />
+          ))}
+          <button type="button" onClick={addSubject} className={addRow}>
+            Add your first subject
+          </button>
+        </div>
+      ) : (
+        <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          {subjects.map((s, i) => (
+            <RegisterRow key={s.id} s={s} index={i} now={now} flight={flight} open={openId === s.id} onOpenChange={(o) => setOpenId(o ? s.id : openId === s.id ? null : openId)} />
+          ))}
+          <li>
+            <button type="button" onClick={addSubject} className={addRow}>
+              + Add subject
+            </button>
+          </li>
+        </ul>
+      )}
     </section>
   );
 }

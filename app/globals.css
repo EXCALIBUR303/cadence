@@ -278,6 +278,26 @@ body {
   animation: sheen 2.4s linear infinite;
 }
 
+/* ---- Linked highlighting (lib/today/focus.ts) ------------------------------------
+   The dashboard root carries data-subject-focus; every [data-subject] element inside is
+   flagged data-linked true/false by one DOM write. Recede the others, ring the match in its
+   own colour. Elements opt in with transition-opacity so the change eases. */
+[data-subject-focus] [data-subject][data-linked="false"] {
+  opacity: 0.45;
+}
+[data-subject-focus] [data-subject][data-linked="true"] {
+  outline: 1.5px solid var(--tint, var(--accent));
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-subject] {
+    transition: none !important;
+  }
+}
+html[data-motion="reduced"] [data-subject] {
+  transition: none !important;
+}
+
 /* ---- Shared-element route morph (React <ViewTransition share="morph">, Next 16) --------- */
 ::view-transition-group(.morph) {
   animation-duration: 450ms;

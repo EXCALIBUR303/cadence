@@ -4,7 +4,7 @@ import type { Occurrence } from "@/lib/schedule/recurrence";
 import { formatClock } from "@/lib/schedule/format";
 import { DAY } from "@/lib/schedule/time";
 import { examRailSize, urgencyFor, type ExamRailSize, type Urgency } from "@/lib/schedule/urgency";
-import { EMPTY_EXTRAS, type Coverage, type TodayExtras } from "./extras";
+import { EMPTY_EXTRAS, type Coverage, type TodayExtras, type UnitProgress } from "./extras";
 import { todaySummary } from "./summary";
 
 type SubjectLite = Pick<Subject, "id" | "name" | "color" | "glyph">;
@@ -15,17 +15,26 @@ export interface TodayModelInput {
   exams: Pick<Exam, "id" | "subjectId" | "title" | "startsAt" | "status">[];
   deadlines: Pick<Deadline, "id" | "title" | "subjectId" | "dueAt" | "done">[];
   /** expanded occurrences, today through the next 6 days (cancelled ones are ignored) */
-  occurrences: Pick<Occurrence, "id" | "subjectId" | "start" | "end" | "status">[];
+  occurrences: (Pick<Occurrence, "id" | "subjectId" | "start" | "end" | "status"> &
+    Partial<Pick<Occurrence, "slotId" | "kind" | "date" | "room" | "faculty" | "batch">>)[];
   hasTimetable: boolean;
   extras?: TodayExtras;
 }
 
 export interface StripClass {
   id: string;
+  subjectId: ID;
   title: string;
   start: number;
   end: number;
   color: string;
+  /** timetable slot + class details, for the ribbon's popover */
+  slotId?: ID;
+  kind?: Occurrence["kind"];
+  date?: string;
+  room?: string;
+  faculty?: string;
+  batch?: string;
 }
 
 export interface DeckSubjectModel {
@@ -36,6 +45,14 @@ export interface DeckSubjectModel {
   line: string;
   /** 0–1 share of materials revised, or null when the subject has none yet */
   coverage: number | null;
+  /** units in order with revised/total (empty until the subject has units) */
+  units: UnitProgress[];
+  /** the next class this week (today included) and the nearest upcoming exam */
+  nextClass?: { at: number; room?: string };
+  exam?: { id: ID; title: string; at: number };
+  lastStudiedAt?: number;
+  /** the PDF and page to Resume from */
+  resume?: { materialId: ID; title: string; page: number };
 }
 
 export interface RailExam {
@@ -55,6 +72,7 @@ export interface RailExam {
 export interface DeadlineRow {
   id: ID;
   title: string;
+  subjectId?: ID;
   subject?: string;
   color?: string;
   at: number;
@@ -109,10 +127,17 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
   const today = live.filter((o) => o.start >= dayStart && o.start <= dayEnd).sort((a, b) => a.start - b.start);
   const toStrip = (o: (typeof live)[number]): StripClass => ({
     id: o.id,
+    subjectId: o.subjectId,
     title: byId.get(o.subjectId)?.name ?? "Class",
     start: o.start,
     end: o.end,
     color: colorOf(o.subjectId),
+    slotId: o.slotId,
+    kind: o.kind,
+    date: o.date,
+    room: o.room,
+    faculty: o.faculty,
+    batch: o.batch,
   });
 
   // ---- exams
@@ -141,6 +166,7 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
   const toRow = (d: (typeof pending)[number]): DeadlineRow => ({
     id: d.id,
     title: d.title,
+    subjectId: d.subjectId,
     subject: d.subjectId ? byId.get(d.subjectId)?.name : undefined,
     color: d.subjectId ? colorOf(d.subjectId) : undefined,
     at: d.dueAt,
@@ -173,10 +199,18 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
 
   const subjects: DeckSubjectModel[] = i.subjects.map((s) => {
     const cov = extras.subjectCoverage[s.id];
+    const nextOcc = live.filter((o) => o.subjectId === s.id && o.end > i.now).sort((a, b) => a.start - b.start)[0];
+    const exam = upcomingExams.find((e) => e.subjectId === s.id);
+    const lastStudiedAt = extras.lastStudied[s.id];
     return {
       ...s,
-      line: subjectLine(s.id, i.now, upcomingExams, today),
+      line: subjectLine(s.id, i.now, upcomingExams, today, { next: nextOcc?.start, lastStudiedAt }),
       coverage: cov && cov.total > 0 ? cov.revised / cov.total : null,
+      units: extras.subjectUnits[s.id] ?? [],
+      nextClass: nextOcc ? { at: nextOcc.start, room: nextOcc.room } : undefined,
+      exam: exam ? { id: exam.id, title: exam.title, at: exam.startsAt } : undefined,
+      lastStudiedAt,
+      resume: extras.resumeBySubject[s.id],
     };
   });
 
@@ -209,6 +243,7 @@ function subjectLine(
   now: number,
   exams: Pick<Exam, "subjectId" | "startsAt">[],
   today: Pick<Occurrence, "subjectId" | "start" | "end">[],
+  more: { next?: number; lastStudiedAt?: number } = {},
 ): string {
   const exam = exams.find((e) => e.subjectId === subjectId);
   if (exam) {
@@ -221,5 +256,15 @@ function subjectLine(
   if (inClass) return "in class now";
   const next = today.find((o) => o.subjectId === subjectId && o.start > now);
   if (next) return `next at ${formatClock(next.start)}`;
+  if (more.next) return `next class ${format(more.next, "EEE")} ${formatClock(more.next)}`;
+  if (more.lastStudiedAt) return lastStudiedLine(more.lastStudiedAt, now);
   return "No materials yet";
+}
+
+/** "studied today" · "studied yesterday" · "last studied 3 days ago". */
+export function lastStudiedLine(at: number, now: number): string {
+  const days = differenceInCalendarDays(now, at);
+  if (days <= 0) return "studied today";
+  if (days === 1) return "studied yesterday";
+  return `last studied ${days} days ago`;
 }
