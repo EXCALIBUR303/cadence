@@ -26,6 +26,9 @@ type ShellState = {
   /** Which quick-add dialog is open (from the header menu or ⌘K). */
   quickAdd: QuickAddKind | null;
   setQuickAdd: (kind: QuickAddKind | null) => void;
+  /** The deadline being edited from Today's Ledger (the same dialog the Schedule tab uses). */
+  editDeadlineId: string | null;
+  setEditDeadline: (id: string | null) => void;
   /** Backup & storage dialog. */
   backupOpen: boolean;
   setBackupOpen: (open: boolean) => void;
@@ -41,6 +44,8 @@ export const useShell = create<ShellState>((set) => ({
   togglePalette: () => set((s) => ({ paletteOpen: !s.paletteOpen })),
   quickAdd: null,
   setQuickAdd: (quickAdd) => set({ quickAdd }),
+  editDeadlineId: null,
+  setEditDeadline: (editDeadlineId) => set({ editDeadlineId }),
   backupOpen: false,
   setBackupOpen: (backupOpen) => set({ backupOpen }),
 }));

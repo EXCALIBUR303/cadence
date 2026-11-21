@@ -5,6 +5,7 @@ import { createRepositories, type Repositories } from "@/lib/repositories/create
 import { countdownParts } from "@/lib/schedule/format";
 import { DAY, HOUR, MINUTE } from "@/lib/schedule/time";
 import { EMPTY_EXTRAS, loadTodayExtras, type TodayExtras } from "@/lib/today/extras";
+import { applyLedgerFilter, ledgerCounts, ledgerRows } from "@/lib/today/ledger";
 import { buildTodayModel, deadlineLabel, lastStudiedLine, type TodayModelInput } from "@/lib/today/model";
 
 // Monday 16 Nov 2026, 12:00
@@ -370,5 +371,37 @@ describe("loadTodayExtras (real repositories)", () => {
     // …and disappears entirely when no session has a live material (never a dead link)
     await repos.materials.remove(m1.id);
     expect((await loadTodayExtras(repos)).resume).toBeUndefined();
+  });
+});
+
+describe("the ledger's filters", () => {
+  const dl = (id: string, dueAt: number, extra: object = {}) => ({ id, title: id, subjectId: "dsa", dueAt, done: false, ...extra });
+  const model = () =>
+    buildTodayModel(
+      base({
+        deadlines: [dl("far", at(30)), dl("week", at(20)), dl("today", at(16, 18)), dl("old1", at(14, 9)), dl("old2", at(15, 9), { kind: "quiz", notes: "bring a calculator" }), dl("done", at(17), { done: true })],
+      }),
+    );
+
+  it("orders overdue first (oldest first), then by due time, and carries kind and notes", () => {
+    const m = model();
+    const rows = ledgerRows(m.deadlines, m.overdue);
+    expect(rows.map((r) => [r.id, r.late])).toEqual([["old1", true], ["old2", true], ["today", false], ["week", false], ["far", false]]);
+    expect(rows[1]).toMatchObject({ kind: "quiz", notes: "bring a calculator" });
+  });
+
+  it("filters All / Overdue / This week, and counts them from every row", () => {
+    const m = model();
+    const rows = ledgerRows(m.deadlines, m.overdue);
+    expect(applyLedgerFilter(rows, "All", NOW).map((r) => r.id)).toHaveLength(5);
+    expect(applyLedgerFilter(rows, "Overdue", NOW).map((r) => r.id)).toEqual(["old1", "old2"]);
+    // 7 days from Mon 16 Nov 12:00 is Mon 23 Nov 12:00: "week" (20 Nov) is in, "far" (30 Nov) is out, overdue is not "this week"
+    expect(applyLedgerFilter(rows, "This week", NOW).map((r) => r.id)).toEqual(["today", "week"]);
+    expect(ledgerCounts(rows, NOW)).toEqual({ All: 5, Overdue: 2, "This week": 2 });
+  });
+
+  it("counts update as items are completed (done items vanish from every count)", () => {
+    const withoutToday = buildTodayModel(base({ deadlines: [dl("week", at(20)), dl("old1", at(14, 9))] }));
+    expect(ledgerCounts(ledgerRows(withoutToday.deadlines, withoutToday.overdue), NOW)).toEqual({ All: 2, Overdue: 1, "This week": 1 });
   });
 });

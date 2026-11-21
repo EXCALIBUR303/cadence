@@ -16,7 +16,7 @@ export interface TodayModelInput {
   now: number;
   subjects: SubjectLite[];
   exams: Pick<Exam, "id" | "subjectId" | "title" | "startsAt" | "status">[];
-  deadlines: Pick<Deadline, "id" | "title" | "subjectId" | "dueAt" | "done">[];
+  deadlines: (Pick<Deadline, "id" | "title" | "subjectId" | "dueAt" | "done"> & Partial<Pick<Deadline, "kind" | "notes">>)[];
   /** expanded occurrences, today through the next 6 days (cancelled ones are ignored) */
   occurrences: OccurrenceLike[];
   /** classes the student skipped (cancelled exceptions) in the same window: shown greyed out, with Undo */
@@ -81,6 +81,9 @@ export interface RailExam {
 export interface DeadlineRow {
   id: ID;
   title: string;
+  kind?: Deadline["kind"];
+  /** the student's note on it, shown in its popover */
+  notes?: string;
   subjectId?: ID;
   subject?: string;
   color?: string;
@@ -185,6 +188,8 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
   const toRow = (d: (typeof pending)[number]): DeadlineRow => ({
     id: d.id,
     title: d.title,
+    kind: d.kind,
+    notes: d.notes,
     subjectId: d.subjectId,
     subject: d.subjectId ? byId.get(d.subjectId)?.name : undefined,
     color: d.subjectId ? colorOf(d.subjectId) : undefined,

@@ -62,6 +62,17 @@ for (const theme of THEMES) {
     await s.page.getByRole("button", { name: /^Expand / }).first().click();
     await s.settle(700);
     await s.shot(`register-open-${theme}`, true);
+    await s.page.getByRole("button", { name: /^Collapse / }).first().click();
+    // the Ledger: filtered to Overdue, then a deadline's details open
+    const ledger = s.page.getByRole("complementary", { name: "Exams and deadlines" });
+    await ledger.getByRole("radio", { name: /^Overdue/ }).click();
+    await s.settle(500);
+    await ledger.screenshot({ path: `${OUT}/ledger-overdue-${theme}.png` });
+    await ledger.getByRole("radio", { name: /^All/ }).click();
+    await ledger.getByRole("button", { name: /Details?$/i }).first().click();
+    await s.settle(500);
+    await s.shot(`ledger-details-${theme}`);
+    await s.page.keyboard.press("Escape");
     for (const w of [1024, 768, 375]) {
       await s.page.setViewportSize({ width: w, height: w === 375 ? 812 : 900 });
       await s.go("/today", 1600);

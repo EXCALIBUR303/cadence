@@ -20,12 +20,17 @@ import { useShell } from "@/lib/shell";
  */
 export function QuickAddHost() {
   const kind = useShell((s) => s.quickAdd);
+  const editId = useShell((s) => s.editDeadlineId);
+  if (editId) return <Host kind="deadline" editDeadlineId={editId} />;
   if (!kind) return null;
   return <Host kind={kind} />;
 }
 
-function Host({ kind }: { kind: NonNullable<ReturnType<typeof useShell.getState>["quickAdd"]> }) {
-  const close = () => useShell.getState().setQuickAdd(null);
+function Host({ kind, editDeadlineId }: { kind: NonNullable<ReturnType<typeof useShell.getState>["quickAdd"]>; editDeadlineId?: string }) {
+  const close = () => {
+    useShell.getState().setQuickAdd(null);
+    useShell.getState().setEditDeadline(null);
+  };
   const data = useScheduleData();
   const { now } = useReminderFeed();
   const pathname = usePathname();
@@ -36,6 +41,11 @@ function Host({ kind }: { kind: NonNullable<ReturnType<typeof useShell.getState>
   if (data === undefined) return null; // first read in flight: the dialog appears a beat later
   if (data === null) return <NeedsSetup onClose={close} />;
 
+  if (editDeadlineId) {
+    const deadline = data.deadlines.find((d) => d.id === editDeadlineId);
+    if (!deadline) return null; // deleted meanwhile
+    return <DeadlineDialog key={deadline.id} editing={{ mode: "edit", deadline }} data={data} now={now} onClose={close} />;
+  }
   if (kind === "deadline") return <DeadlineDialog editing={{ mode: "new" }} data={data} now={now} onClose={close} defaultSubjectId={subjectId} />;
   if (kind === "exam") return <ExamDialog editing={{ mode: "new" }} data={data} now={now} onClose={close} defaultSubjectId={subjectId} />;
   if (kind === "subject") return <SubjectDialog data={data} onClose={close} />;

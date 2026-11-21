@@ -131,3 +131,52 @@ export function DeadlinePopover({
     </Popover.Root>
   );
 }
+
+const KIND_WORD: Record<string, string> = { assignment: "Assignment", quiz: "Quiz", project: "Project", lab: "Lab record", other: "Deadline" };
+
+/** A deadline row in the Ledger: its details, with Edit (the Schedule dialog) and the subject. */
+export function DeadlineDetailPopover({
+  row,
+  onEdit,
+  children,
+}: {
+  row: { id: string; title: string; kind?: string; notes?: string; subjectId?: string; subject?: string; at: number; late: boolean };
+  onEdit: (id: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>{children}</Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content side="bottom" align="start" sideOffset={6} collisionPadding={12} className={`${surface} w-80`}>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint">{KIND_WORD[row.kind ?? "other"] ?? "Deadline"}</p>
+          <p className="mt-1 font-display text-[1.25rem] leading-tight" style={{ fontWeight: 450 }}>
+            {row.title}
+          </p>
+          <dl className="mt-3 flex flex-col gap-1.5">
+            <Detail label="Due">
+              <span className="tabular" style={row.late ? { color: "var(--urgency-now)" } : undefined}>
+                {format(row.at, "EEE d MMM · HH:mm")}
+                {row.late ? " · overdue" : ""}
+              </span>
+            </Detail>
+            {row.subject && <Detail label="Subject">{row.subject}</Detail>}
+            {row.notes && <Detail label="Note">{row.notes}</Detail>}
+          </dl>
+          <div className="mt-3 flex flex-col gap-0.5 border-t border-border pt-2">
+            <Popover.Close asChild>
+              <button type="button" className={action} onClick={() => onEdit(row.id)}>
+                Edit
+              </button>
+            </Popover.Close>
+            {row.subjectId && (
+              <Link href={subjectHref(row.subjectId)} className={action}>
+                Open subject
+              </Link>
+            )}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

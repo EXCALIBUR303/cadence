@@ -14,12 +14,15 @@ export function Segmented<T extends string | number>({
   value,
   onChange,
   format = (v) => String(v),
+  size = "md",
 }: {
   label: string;
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   format?: (v: T) => string;
+  /** "sm" fits a narrow panel: tighter padding, no minimum width */
+  size?: "md" | "sm";
 }) {
   const id = useId();
   const spring = useTransition("snappy");
@@ -60,7 +63,7 @@ export function Segmented<T extends string | number>({
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(o)}
-            className={`relative min-w-11 rounded-pill px-3 py-2 text-[13px] transition-colors sm:px-3.5 sm:text-sm ${
+            className={`relative rounded-pill text-[13px] transition-colors ${size === "sm" ? "px-2.5 py-1.5" : "min-w-11 px-3 py-2 sm:px-3.5 sm:text-sm"} ${
               selected ? "text-accent-fg" : "text-text-muted hover:text-text"
             }`}
           >

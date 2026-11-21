@@ -48,6 +48,23 @@ describe("schedule repositories", () => {
     expect((await status()).map((o) => o.status)).toEqual(["scheduled"]);
   });
 
+  it("completing a deadline, undoing it and completing it again leaves the right data", async () => {
+    const { a } = await base();
+    const d = await repos.deadlines.create({ subjectId: a.id, title: "HW3", kind: "assignment", dueAt: 5000 });
+    expect((await repos.deadlines.listPending()).map((x) => x.id)).toEqual([d.id]);
+
+    await repos.deadlines.setDone(d.id, true);
+    expect(await repos.deadlines.listPending()).toEqual([]);
+    expect((await repos.deadlines.get(d.id))?.doneAt).toBeTypeOf("number");
+
+    await repos.deadlines.setDone(d.id, false);
+    expect((await repos.deadlines.listPending()).map((x) => x.id)).toEqual([d.id]);
+    expect((await repos.deadlines.get(d.id))?.doneAt).toBeUndefined();
+
+    await repos.deadlines.setDone(d.id, true);
+    expect(await repos.deadlines.listPending()).toEqual([]);
+  });
+
   it("remembers a subject's aliases", async () => {
     const { a } = await base();
     await repos.subjects.update(a.id, { aliases: withAlias(a, "dsa") });

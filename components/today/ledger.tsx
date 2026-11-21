@@ -32,7 +32,7 @@ export function Ledger({
         <ExamRail exams={exams} now={now} hasAny={hasAnyExam} />
       </div>
       <div className="p-4 sm:p-5">
-        <DeadlineList deadlines={deadlines} overdue={overdue} onComplete={onComplete} onUndo={onUndo} />
+        <DeadlineList deadlines={deadlines} overdue={overdue} now={now} onComplete={onComplete} onUndo={onUndo} />
       </div>
     </aside>
   );

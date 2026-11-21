@@ -77,3 +77,47 @@ test("the exam card steps between exams, and a unit tick jumps to that unit", as
   await card.getByRole("list", { name: /Units for/ }).getByRole("link").nth(4).click();
   await expect(page).toHaveURL(/#unit-/);
 });
+
+test("the Ledger filters deadlines with live counts, completes with Undo, and edits from the row", async ({ page }) => {
+  await seedBusyToday(page);
+  const ledger = page.getByRole("complementary", { name: "Exams and deadlines" });
+  const filter = ledger.getByRole("radiogroup", { name: "Filter deadlines" });
+  const rows = ledger.getByRole("checkbox");
+
+  const count = async (name: string) => Number((await filter.getByRole("radio", { name: new RegExp(`^${name} \\d+`) }).innerText()).match(/\d+/)![0]);
+  const all = await count("All");
+  const overdue = await count("Overdue");
+  expect(all).toBeGreaterThan(overdue);
+  await expect(rows).toHaveCount(all);
+
+  // filtering narrows the list; the counts on the filters don't move
+  await filter.getByRole("radio", { name: /^Overdue/ }).click();
+  await expect(rows).toHaveCount(overdue);
+  expect(await count("All")).toBe(all);
+  await filter.getByRole("radio", { name: /^All/ }).click();
+  await expect(rows).toHaveCount(all);
+
+  // complete → the count drops, an inline Undo appears; the choice is stored
+  const first = rows.first();
+  const title = (await first.getAttribute("aria-label"))!.replace(/^Mark | done$/g, "");
+  await first.click();
+  await expect(ledger.getByText(`${title} marked done`)).toBeVisible();
+  await expect.poll(() => count("All")).toBe(all - 1);
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("checkbox")).toHaveCount(all - 1);
+
+  // …and Undo brings it back (also stored)
+  const again = page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("checkbox").first();
+  const t2 = (await again.getAttribute("aria-label"))!.replace(/^Mark | done$/g, "");
+  await again.click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("checkbox").count()).toBe(all - 1);
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("checkbox").first()).toHaveAttribute("aria-label", `Mark ${t2} done`);
+
+  // the row body opens its details; Edit opens the same dialog Schedule uses, filled in
+  await page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("button", { name: new RegExp(`^${t2}.*Details?$`, "i") }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Edit deadline" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("textbox").first()).toHaveValue(t2);
+});

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { useState } from "react";
+import { RollingNumber } from "@/components/motion/rolling-number";
 import { ArrowIcon } from "@/components/shell/icons";
 import { URGENCY_COLOR } from "@/lib/schedule/urgency";
 import type { RailExam } from "@/lib/today/model";
@@ -73,9 +74,17 @@ export function ExamRail({ exams, now, hasAny }: { exams: RailExam[]; now: numbe
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="exam-rail-heading">
-      <h2 id="exam-rail-heading" className="font-mono text-xs uppercase tracking-widest text-text-faint">
-        Exams
-      </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="exam-rail-heading" className="font-mono text-xs uppercase tracking-widest text-text-faint">
+          Exams{" "}
+          <span className="tabular text-text-muted">
+            · <RollingNumber value={exams.length} />
+          </span>
+        </h2>
+        <Link href="/schedule" className="text-xs text-text-faint transition-colors hover:text-text">
+          View all →
+        </Link>
+      </div>
 
       {exams.length === 0 ? (
         hasAny ? (
