@@ -4,7 +4,7 @@ import type { Occurrence } from "@/lib/schedule/recurrence";
 import { formatClock } from "@/lib/schedule/format";
 import { DAY } from "@/lib/schedule/time";
 import { examRailSize, urgencyFor, type ExamRailSize, type Urgency } from "@/lib/schedule/urgency";
-import { EMPTY_EXTRAS, type Coverage, type TodayExtras, type UnitProgress } from "./extras";
+import { EMPTY_EXTRAS, type Coverage, type ExamUnit, type TodayExtras, type UnitProgress } from "./extras";
 import { todaySummary } from "./summary";
 
 type SubjectLite = Pick<Subject, "id" | "name" | "color" | "glyph">;
@@ -67,6 +67,8 @@ export interface RailExam {
   urgency: Urgency;
   coverage: Coverage;
   next?: { id: ID; title: string; subjectId: ID };
+  /** the units in the exam's scope, in order, for the card's ticks (empty when the subject has none) */
+  units: ExamUnit[];
 }
 
 export interface DeadlineRow {
@@ -99,6 +101,8 @@ export interface TodayModel {
   subjects: DeckSubjectModel[];
   /** upcoming exams, soonest first */
   exams: RailExam[];
+  /** exams in the next 14 days, soonest first: what the exam card's stepper cycles through */
+  examsSoon: RailExam[];
   /** the exam that puts Today into exam season (≤7 days away), if any */
   season?: RailExam;
   /** not-done deadlines still ahead, soonest first */
@@ -108,6 +112,8 @@ export interface TodayModel {
 }
 
 export const SEASON_DAYS = 7;
+/** The exam card's stepper reaches this far ahead. */
+export const EXAMS_SOON_DAYS = 14;
 
 /**
  * Turn raw data into what the Today view shows. Pure: onboarding's assembly frame
@@ -157,6 +163,7 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
       urgency: urgencyFor(e.startsAt, i.now),
       coverage: cov ? { revised: cov.revised, total: cov.total } : { revised: 0, total: 0 },
       next: cov?.next,
+      units: extras.examUnits[e.id] ?? [],
     };
   });
   const season = exams[0] && exams[0].at - i.now <= SEASON_DAYS * DAY ? exams[0] : undefined;
@@ -222,6 +229,7 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
     week,
     subjects,
     exams,
+    examsSoon: exams.filter((e) => e.at - i.now <= EXAMS_SOON_DAYS * DAY),
     season,
     deadlines,
     overdue,

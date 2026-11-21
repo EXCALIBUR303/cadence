@@ -79,6 +79,7 @@ describe("buildTodayModel — exams", () => {
     const extras: TodayExtras = {
       subjectCoverage: { thermo: { revised: 4, total: 6 }, dsa: { revised: 0, total: 0 } },
       examCoverage: { thermo: { revised: 4, total: 6, next: { id: "m5", title: "Unit 5.pdf", subjectId: "thermo" } } },
+      examUnits: {},
       subjectUnits: {},
       lastStudied: {},
       resumeBySubject: {},
@@ -87,6 +88,22 @@ describe("buildTodayModel — exams", () => {
     expect(m.exams[0].coverage).toEqual({ revised: 4, total: 6 });
     expect(m.exams[0].next?.title).toBe("Unit 5.pdf");
     expect(m.subjects.map((s) => s.coverage)).toEqual([4 / 6, null, null]);
+  });
+});
+
+describe("buildTodayModel — the exam card", () => {
+  it("lists exams within 14 days, soonest first, each with its units", () => {
+    const units = [{ groupId: "u1", name: "Unit 1", revised: 1, total: 2, next: { id: "m2", title: "B.pdf", subjectId: "thermo" } }];
+    const m = buildTodayModel(
+      base({
+        exams: [exam("far", "maths", at(31)), exam("b", "dsa", at(26)), exam("a", "thermo", at(19))],
+        extras: { ...EMPTY_EXTRAS, examUnits: { a: units } },
+      }),
+    );
+    expect(m.examsSoon.map((e) => e.id)).toEqual(["a", "b"]); // 26 Nov is 10 days out; at(31) = 1 Dec is more than 14 days out
+    expect(m.examsSoon[0].units).toEqual(units);
+    expect(m.examsSoon[1].units).toEqual([]);
+    expect(m.season?.id).toBe("a");
   });
 });
 
@@ -285,6 +302,33 @@ describe("loadTodayExtras (real repositories)", () => {
     x = await loadTodayExtras(repos);
     expect(x.resumeBySubject[dsa.id]).toBeUndefined();
     expect(x.lastStudied[dsa.id]).toBeUndefined();
+  });
+
+  it("lists an exam's units (only the syllabus ones, or the whole subject) with the next PDF in each", async () => {
+    const { thermo, dsa } = await world();
+    const u1 = await repos.materialGroups.create({ subjectId: thermo.id, name: "Unit 1" });
+    const u2 = await repos.materialGroups.create({ subjectId: thermo.id, name: "Unit 2" });
+    const u3 = await repos.materialGroups.create({ subjectId: thermo.id, name: "Unit 3" });
+    const a = await mat(thermo.id, "A", u1.id);
+    const b1 = await mat(thermo.id, "B1", u2.id);
+    const b2 = await mat(thermo.id, "B2", u2.id);
+    await mat(thermo.id, "C", u3.id);
+    await mat(dsa.id, "Loose"); // a subject with no units at all
+    await repos.materials.setRevision(a.id, "revised");
+    await repos.materials.setRevision(b1.id, "revised");
+    const partial = await repos.exams.create({ subjectId: thermo.id, title: "Mid", kind: "midterm", startsAt: NOW + 3 * DAY, syllabusGroupIds: [u1.id, u2.id] });
+    const whole = await repos.exams.create({ subjectId: thermo.id, title: "Final", kind: "final", startsAt: NOW + 9 * DAY });
+    const flat = await repos.exams.create({ subjectId: dsa.id, title: "DSA", kind: "quiz", startsAt: NOW + 4 * DAY });
+
+    let x = await loadTodayExtras(repos);
+    expect(x.examUnits[partial.id].map((u) => [u.name, u.revised, u.total, u.next?.id])).toEqual([["Unit 1", 1, 1, undefined], ["Unit 2", 1, 2, b2.id]]);
+    expect(x.examUnits[whole.id].map((u) => u.name)).toEqual(["Unit 1", "Unit 2", "Unit 3"]);
+    expect(x.examUnits[flat.id]).toEqual([]);
+
+    // revising the last PDF of Unit 2 completes that tick and leaves nothing next in it
+    await repos.materials.setRevision(b2.id, "revised");
+    x = await loadTodayExtras(repos);
+    expect(x.examUnits[partial.id][1]).toMatchObject({ revised: 2, total: 2, next: undefined });
   });
 
   it("resumes the latest study session at the last page, and ignores deleted materials", async () => {

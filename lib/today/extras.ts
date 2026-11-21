@@ -21,11 +21,18 @@ export interface UnitProgress {
   total: number;
 }
 
+/** A unit in an exam's scope: its progress and the first PDF in it still to revise. */
+export interface ExamUnit extends UnitProgress {
+  next?: NextMaterial;
+}
+
 export interface TodayExtras {
   /** revised / total materials per subject (ring on each card) */
   subjectCoverage: Record<ID, Coverage>;
   /** per upcoming exam: coverage of its syllabus and the next thing to revise */
   examCoverage: Record<ID, Coverage & { next?: NextMaterial }>;
+  /** per upcoming exam: the units in its scope, in order (the whole subject when no syllabus is set) */
+  examUnits: Record<ID, ExamUnit[]>;
   /** per subject: its units in order, with revised/total (Register expand, later the exam ticks) */
   subjectUnits: Record<ID, UnitProgress[]>;
   /** per subject: when a PDF of it was last opened for study (epoch ms) */
@@ -36,7 +43,7 @@ export interface TodayExtras {
   resume?: { materialId: ID; subjectId: ID; subjectName: string; title: string; page: number; pageCount: number };
 }
 
-export const EMPTY_EXTRAS: TodayExtras = { subjectCoverage: {}, examCoverage: {}, subjectUnits: {}, lastStudied: {}, resumeBySubject: {} };
+export const EMPTY_EXTRAS: TodayExtras = { subjectCoverage: {}, examCoverage: {}, examUnits: {}, subjectUnits: {}, lastStudied: {}, resumeBySubject: {} };
 
 /** Materials in reading order: by unit (group order), then their order; unsorted last. */
 export function inReadingOrder(materials: Material[], groupOrder: Map<ID, number>): Material[] {
@@ -87,6 +94,7 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
   }
 
   const examCoverage: TodayExtras["examCoverage"] = {};
+  const examUnits: TodayExtras["examUnits"] = {};
   for (const e of exams) {
     const entry = perSubject.get(e.subjectId);
     if (!entry) continue;
@@ -94,6 +102,19 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
       ? entry.materials.filter((m) => m.groupId !== undefined && e.syllabusGroupIds.includes(m.groupId))
       : entry.materials; // no syllabus chosen yet → the whole subject counts
     const ordered = inReadingOrder(scope, entry.groups);
+    examUnits[e.id] = entry.groupList
+      .filter((g) => !e.syllabusGroupIds.length || e.syllabusGroupIds.includes(g.id))
+      .map((g) => {
+        const inUnit = inReadingOrder(entry.materials.filter((m) => m.groupId === g.id), entry.groups);
+        const nextInUnit = inUnit.find((m) => m.revisionState !== "revised");
+        return {
+          groupId: g.id,
+          name: g.name,
+          revised: inUnit.filter((m) => m.revisionState === "revised").length,
+          total: inUnit.length,
+          next: nextInUnit ? { id: nextInUnit.id, title: nextInUnit.title, subjectId: e.subjectId } : undefined,
+        };
+      });
     const nextUp = ordered.find((m) => m.revisionState !== "revised");
     examCoverage[e.id] = {
       revised: scope.filter((m) => m.revisionState === "revised").length,
@@ -133,5 +154,5 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
     }
   }
 
-  return { subjectCoverage, examCoverage, subjectUnits, lastStudied, resumeBySubject, resume };
+  return { subjectCoverage, examCoverage, examUnits, subjectUnits, lastStudied, resumeBySubject, resume };
 }

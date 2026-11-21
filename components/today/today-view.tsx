@@ -45,7 +45,10 @@ export function TodayView({
 }) {
   const [view, setView] = useState<View>("Day");
   const season = model.season;
-  const railExams = season ? model.exams.filter((e) => e.id !== season.id) : model.exams;
+  // the exam card's stepper may be showing a later exam than the nearest one; the rail lists the rest
+  const [examIdx, setExamIdx] = useState(0);
+  const shownExam = season ? model.examsSoon[Math.min(examIdx, model.examsSoon.length - 1)] : undefined;
+  const railExams = shownExam ? model.exams.filter((e) => e.id !== shownExam.id) : model.exams;
   const flow = { layout: "position" as const, transition: springs.smooth };
   const { play } = useEntrance(flight);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -82,7 +85,7 @@ export function TodayView({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8, transition: { duration: 0.14 } }}
             >
-              <ExamHero exam={season} now={now} />
+              <ExamHero exams={model.examsSoon} index={examIdx} onIndexChange={setExamIdx} now={now} />
             </motion.div>
           )}
         </AnimatePresence>

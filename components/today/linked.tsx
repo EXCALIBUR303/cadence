@@ -13,6 +13,7 @@ export function Linked({
   color,
   source,
   className = "",
+  ring = true,
   children,
 }: {
   subjectId?: string;
@@ -20,12 +21,15 @@ export function Linked({
   color?: string;
   source: FocusSource;
   className?: string;
+  /** Outline the element when linked. Off for large containers, where it only adds noise. */
+  ring?: boolean;
   children: React.ReactNode;
 }) {
   const focus = useSubjectFocusProps(subjectId, source);
   return (
     <div
       data-subject={subjectId}
+      data-ring={ring ? undefined : "none"}
       style={color ? ({ "--tint": color } as React.CSSProperties) : undefined}
       className={`transition-opacity duration-150 ${className}`}
       {...focus}

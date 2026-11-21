@@ -33,11 +33,14 @@ export function RollingNumber({
   value,
   minDigits = 1,
   className = "",
+  mono = true,
 }: {
   value: number;
   /** Zero-pad to this many integer digits (e.g. 2 → "03"). */
   minDigits?: number;
   className?: string;
+  /** Geist Mono digits (default), or the surrounding font with lining tabular figures (the serif countdown). */
+  mono?: boolean;
 }) {
   const allowed = useMotionAllowed();
   return (
@@ -46,7 +49,7 @@ export function RollingNumber({
       style={{ height: "1lh" }}
     >
       <AnimateNumber
-        className="tabular"
+        className={mono ? "tabular" : "[font-variant-numeric:lining-nums_tabular-nums]"}
         format={{ minimumIntegerDigits: minDigits, useGrouping: false }}
         transition={allowed ? ROLL : REDUCED}
       >

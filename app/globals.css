@@ -285,7 +285,7 @@ body {
 [data-subject-focus] [data-subject][data-linked="false"] {
   opacity: 0.45;
 }
-[data-subject-focus] [data-subject][data-linked="true"] {
+[data-subject-focus] [data-subject][data-linked="true"]:not([data-ring="none"]) {
   outline: 1.5px solid var(--tint, var(--accent));
   outline-offset: 1px;
 }
