@@ -14,7 +14,6 @@ import { useTransition } from "@/lib/use-transition";
 import { BackupDialog } from "./backup-dialog";
 import { CommandPalette } from "./command-palette";
 import { QuickAddHost } from "./quick-add-host";
-import { useRouteMoves } from "./route-view";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
@@ -181,6 +180,9 @@ function Settings({ more = false, className = "" }: { more?: boolean; className?
             Keyboard shortcuts
             <kbd className="tabular text-xs text-text-faint">?</kbd>
           </Dropdown.Item>
+          <Dropdown.Item asChild className={menuItem}>
+            <Link href="/welcome">About Cadence</Link>
+          </Dropdown.Item>
           {process.env.NODE_ENV !== "production" && (
             <>
               <Dropdown.Separator className="my-1.5 h-px bg-border" />
@@ -205,7 +207,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const revealed = useShell((s) => s.chromeRevealed);
   const hidden = isChromeHidden(pathname, revealed);
   const drop = useTransition("gentle");
-  useRouteMoves(pathname);
   // Header keeps its space while hidden, so the page below never shifts when it drops in.
   const chrome = {
     initial: false as const,

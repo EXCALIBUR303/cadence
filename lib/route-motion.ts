@@ -7,7 +7,8 @@
  *   side     between the top-level tabs (Today / Subjects / Schedule): a crossfade
  *   study-in the page dims to the paper, then the PDF fades up. No slide
  *   study-out the reverse: the PDF fades down, then the page comes back up
- *   none     onboarding's hand-off and anything unclassified: an instant swap
+ *   none     onboarding's hand-off, the root gate's redirect: an instant swap
+ *   (the landing page crossfades in and out: "side")
  *
  * Pure apart from `playRoute`, which only touches the snapshots it is given. Reduced motion is
  * the caller's job (it skips `playRoute`, so the swap is instant).
@@ -16,11 +17,13 @@ import { EXIT_RATIO, easings, tweens } from "@/lib/motion";
 
 export type RouteMove = "deeper" | "back" | "side" | "study-in" | "study-out" | "none";
 
-type Place = { kind: "tab" | "subject" | "study" | "onboarding" | "other"; depth: number };
+type Place = { kind: "tab" | "subject" | "study" | "onboarding" | "welcome" | "gate" | "other"; depth: number };
 
 /** Where a path sits in the app's map: its kind, and how deep it is below the tabs. */
 export function placeOf(pathname: string): Place {
   const parts = pathname.split("?")[0].split("/").filter(Boolean);
+  if (parts.length === 0) return { kind: "gate", depth: 0 };
+  if (parts[0] === "welcome") return { kind: "welcome", depth: 0 };
   if (parts[0] === "onboarding") return { kind: "onboarding", depth: 0 };
   if (parts[0] === "subjects" && parts[2] === "study") return { kind: "study", depth: 2 };
   if (parts[0] === "subjects" && parts.length >= 2) return { kind: "subject", depth: 1 };
@@ -32,6 +35,10 @@ export function routeMove(from: string, to: string): RouteMove {
   if (from === to) return "none";
   const a = placeOf(from);
   const b = placeOf(to);
+  // the root gate only decides where to go: whatever it shows first appears at once
+  if (a.kind === "gate") return "none";
+  // into and out of the landing page: a crossfade (its dial flies into onboarding's wordmark)
+  if (a.kind === "welcome" || b.kind === "welcome") return "side";
   if (a.kind === "onboarding" || b.kind === "onboarding") return "none";
   if (b.kind === "study" && a.kind !== "study") return "study-in";
   if (a.kind === "study" && b.kind !== "study") return "study-out";

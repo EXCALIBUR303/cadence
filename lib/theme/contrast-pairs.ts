@@ -51,6 +51,6 @@ export function themeTokens(css: string): { dark: Record<string, string>; light:
     for (const [, k, v] of m[1].matchAll(/--([\w-]+):\s*([^;]+);/g)) out[k] = v.trim();
     return out;
   };
-  const dark = block("^:root");
+  const dark = block("^:root,\\s*\\[data-theme=\"dark\"\\]");
   return { dark, light: { ...dark, ...block('\\[data-theme="light"\\]') } };
 }

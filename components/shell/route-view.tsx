@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { ViewTransition, useLayoutEffect, useRef } from "react";
 import { usePrefs } from "@/lib/prefs";
 import { currentRouteMove, playRoute, routeMove, setRouteMove } from "@/lib/route-motion";
@@ -36,14 +37,17 @@ export function RouteView({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Works out which way each navigation moves. Called by the shell, which persists, so it sees
- * both paths; its layout effect runs inside the commit, before React hands the snapshots over.
+ * Works out which way each navigation moves. Mounted once in the root layout's providers, which
+ * persist across every route (the landing page included), so it sees both paths; its layout
+ * effect runs inside the commit, before React hands the snapshots over.
  */
-export function useRouteMoves(pathname: string) {
+export function RouteMoves() {
+  const pathname = usePathname();
   const last = useRef(pathname);
   useLayoutEffect(() => {
     if (last.current === pathname) return;
     setRouteMove(routeMove(last.current, pathname));
     last.current = pathname;
   }, [pathname]);
+  return null;
 }

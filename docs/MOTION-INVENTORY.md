@@ -6,7 +6,7 @@ Written 2026-11-17 for the UI/UX polish round. Pair it with the screenshots and 
 
 | Source | What it is | Cost |
 |---|---|---|
-| **Motion+ (paid)** | `motion-plus` package, always through `components/motion/`: `AnimateNumber` → `RollingNumber` (countdowns, minutes, %), `AnimateText` → `RevealText` (the Today greeting), `useMagneticPull` → `useMagnetic` (the Revise button). | Your licence |
+| **Motion+ (paid)** | `motion-plus` package, always through `components/motion/`: `AnimateNumber` → `RollingNumber` (countdowns, minutes, %), `AnimateText` → `RevealText` (the Today greeting, the landing headline), `useMagneticPull` → `useMagnetic` (the Revise button, the landing's Start button), `Typewriter` → `TypeLine` (one line on the landing page only). | Your licence |
 | **Motion (free)** `motion/react` | Springs, `layout`/`layoutId`, `AnimatePresence`, `useInView`, `pathLength`. Most animation in the app. | Free |
 | **Motion UI patterns (ported by hand)** | Border Beam (retired from Today), Hold-to-confirm, Segmented toggle, Command palette choreography. Rebuilt on Cadence tokens from Motion UI's source; the `@motion/ui-theme` package is deliberately NOT installed. | Reference only |
 | **React native view transitions** | Every route change (`RouteView` in each page; the direction is played on the snapshots with WAAPI, `lib/route-motion.ts`) and the card → page shared-element morphs (`share="morph"`). Not Motion. | Free |
@@ -25,6 +25,21 @@ So when you say "add animations later through Motion+": the big untapped Motion+
 ## Inventory by screen
 
 (Screenshot numbers refer to `docs/gallery/`.)
+
+### Landing page `/welcome` (V2 stage 3L, "The colour of your sky")
+Static, painted in the visitor's Auto palette for right now. One scroll listener drives everything scroll-linked (`components/welcome/page-scroll.tsx`); nothing loops.
+| Animation | How | File |
+|---|---|---|
+| The 24-hour dial (sample classes, the visitor's sun and clock) draws itself; two ticked rings behind it turn slowly with scroll, never with time | the Instrument's own entrance; `useTransform(scrollY)` → `rotate` | `hero.tsx`, `welcome-rings.tsx` |
+| Headline word by word; one line typed once (cursor blinks twice, then goes) | **Motion+ `AnimateText`** (`RevealText`), **Motion+ `Typewriter`** (`TypeLine`, space reserved so nothing shifts) | `hero.tsx`, `components/motion/type-line.tsx` |
+| "Start your semester" leans toward the pointer | **Motion+ `useMagneticPull`** (`useMagnetic`) | `parts.tsx` |
+| "Your week": pinned; class blocks start scattered and settle into the week as you scroll | section progress → x / y / rotate / opacity per block | `week-section.tsx` |
+| "Your exams": countdowns roll down to the real number of days, unit ticks fill, once in view | **Motion+ `AnimateNumber`** (`RollingNumber`), `scaleX` ink tween | `exams-section.tsx` |
+| "Your PDFs": matches light up, the current-match ring steps 1 → 3 (1.15 → 1 each time), the count rolls | Motion, `RollingNumber` | `pdf-section.tsx` |
+| "Your sky": pinned, full window; scroll scrubs the palette from before dawn to night (the Auto theme's own colours, every 5 min), the sun then the moon travel the dial | direct writes of `data-theme` + sun variables per step; `rotate` on the body | `sky-section.tsx`, `lib/welcome/sky-scrub.ts` |
+| Dots near the mouse brighten and grow (the lattice itself is the body's CSS dots); frames only while the mouse moves, stopping 300 ms after | a 264 px canvas that follows the pointer | `dot-field.tsx`, `lib/welcome/dot-glow.ts` |
+| "Start your semester": the dial shrinks into onboarding's "Cadence" wordmark | shared view-transition name `brand-mark`, class `.brand` | `hero.tsx`, `steps-intro.tsx`, `globals.css` |
+| Reduced motion: plain text, every section in its finished state, nothing pinned; the sky is four still panels | | all of the above |
 
 ### Onboarding (01–09, video 1)
 | Animation | How | File |

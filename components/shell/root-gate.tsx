@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { getRepositories } from "@/lib/repositories";
 
-/** `/` → onboarding for first-time visitors, Today for everyone else. */
+/** `/` → the landing page for a device with no data, Today for everyone else. */
 export function RootGate() {
   const router = useRouter();
   useEffect(() => {
@@ -16,7 +16,7 @@ export function RootGate() {
       } catch {
         // no IndexedDB: onboarding will explain storage is unavailable
       }
-      if (!cancelled) router.replace(hasUser ? "/today" : "/onboarding");
+      if (!cancelled) router.replace(hasUser ? "/today" : "/welcome");
     })();
     return () => {
       cancelled = true;

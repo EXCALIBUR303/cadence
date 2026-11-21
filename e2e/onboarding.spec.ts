@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test("a first-time visitor sets up Cadence and lands on a populated Today", async ({ page }) => {
+  // a device with no semester lands on the landing page first; Start leads into onboarding
   await page.goto("/");
+  await page.waitForURL("**/welcome");
+  await page.getByRole("link", { name: "Start your semester" }).first().click();
   await page.waitForURL("**/onboarding");
 
   await page.getByRole("button", { name: "Begin" }).click();

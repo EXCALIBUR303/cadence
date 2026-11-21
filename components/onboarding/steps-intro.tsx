@@ -2,6 +2,8 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { BRAND_MARK } from "@/lib/routes";
 import { useOnboarding } from "@/lib/onboarding/store";
 import { MAX_NAME } from "@/lib/onboarding/draft";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
@@ -18,14 +20,17 @@ export function Arrival({ existingName }: { existingName: string | null | undefi
   const d = (s: number) => (allowed ? s : 0);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-6 px-6 pb-[18vh] text-center">
-      <motion.p
-        className="font-display text-6xl sm:text-7xl"
-        initial={{ opacity: 0, y: allowed ? 12 : 0 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: d(0.3), duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      >
-        Cadence
-      </motion.p>
+      {/* the landing page's dial flies into this wordmark on "Start your semester" (BRAND_MARK) */}
+      <ViewTransition name={BRAND_MARK} share="brand" default="none">
+        <motion.p
+          className="font-display text-6xl sm:text-7xl"
+          initial={{ opacity: 0, y: allowed ? 12 : 0 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: d(0.3), duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        >
+          Cadence
+        </motion.p>
+      </ViewTransition>
       <motion.h1
         tabIndex={-1}
         className="text-lg text-text-muted outline-none focus-visible:outline-none"

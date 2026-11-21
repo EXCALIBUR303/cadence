@@ -11,7 +11,10 @@
    `--name: oklch(...)` declaration format.
    ========================================================================== */
 
-:root {
+/* Lamplight is the base; [data-theme="dark"] re-declares it on a subtree (the landing page's
+   "Your sky" panel turns dark at sunset while the page around it stays light). */
+:root,
+[data-theme="dark"] {
   color-scheme: dark;
 
   /* Surfaces — lighter as they rise; same warm hue throughout */
@@ -368,6 +371,40 @@ html:not([data-theme-swap]) .shell-dock {
 ::view-transition-old(.morph),
 ::view-transition-old(.morph-text) {
   animation-duration: 160ms;
+}
+
+/* The landing page's dial → onboarding's wordmark ("Start your semester"): a square becoming a
+   word, so both pictures scale by the group's height, stay centred, and crossfade over the whole
+   flight (the dial shrinks into the name instead of vanishing early). */
+::view-transition-group(.brand) {
+  animation-duration: var(--dur-morph);
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-old(.brand),
+::view-transition-new(.brand) {
+  height: 100%;
+  width: auto;
+  inset-inline: 0;
+  margin-inline: auto;
+}
+/* the word only shows once the group is near its size; the dial is gone by 70% of the way */
+::view-transition-old(.brand) {
+  animation-name: brand-out;
+}
+::view-transition-new(.brand) {
+  animation-name: brand-in;
+}
+@keyframes brand-out {
+  70%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes brand-in {
+  from,
+  45% {
+    opacity: 0;
+  }
 }
 
 /* ---- Study Mode ground ----------------------------------------------------------------
@@ -755,4 +792,12 @@ html[data-motion="reduced"] .pdf-canvas-in {
 html[data-motion="reduced"] .surface-pop,
 html[data-motion="reduced"] .surface-tip {
   animation: none !important;
+}
+
+/* ---- Landing page (components/welcome) -------------------------------------------------
+   "Your sky": the panel's body is the sun by day and the moon by night (sky-section.tsx sets
+   data-body as the scroll crosses sunrise and sunset). */
+.sky-panel[data-body="moon"] .sky-sun,
+.sky-panel:not([data-body="moon"]) .sky-moon {
+  opacity: 0;
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { MotionConfig } from "motion/react";
 import { usePrefs } from "@/lib/prefs";
+import { RouteMoves } from "@/components/shell/route-view";
 import { ThemeClock } from "@/components/shell/theme-clock";
 
 /**
@@ -21,6 +22,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "user"}>
       <ThemeClock />
+      {/* reads the path, which Next 16 wants behind a Suspense boundary */}
+      <Suspense fallback={null}>
+        <RouteMoves />
+      </Suspense>
       {children}
     </MotionConfig>
   );

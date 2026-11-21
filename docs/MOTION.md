@@ -37,6 +37,7 @@ Live reference: `/dev/today-preview/before` vs `/after` (screenshots in `docs/sc
 |---|---|---|---|---|
 | **AnimateNumber** → `RollingNumber` | Motion+ `motion-plus/react` | Exam countdowns, Pulse minutes, coverage %, study-time totals, deadline "in Xh" | Everywhere (it's direct feedback, not ambient) | ✅ built (`components/motion/rolling-number.tsx`) |
 | ~~**Border Beam** → `BorderBeam`~~ | Motion UI `border-beam` (ported) | **Retired from Today (redesign stage 4):** an orbiting beam is a looping animation. The file stays for `/dev/today-preview` only | n/a | ⛔ retired |
+| **Typewriter** → `TypeLine` | Motion+ `motion-plus/react` | One line under the landing headline, typed once; the cursor blinks twice and goes (the default blinks forever, a loop); its space is reserved so nothing shifts (`components/motion/type-line.tsx`) | `/welcome` only | ✅ V2 stage 3L |
 | **AnimateText** → `RevealText` | Motion+ `motion-plus/react` | The Today greeting reveals word by word, once per browser session (`components/motion/reveal-text.tsx`; plain text under reduced motion or when it shouldn't play) | Orient only | ✅ redesign stage 1 |
 | **MagneticPull** → `useMagnetic` | Motion+ `useMagneticPull` | The single terracotta "Revise next" button, clamped to 6 px; off for touch and reduced motion (`components/motion/use-magnetic.ts`). The Motion+ `Cursor` is *not* used | Orient only | ✅ redesign stage 4 |
 | **Command palette** choreography | Motion UI `command-palette` (ported onto `cmdk` + Radix Dialog, not Base UI) | ⌘K | Everywhere | Step 3 |
@@ -53,7 +54,6 @@ Live reference: `/dev/today-preview/before` vs `/after` (screenshots in `docs/sc
 
 | Piece | Why it might fit | Decide in |
 |---|---|---|
-| **Typewriter** | Onboarding arrival line "Let's set up your semester." | Step 4 |
 | ~~Split / stagger reveal~~ | Used on Today's greeting (`RevealText`); onboarding headlines still candidates | redesign stage 1 |
 | ~~Magnetic pull~~ | Used on Today's Revise button (`useMagnetic`) | redesign stage 4 |
 | **Swipe actions** | Swipe a deadline to done | Phase 2 mobile |
