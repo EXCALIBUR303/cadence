@@ -435,9 +435,18 @@ export function createRepositories(db: CadenceDB) {
     },
     /** Inclusive date range. */
     listInRange: (from: ISODate, to: ISODate) => db.slotExceptions.where("date").between(from, to, true, true).toArray(),
-    /** "I'm skipping this class." Idempotent per slot+date. */
+    /**
+     * "I'm skipping this class." Idempotent per slot+date. Skipping a moved class keeps the move
+     * on the cancelled row, so `restore` can bring the class back at its moved time.
+     */
     async cancel(slotId: ID, date: ISODate): Promise<SlotException> {
-      return slotExceptions.replace(slotId, date, { type: "cancelled" });
+      const current = await db.slotExceptions
+        .where("slotId")
+        .equals(slotId)
+        .filter((e) => e.date === date && e.type !== "extra")
+        .first();
+      const keep = current && current.type !== "extra" ? { newStart: current.newStart, newEnd: current.newEnd, room: current.room } : {};
+      return slotExceptions.replace(slotId, date, { type: "cancelled", ...keep });
     },
     async move(slotId: ID, date: ISODate, newStart: HHmm, newEnd: HHmm, room?: string): Promise<SlotException> {
       return slotExceptions.replace(slotId, date, { type: "moved", newStart, newEnd, room });
@@ -464,6 +473,18 @@ export function createRepositories(db: CadenceDB) {
       return row;
     },
     remove: (id: ID) => db.slotExceptions.delete(id),
+    /**
+     * Undo / Remove for one change: a skipped class that had been moved goes back to being moved;
+     * anything else (a skip, a move, an extra class) is deleted.
+     */
+    async restore(id: ID): Promise<void> {
+      await db.transaction("rw", db.slotExceptions, async () => {
+        const row = await db.slotExceptions.get(id);
+        if (!row) return;
+        if (row.type === "cancelled" && row.newStart && row.newEnd) await db.slotExceptions.update(id, { type: "moved" });
+        else await db.slotExceptions.delete(id);
+      });
+    },
   };
 
   // ------------------------------------------------------------------ exams

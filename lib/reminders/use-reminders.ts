@@ -155,6 +155,12 @@ export function useReminders(): ReminderFeed {
   const skipClass = useCallback(async (event: ReminderEvent) => {
     const { target } = event;
     if (target.kind !== "class" || !target.date) return;
+    // an extra class is its own exception: skipping it removes it. Cancelling its slot on that
+    // date would skip the regular class instead and leave the extra ringing.
+    if (target.status === "extra") {
+      if (target.exceptionId) await getRepositories().slotExceptions.restore(target.exceptionId);
+      return;
+    }
     await getRepositories().slotExceptions.cancel(target.sourceId, target.date);
   }, []);
 

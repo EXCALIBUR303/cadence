@@ -245,3 +245,10 @@ Design brief and plan: `docs/redesign/` (DESIGN_DIRECTION, INTERACTION_ARCHITECT
 - **The instrument's arcs don't animate a move;** they redraw at the new time. Interpolating an SVG arc path between two times sweeps along the chord, not the circle, which looked wrong; the Ribbon carries the lift-and-drop.
 - **Test note:** with Playwright's frozen clock, Motion's list stagger runs very slowly (rows sat at opacity 0 for over a second in screenshots), though with a real clock the rows fade in within 150 ms. Text assertions are unaffected; screenshots of lists under a frozen clock are taken with reduced motion.
 
+
+### Stage 4 review (Sonnet, 2026-11-21)
+
+- **Fixed: Pulse "Skipping" on an extra class skipped the regular class.** The Pulse cancelled the extra's borrowed slot on that date. Reminder targets now carry the occurrence's `status` and `exceptionId`, and skipping an extra removes the extra.
+- **Fixed: skip, then Undo, on a moved class lost the move.** Skipping now keeps the move's time and room on the cancelled row (the greyed-out class sits at its moved time), and Undo goes through `slotExceptions.restore`, which turns it back into the move. Undo on a plain skip, a move or an extra still deletes the row.
+- **Fixed:** the move form now resets when its popover is closed from outside (another block opening); Back returns focus to "Move today's class…"; the Extra class dialog's times follow the chosen subject and date until you type a time.
+- **Left as is (noted):** a snooze is per slot, so snoozing an extra's reminder also snoozes that slot's regular class that day; a skipped class still takes a Ribbon lane (both stay visible); the Week view has no lanes; the Changes list can keep a change whose date later becomes a holiday or whose slot moves to another weekday; moving a class to a time already past today isn't warned about.

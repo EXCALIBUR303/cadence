@@ -68,6 +68,9 @@ export interface ReminderTarget {
    * for its new time, so a moved class's keys carry its new start.
    */
   eventId?: string;
+  /** class targets: "extra" for a one-off class, with the exception that makes it */
+  status?: Occurrence["status"];
+  exceptionId?: ID;
 }
 
 export interface ReminderEvent {
@@ -145,6 +148,8 @@ export function evaluateReminders(input: EvaluateInput): Evaluation {
       detail: o.room,
       date: o.date,
       eventId: o.status === "moved" ? `${o.id}~${o.start}` : undefined,
+      status: o.status,
+      exceptionId: o.exceptionId,
     };
     if (o.start <= now) current = current && current.at > t.at ? current : t;
     else targets.push(t);

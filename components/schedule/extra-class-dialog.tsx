@@ -41,9 +41,19 @@ export function ExtraClassDialog({
     room: "",
   });
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
+  // until the student types a time, the times follow the subject's own class (that weekday's first)
+  const [timesTouched, setTimesTouched] = useState(false);
   const set = (k: keyof typeof form) => (v: string) => {
-    setForm((f) => ({ ...f, [k]: v }));
     setError(null);
+    if (k === "start" || k === "end") setTimesTouched(true);
+    setForm((f) => {
+      const next = { ...f, [k]: v };
+      if (!timesTouched && (k === "subjectId" || k === "date") && next.subjectId && /^\d{4}-\d{2}-\d{2}$/.test(next.date)) {
+        const s = slotForExtra(data.slots, next.subjectId, next.date);
+        if (s) Object.assign(next, { start: s.start, end: s.end });
+      }
+      return next;
+    });
   };
 
   if (withClasses.length === 0) {

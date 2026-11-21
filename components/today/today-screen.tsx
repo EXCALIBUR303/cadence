@@ -62,7 +62,7 @@ export function TodayScreen() {
       onCompleteDeadline={(id) => void getRepositories().deadlines.setDone(id, true)}
       onUndoDeadline={(id) => void getRepositories().deadlines.setDone(id, false)}
       onSkipClass={(slotId, date) => void getRepositories().slotExceptions.cancel(slotId, date)}
-      onRestoreClass={(exceptionId) => void getRepositories().slotExceptions.remove(exceptionId)}
+      onRestoreClass={(exceptionId) => void getRepositories().slotExceptions.restore(exceptionId)}
       onMoveClass={(slotId, date, t) => void getRepositories().slotExceptions.move(slotId, date, t.start, t.end, t.room)}
     />
   );

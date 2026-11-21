@@ -3,7 +3,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { format } from "date-fns";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { clashes, parseClassTime } from "@/lib/schedule/changes";
 import { atTime } from "@/lib/schedule/time";
 import { formatClock } from "@/lib/schedule/format";
@@ -56,6 +56,13 @@ export function ClassPopover({
   children: React.ReactNode;
 }) {
   const [moving, setMoving] = useState(false);
+  const moveButton = useRef<HTMLButtonElement>(null);
+  // the popover can be closed from outside (another block opening): come back to its first face
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) setMoving(false);
+  }
   const skipped = cls.status === "cancelled";
   const extra = cls.status === "extra";
   const moved = cls.status === "moved";
@@ -83,7 +90,11 @@ export function ClassPopover({
             <MoveForm
               cls={cls}
               day={day}
-              onCancel={() => setMoving(false)}
+              onCancel={() => {
+                setMoving(false);
+                // the form's Back button unmounts with it: keep focus inside the popover
+                requestAnimationFrame(() => moveButton.current?.focus());
+              }}
               onSave={(time) => {
                 onMove(cls.slotId!, cls.date!, time);
                 setMoving(false);
@@ -126,7 +137,7 @@ export function ClassPopover({
                   </button>
                 )}
                 {canChange && onMove && (
-                  <button type="button" className={action} onClick={() => setMoving(true)}>
+                  <button ref={moveButton} type="button" className={action} onClick={() => setMoving(true)}>
                     {moved ? "Move it again\u2026" : "Move today\u2019s class\u2026"}
                   </button>
                 )}

@@ -179,3 +179,52 @@ describe("clashes and lanes", () => {
     });
   });
 });
+
+describe("review fixes", () => {
+  let repos: Repositories;
+  let n = 0;
+  beforeEach(() => {
+    repos = createRepositories(new CadenceDB(`cadence-review-${++n}`));
+  });
+  async function setup() {
+    const user = await repos.users.save({ name: "Sid", field: "engineering", discipline: "cse", year: 2, semester: 3, accent: "iris", theme: "dark", reducedMotion: false });
+    const sem = await repos.semesters.create({ userId: user.id, label: "Sem 3", ...SEM, weekRotation: "none", firstWeekType: "A", holidays: [] });
+    const [a] = await repos.subjects.bulkCreate(sem.id, [{ name: "Physics", color: "subject-1", glyph: "code" }]);
+    const s1 = await repos.slots.create({ semesterId: sem.id, subjectId: a.id, dayOfWeek: 1, start: "10:00", end: "11:00", kind: "lecture", weekFilter: "all" });
+    const semester = (await repos.semesters.get(sem.id))!;
+    const expand = async () =>
+      expandOccurrences({
+        slots: [s1],
+        exceptions: await repos.slotExceptions.listInRange("2026-11-16", "2026-11-16"),
+        semester,
+        from: new Date(2026, 10, 16).getTime(),
+        to: new Date(2026, 10, 17).getTime(),
+        includeCancelled: true,
+      });
+    return { s1, expand };
+  }
+
+  it("skipping a moved class, then Undo, brings back the move (not the usual time)", async () => {
+    const { s1, expand } = await setup();
+    await repos.slotExceptions.move(s1.id, "2026-11-16", "15:00", "16:00", "B2");
+    const skip = await repos.slotExceptions.cancel(s1.id, "2026-11-16");
+    // the skipped class is greyed out where it was going to be: at its moved time
+    expect((await expand()).map((o) => [o.status, new Date(o.start).getHours(), o.room])).toEqual([["cancelled", 15, "B2"]]);
+    await repos.slotExceptions.restore(skip.id);
+    expect((await expand()).map((o) => [o.status, new Date(o.start).getHours(), o.room])).toEqual([["moved", 15, "B2"]]);
+    // and Undo on the move itself returns the usual time
+    const [moved] = await repos.slotExceptions.listInRange("2026-11-16", "2026-11-16");
+    await repos.slotExceptions.restore(moved.id);
+    expect((await expand()).map((o) => [o.status, new Date(o.start).getHours()])).toEqual([["scheduled", 10]]);
+  });
+
+  it("an extra class's reminder target says it is extra, so Pulse skips the extra and not the regular class", async () => {
+    const { s1, expand } = await setup();
+    const extra = await repos.slotExceptions.addExtra(s1.id, "2026-11-16", "15:00", "16:00");
+    const ev = evaluateReminders({ now: atTime("2026-11-16", "14:52"), occurrences: await expand(), exams: [], deadlines: [], reminders: [] });
+    expect(ev.events[0].target).toMatchObject({ status: "extra", exceptionId: extra.id, sourceId: s1.id });
+    // what Pulse's "Skipping" does for an extra
+    await repos.slotExceptions.restore(extra.id);
+    expect((await expand()).map((o) => o.status)).toEqual(["scheduled"]);
+  });
+});

@@ -74,7 +74,7 @@ export function ChangesList({ data, now }: { data: ScheduleData; now: number }) 
                 </span>
                 <button
                   type="button"
-                  onClick={() => void getRepositories().slotExceptions.remove(row.id)}
+                  onClick={() => void getRepositories().slotExceptions.restore(row.id)}
                   aria-label={`${row.type === "extra" ? "Remove" : "Undo"}: ${TAG[row.type].toLowerCase()} ${row.subject} on ${format(row.start, "EEEE d MMMM")}`}
                   className="ml-auto shrink-0 rounded-pill px-3 py-1 text-xs text-accent transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft"
                 >

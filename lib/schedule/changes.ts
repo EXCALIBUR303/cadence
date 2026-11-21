@@ -96,7 +96,7 @@ export function upcomingChanges(
       subjectId: slot.subjectId,
       subject: nameById.get(slot.subjectId) ?? "Class",
       date: ex.date,
-      ...(ex.type === "cancelled" ? regular : now),
+      ...now,
       was: ex.type === "moved" ? regular : undefined,
       room: ex.room ?? slot.room,
     });

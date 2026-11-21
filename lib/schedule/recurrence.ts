@@ -118,7 +118,8 @@ export function expandOccurrences(input: ExpandInput): Occurrence[] {
           status: "scheduled",
         };
         if (ex?.type === "cancelled") {
-          push({ ...base, status: "cancelled", exceptionId: ex.id });
+          // a class moved and then skipped stays at its moved time (Undo brings the move back)
+          push({ ...base, start: atTime(date, ex.newStart ?? slot.start), end: atTime(date, ex.newEnd ?? slot.end), room: ex.room ?? slot.room, status: "cancelled", exceptionId: ex.id });
         } else if (ex?.type === "moved") {
           push({
             ...base,

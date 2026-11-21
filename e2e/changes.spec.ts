@@ -121,3 +121,24 @@ test("a class moved onto another one shares the Ribbon row with it instead of co
     expect(a.y + a.height).toBeLessThanOrEqual(b.y + 0.5);
   }).toPass();
 });
+
+test("skipping a moved class and pressing Undo brings back the moved time", async ({ page }) => {
+  await seed(page);
+  const block = ribbon(page).getByRole("button", { name: /^Signals & Systems/ });
+  await block.click();
+  await page.getByRole("button", { name: "Move today’s class…" }).click();
+  const form = page.getByRole("form", { name: /^Move Signals & Systems/ });
+  // Back returns to the popover's first face with focus on "Move…", and reopening starts there too
+  await form.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Move today’s class…" })).toBeFocused();
+  await page.getByRole("button", { name: "Move today’s class…" }).click();
+  await form.getByLabel("Starts").fill("12:46");
+  await form.getByRole("button", { name: "Move class" }).click();
+  await expect(block).toHaveAttribute("aria-label", /12:46–14:00, moved$/);
+
+  await block.click();
+  await page.getByRole("button", { name: "Skipping today" }).click();
+  await expect(block).toHaveAttribute("aria-label", /Skipped, 12:46 to 14:00$/);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(block).toHaveAttribute("aria-label", /12:46–14:00, moved$/);
+});
