@@ -1,5 +1,7 @@
 # Cadence V2 — Implementation plan (for Sonnet 5.5)
 
+> **Addendum (2026-11-21):** `PLAN_V2_MOTION.md` adds stages 3M (motion system, page transitions, background) and 3L (landing page), an animation spec for every feature, and the model/effort split. Nothing is cut any more; where the two files disagree, the addendum wins.
+
 Written by Opus on 2026-11-21, from `CONCEPT_V2_BRIEF.md` (direction **B, Instrument**, and the full backlog). Read that brief, `DESIGN_DIRECTION.md` and `IMPLEMENTATION_PLAN.md` first: their hard constraints still hold, and this file adds to them. Build one stage at a time, commit after each, and wait for Sid's "continue" between stages.
 
 ## 0. Hard constraints (all of `IMPLEMENTATION_PLAN.md` §0 still apply, plus these)
