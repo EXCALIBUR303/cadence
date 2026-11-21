@@ -344,7 +344,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
             : "Drag over empty space to add a class. Click a class to edit; drag to move; drag its bottom edge to resize."}
       </p>
 
-      <div className="overflow-x-auto rounded-card border border-border bg-surface-1">
+      <div className="relative overflow-x-auto rounded-card border border-border bg-surface-1">
         <div style={{ minWidth: 560 + days.length * 40 }}>
           <div className="grid border-b border-border" style={{ gridTemplateColumns: `${GUTTER}px ${cols}` }}>
             <span />

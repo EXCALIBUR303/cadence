@@ -178,3 +178,38 @@ test.describe("reduced motion", () => {
     await expect(page.locator("h1 .split-word")).toHaveCount(0);
   });
 });
+
+test.describe("responsive", () => {
+  for (const [w, h] of [[375, 812], [768, 1024], [1024, 800], [1440, 900]] as const) {
+    test(`no sideways page scroll on Today, Subjects, Schedule at ${w}px`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await seedBusyToday(page);
+      for (const path of ["/today", "/subjects", "/schedule"]) {
+        await page.goto(path);
+        await page.waitForTimeout(600);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(over, `${path} overflows by ${over}px`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test("on a phone the Ribbon scrolls sideways and opens with Now in view", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedBusyToday(page);
+    const ribbon = page.getByLabel("Today's classes");
+    const m = await ribbon.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, left: el.scrollLeft }));
+    expect(m.sw).toBeGreaterThan(m.cw);
+    const hasNow = await page.getByText(/^Now \d/).first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth;
+    });
+    expect(hasNow).toBe(true);
+  });
+
+  test("on a tablet the Ribbon fits without scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await seedBusyToday(page);
+    const m = await page.getByLabel("Today's classes").evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    expect(m.sw).toBeLessThanOrEqual(m.cw);
+  });
+});

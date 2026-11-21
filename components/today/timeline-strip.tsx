@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { springs } from "@/lib/motion";
 import { formatClock } from "@/lib/schedule/format";
 import { useSubjectFocusProps } from "@/lib/today/focus";
@@ -177,6 +177,16 @@ export function TimelineStrip({
   const nowIn = g.contains(now);
   const nowFrac = g.frac(now);
 
+  // On a phone the day is wider than the screen: it scrolls sideways and opens with Now centred.
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    const target = nowIn ? nowFrac * el.scrollWidth - el.clientWidth / 2 : 0;
+    el.scrollLeft = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
+    // once per mount; Now moves a few pixels a minute, the student may be scrolling
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ←/→ move between blocks in time order, Home/End jump to the ends (roving tabindex)
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!(e.target as HTMLElement).closest("[data-ribbon-item]")) return;
@@ -192,11 +202,12 @@ export function TimelineStrip({
     <motion.div
       ref={stripRef}
       layoutId={TIMELINE_LAYOUT_ID}
-      className="relative h-[8.25rem] border border-border bg-surface-1 px-5"
+      className="relative h-[8.25rem] overflow-x-auto overscroll-x-contain border border-border bg-surface-1 [scrollbar-width:thin] md:overflow-visible"
       style={{ borderRadius: "var(--radius-card)" }}
       aria-label={hasTimetable ? "Today's classes" : "No timetable yet"}
       onKeyDown={real ? onKeyDown : undefined}
     >
+      <div className={`h-full px-5 ${hasTimetable ? "min-w-[760px] md:min-w-0" : ""}`}>
       <div className="relative h-full">
         {/* the ruled scale: hour labels, a baseline, a tick every 15 minutes */}
         <motion.div
@@ -313,6 +324,7 @@ export function TimelineStrip({
             </Link>
           </div>
         )}
+      </div>
       </div>
     </motion.div>
   );
