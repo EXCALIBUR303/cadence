@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { fixClock, specHour } from "./helpers";
 
 /** axe-core (WCAG 2.0/2.1 A + AA) against the real, seeded screens, in both themes and in open states. */
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 async function seed(page: Page, theme: "light" | "dark") {
+  await fixClock(page, specHour);
   await page.goto("/dev/pulse");
   await page.getByRole("button", { name: "8 subjects · 3 exams" }).click();
   await expect(page.getByText("Seeded: 8 subjects · 3 exams")).toBeVisible();

@@ -24,3 +24,17 @@ export async function uploadFirstPdf(page: Page, title = "Entropy notes", pages 
   await expect(card).toBeVisible({ timeout: 30_000 });
   return card;
 }
+
+/**
+ * Freeze "now" at HH:MM today for the page (Date only: timers keep running).
+ * Call before the first goto. The dev seeds shift the app clock to 12:00 through an offset that
+ * a production build forgets on reload, so a fixed real clock is what keeps reloads stable.
+ */
+export async function fixClock(page: Page, hour = 12, minute = 0) {
+  const d = new Date();
+  d.setHours(hour, minute, 0, 0);
+  await page.clock.setFixedTime(d);
+}
+
+/** Clock time for a spec: E2E_HOUR=9 npm run e2e:all (default 12). */
+export const specHour = Number(process.env.E2E_HOUR ?? 12);

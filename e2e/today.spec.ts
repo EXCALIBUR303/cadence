@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { fixClock, specHour } from "./helpers";
 
 /** A believable exam-season Today (8 subjects, 3 exams, a timetable, deadlines, PDFs). */
 async function seedBusyToday(page: import("@playwright/test").Page) {
+  await fixClock(page, specHour);
   await page.goto("/dev/pulse");
   await page.getByRole("button", { name: "8 subjects · 3 exams" }).click();
   await expect(page.getByText("Seeded: 8 subjects · 3 exams")).toBeVisible();
