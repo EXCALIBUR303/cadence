@@ -155,6 +155,25 @@ describe("buildTodayModel — the register (subject rows)", () => {
   });
 });
 
+describe("buildTodayModel — skipped classes", () => {
+  const occ = (id: string, subjectId: string, start: number, extra: object = {}) => ({ id, subjectId, start, end: start + 90 * MINUTE, status: "scheduled" as const, ...extra });
+  const skippedOcc = (id: string, subjectId: string, start: number) => occ(id, subjectId, start, { status: "cancelled" as const, exceptionId: `ex-${id}`, slotId: "s1", date: "2026-11-16" });
+
+  it("keeps a skipped class on the ribbon (flagged, with its exception) but out of the counts", () => {
+    const m = buildTodayModel(base({ occurrences: [occ("a", "dsa", at(16, 14)), occ("c", "thermo", at(16, 16))], skipped: [skippedOcc("b", "maths", at(16, 15))] }));
+    expect(m.classes.map((c) => [c.id, c.status])).toEqual([["a", "scheduled"], ["b", "cancelled"], ["c", "scheduled"]]); // time order
+    expect(m.classes[1]).toMatchObject({ exceptionId: "ex-b", subjectId: "maths", slotId: "s1" });
+    expect(m.summary).toMatch(/^Two classes left/); // b is not counted
+    expect(m.subjects.find((s) => s.id === "maths")?.nextClass).toBeUndefined(); // …and is not "next class"
+    expect(m.week[0].classes.map((c) => c.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("is a no-op without skipped classes", () => {
+    const m = buildTodayModel(base({ occurrences: [occ("a", "dsa", at(16, 14))] }));
+    expect(m.classes.map((c) => c.status)).toEqual(["scheduled"]);
+  });
+});
+
 describe("buildTodayModel — deadlines & timeline", () => {
   const dl = (id: string, dueAt: number, subjectId?: string, done = false) => ({ id, title: id, subjectId, dueAt, done });
 

@@ -1,3 +1,4 @@
+import { expandOccurrences } from "@/lib/schedule/recurrence";
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CadenceDB } from "@/lib/db/schema";
@@ -25,6 +26,26 @@ describe("schedule repositories", () => {
     expect(rows).toHaveLength(3);
     await expect(repos.slots.createMany([mk(2, "09:00", "10:00"), mk(2, "11:00", "10:00")])).rejects.toThrow(/end after/);
     expect(await repos.slots.listBySemester(sem.id)).toHaveLength(3);
+  });
+
+  it("skipping a class and undoing it: the occurrence shows as cancelled with its exception, then returns", async () => {
+    const { sem, a } = await base();
+    const slot = await repos.slots.create({ semesterId: sem.id, subjectId: a.id, dayOfWeek: 1, start: "09:00", end: "10:00", kind: "lecture", weekFilter: "all" });
+    const semester = (await repos.semesters.get(sem.id))!;
+    const window = { slots: [slot], semester, from: new Date(2026, 10, 16).getTime(), to: new Date(2026, 10, 17).getTime(), includeCancelled: true };
+    const status = async () => expandOccurrences({ ...window, exceptions: await repos.slotExceptions.listForSlots([slot.id]) });
+
+    expect((await status()).map((o) => o.status)).toEqual(["scheduled"]);
+    const ex = await repos.slotExceptions.cancel(slot.id, "2026-11-16");
+    const skipped = await status();
+    expect(skipped).toHaveLength(1);
+    expect(skipped[0]).toMatchObject({ status: "cancelled", slotId: slot.id, date: "2026-11-16", exceptionId: ex.id });
+    // skipping twice is idempotent
+    await repos.slotExceptions.cancel(slot.id, "2026-11-16");
+    expect(await repos.slotExceptions.listForSlots([slot.id])).toHaveLength(1);
+
+    await repos.slotExceptions.remove((await status())[0].exceptionId!);
+    expect((await status()).map((o) => o.status)).toEqual(["scheduled"]);
   });
 
   it("remembers a subject's aliases", async () => {

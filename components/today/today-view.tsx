@@ -2,13 +2,15 @@
 
 import { format } from "date-fns";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RevealText } from "@/components/motion/reveal-text";
 import { Segmented } from "@/components/ui/segmented";
 import { springs } from "@/lib/motion";
 import type { TodayModel } from "@/lib/today/model";
 import { useSubjectFocusRoot } from "@/lib/today/focus";
+import { isPlainKey, isTypingTarget } from "@/lib/shortcuts";
 import { greetingFor } from "@/lib/today/summary";
+import { DayDial } from "./day-dial";
 import { useEntrance } from "./entrance";
 import { ExamHero } from "./exam-hero";
 import { FooterRail } from "./footer-rail";
@@ -35,6 +37,8 @@ export function TodayView({
   flight = false,
   onCompleteDeadline = () => {},
   onUndoDeadline = () => {},
+  onSkipClass = () => {},
+  onRestoreClass = () => {},
 }: {
   name: string;
   now: number;
@@ -42,6 +46,9 @@ export function TodayView({
   flight?: boolean;
   onCompleteDeadline?: (id: string) => void;
   onUndoDeadline?: (id: string) => void;
+  /** "Skipping today" from a ribbon block or dial arc, and its Undo (the exception to remove) */
+  onSkipClass?: (slotId: string, date: string) => void;
+  onRestoreClass?: (exceptionId: string) => void;
 }) {
   const [view, setView] = useState<View>("Day");
   const season = model.season;
@@ -52,6 +59,17 @@ export function TodayView({
   const flow = { layout: "position" as const, transition: springs.smooth };
   const { play } = useEntrance(flight);
   const rootRef = useRef<HTMLDivElement>(null);
+  // D / W switch the timeline between Day and Week (never while typing, never in onboarding's hand-off)
+  useEffect(() => {
+    if (flight || !model.hasTimetable) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isPlainKey(e) || isTypingTarget(e.target)) return;
+      if (e.key === "d" || e.key === "D") setView("Day");
+      else if (e.key === "w" || e.key === "W") setView("Week");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [flight, model.hasTimetable]);
   useSubjectFocusRoot(rootRef);
   const greeting = `${greetingFor(new Date(now).getHours())}, ${name}.`;
 
@@ -68,12 +86,25 @@ export function TodayView({
       />
 
       <div ref={rootRef} className="relative flex flex-col gap-10">
-        <motion.header {...flow} className="flex flex-col gap-3">
-          <p className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</p>
-          <h1 className="font-display text-[clamp(2.75rem,6.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em]" style={{ fontWeight: 420 }}>
-            <RevealText play={play} by="word">{greeting}</RevealText>
-          </h1>
-          <p className="max-w-2xl text-base text-text-muted">{model.summary}</p>
+        <motion.header {...flow} className="flex items-end justify-between gap-10">
+          <div className="flex min-w-0 flex-col gap-3">
+            <p className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</p>
+            <h1 className="font-display text-[clamp(2.75rem,6.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em]" style={{ fontWeight: 420 }}>
+              <RevealText play={play} by="word">{greeting}</RevealText>
+            </h1>
+            <p className="max-w-2xl text-base text-text-muted">{model.summary}</p>
+          </div>
+          {/* the one illustration: today as a dial. Hidden on phones: the ribbon says the same thing. */}
+          <DayDial
+            className="hidden w-44 shrink-0 md:block lg:w-80"
+            now={now}
+            classes={model.classes}
+            pins={model.pins}
+            hasTimetable={model.hasTimetable}
+            interactive={!flight}
+            onSkip={onSkipClass}
+            onRestore={onRestoreClass}
+          />
         </motion.header>
 
         <AnimatePresence initial={false} mode="popLayout">
@@ -96,7 +127,16 @@ export function TodayView({
             {model.hasTimetable && <Segmented label="Timeline range" options={["Day", "Week"] as const} value={view} onChange={setView} />}
           </div>
           {view === "Day" || !model.hasTimetable ? (
-            <TimelineStrip now={now} classes={model.classes} pins={model.pins} hasTimetable={model.hasTimetable} />
+            <TimelineStrip
+              now={now}
+              classes={model.classes}
+              pins={model.pins}
+              hasTimetable={model.hasTimetable}
+              interactive={!flight}
+              onSkipClass={onSkipClass}
+              onRestoreClass={onRestoreClass}
+              onCompleteDeadline={onCompleteDeadline}
+            />
           ) : (
             <WeekGrid week={model.week} now={now} />
           )}

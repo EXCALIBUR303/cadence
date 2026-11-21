@@ -9,14 +9,18 @@ import { todaySummary } from "./summary";
 
 type SubjectLite = Pick<Subject, "id" | "name" | "color" | "glyph">;
 
+type OccurrenceLike = Pick<Occurrence, "id" | "subjectId" | "start" | "end" | "status"> &
+  Partial<Pick<Occurrence, "slotId" | "kind" | "date" | "room" | "faculty" | "batch" | "exceptionId">>;
+
 export interface TodayModelInput {
   now: number;
   subjects: SubjectLite[];
   exams: Pick<Exam, "id" | "subjectId" | "title" | "startsAt" | "status">[];
   deadlines: Pick<Deadline, "id" | "title" | "subjectId" | "dueAt" | "done">[];
   /** expanded occurrences, today through the next 6 days (cancelled ones are ignored) */
-  occurrences: (Pick<Occurrence, "id" | "subjectId" | "start" | "end" | "status"> &
-    Partial<Pick<Occurrence, "slotId" | "kind" | "date" | "room" | "faculty" | "batch">>)[];
+  occurrences: OccurrenceLike[];
+  /** classes the student skipped (cancelled exceptions) in the same window: shown greyed out, with Undo */
+  skipped?: OccurrenceLike[];
   hasTimetable: boolean;
   extras?: TodayExtras;
 }
@@ -35,6 +39,9 @@ export interface StripClass {
   room?: string;
   faculty?: string;
   batch?: string;
+  /** "cancelled" = the student skipped it; `exceptionId` is what Undo removes */
+  status?: Occurrence["status"];
+  exceptionId?: ID;
 }
 
 export interface DeckSubjectModel {
@@ -131,6 +138,9 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
 
   const live = i.occurrences.filter((o) => o.status !== "cancelled");
   const today = live.filter((o) => o.start >= dayStart && o.start <= dayEnd).sort((a, b) => a.start - b.start);
+  // skipped classes stay on the ribbon (greyed, with Undo) but never count as "classes left", lines or reminders
+  const skipped = (i.skipped ?? []).filter((o) => o.status === "cancelled");
+  const shownToday = [...today, ...skipped.filter((o) => o.start >= dayStart && o.start <= dayEnd)].sort((a, b) => a.start - b.start);
   const toStrip = (o: (typeof live)[number]): StripClass => ({
     id: o.id,
     subjectId: o.subjectId,
@@ -144,6 +154,8 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
     room: o.room,
     faculty: o.faculty,
     batch: o.batch,
+    status: o.status,
+    exceptionId: o.exceptionId,
   });
 
   // ---- exams
@@ -192,7 +204,7 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
       date: start,
       label: format(day, "EEE d"),
       isToday: n === 0,
-      classes: live.filter((o) => o.start >= start && o.start <= end).sort((a, b) => a.start - b.start).map(toStrip),
+      classes: [...live, ...skipped].filter((o) => o.start >= start && o.start <= end).sort((a, b) => a.start - b.start).map(toStrip),
     };
   });
 
@@ -224,7 +236,7 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
   return {
     summary,
     hasTimetable: i.hasTimetable,
-    classes: today.map(toStrip),
+    classes: shownToday.map(toStrip),
     pins: pending.filter((d) => d.dueAt > i.now && d.dueAt <= dayEnd).map((d) => ({ id: d.id, title: d.title, at: d.dueAt })),
     week,
     subjects,

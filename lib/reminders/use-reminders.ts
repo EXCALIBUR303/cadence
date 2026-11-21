@@ -35,8 +35,10 @@ export interface ReminderFeed {
     deadlines: Deadline[];
     hasTimetable: boolean;
   };
-  /** Expanded classes from the start of today through the next 7 days. */
+  /** Expanded classes from the start of today through the next 7 days (skipped ones excluded: Pulse never counts down to them). */
   occurrences: Occurrence[];
+  /** The classes in that window the student skipped (cancelled exceptions): Today greys them out and offers Undo. */
+  skipped: Occurrence[];
   /** Events to surface right now (never delivered before, allowed in this context). */
   show: PresentedEvent[];
   /** Nudges held back by a running focus block. */
@@ -77,16 +79,19 @@ export function useReminders(): ReminderFeed {
   }, [], { cacheKey: "reminders-bundle" });
 
   const dayStart = startOfDay(now).getTime();
-  const occurrences = useMemo<Occurrence[]>(() => {
-    if (!bundle || !bundle.semester) return [];
-    return expandOccurrences({
+  const expanded = useMemo<{ occurrences: Occurrence[]; skipped: Occurrence[] }>(() => {
+    if (!bundle || !bundle.semester) return { occurrences: [], skipped: [] };
+    const all = expandOccurrences({
       slots: bundle.slots,
       exceptions: bundle.exceptions,
       semester: bundle.semester,
       from: dayStart,
       to: addDays(new Date(dayStart), 7),
+      includeCancelled: true,
     });
+    return { occurrences: all.filter((o) => o.status !== "cancelled"), skipped: all.filter((o) => o.status === "cancelled") };
   }, [bundle, dayStart]);
+  const { occurrences, skipped } = expanded;
 
   const evaluation = useMemo<Evaluation>(() => {
     if (!bundle || !bundle.semester) return EMPTY;
@@ -165,6 +170,7 @@ export function useReminders(): ReminderFeed {
     subjects,
     data,
     occurrences,
+    skipped,
     show,
     queued,
     deliver,

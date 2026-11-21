@@ -16,7 +16,7 @@ export const TODAY_EXTRAS_KEY = "today-extras";
 /** Live Today. Reads the shell's reminder feed plus study-progress extras — no duplicate subscriptions. */
 export function TodayScreen() {
   const feed = useReminderFeed();
-  const { data, occurrences, now, ready } = feed;
+  const { data, occurrences, skipped, now, ready } = feed;
   const extras = useLiveQuery((r) => loadTodayExtras(r), [], { cacheKey: TODAY_EXTRAS_KEY });
   // Keeps the Subjects data cache warm, so a Register row's page renders in the same commit as the
   // click and React can morph the row into the page header (a page that suspends first can't pair).
@@ -31,11 +31,12 @@ export function TodayScreen() {
             exams: data.exams,
             deadlines: data.deadlines,
             occurrences,
+            skipped,
             hasTimetable: data.hasTimetable,
             extras,
           })
         : undefined,
-    [data, extras, occurrences, now],
+    [data, extras, occurrences, skipped, now],
   );
 
   // no user yet → invite to onboarding (once the first read has finished)
@@ -60,6 +61,8 @@ export function TodayScreen() {
       model={model}
       onCompleteDeadline={(id) => void getRepositories().deadlines.setDone(id, true)}
       onUndoDeadline={(id) => void getRepositories().deadlines.setDone(id, false)}
+      onSkipClass={(slotId, date) => void getRepositories().slotExceptions.cancel(slotId, date)}
+      onRestoreClass={(exceptionId) => void getRepositories().slotExceptions.remove(exceptionId)}
     />
   );
 }

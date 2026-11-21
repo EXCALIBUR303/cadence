@@ -618,3 +618,29 @@ html[data-motion="reduced"] .pdf-canvas-in {
 .notes-prose:focus-visible {
   outline: none;
 }
+
+/* ---- Popovers (Radix): a short settle in, nothing on the way out -------------------- */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.popover-content {
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+.popover-content[data-state="open"] {
+  animation: popover-in 140ms var(--ease-out-expo) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover-content[data-state="open"] {
+    animation: none;
+  }
+}
+html[data-motion="reduced"] .popover-content[data-state="open"] {
+  animation: none;
+}
