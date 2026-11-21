@@ -101,8 +101,7 @@ export function Pulse() {
           className="flex max-w-full items-center gap-2.5 whitespace-nowrap border border-border-strong px-4 py-2 text-sm"
           style={{
             borderRadius: 999,
-            background: "color-mix(in oklab, var(--surface-3) 82%, transparent)",
-            backdropFilter: "blur(var(--blur-l3))",
+            background: "var(--surface-3)",
             boxShadow: "var(--shadow-l2)",
           }}
         >
@@ -144,8 +143,7 @@ export function Pulse() {
                 transition={spring}
                 className="overflow-hidden rounded-card border border-border-strong shadow-elev-3"
                 style={{
-                  background: "color-mix(in oklab, var(--surface-3) 90%, transparent)",
-                  backdropFilter: "blur(var(--blur-l3))",
+                  background: "var(--surface-3)",
                 }}
               >
                 {nudge ? (

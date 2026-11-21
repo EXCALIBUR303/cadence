@@ -213,3 +213,16 @@ test.describe("responsive", () => {
     expect(m.sw).toBeLessThanOrEqual(m.cw);
   });
 });
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test("a Register row takes two taps: the first unfolds it, the second opens the subject", async ({ page }) => {
+    await seedBusyToday(page);
+    const link = page.getByRole("link", { name: /^Thermodynamics / });
+    await link.tap();
+    await expect(page.getByRole("region", { name: "Thermodynamics details" })).toBeVisible();
+    await expect(page).toHaveURL(/\/today$/);
+    await link.tap();
+    await expect(page).toHaveURL(/\/subjects\/[0-9a-f-]{8,}$/);
+  });
+});

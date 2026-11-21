@@ -170,7 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <motion.header {...chrome} className="sticky top-0 z-30 border-b border-border bg-bg/80 backdrop-blur-md">
+      <motion.header {...chrome} className="sticky top-0 z-30 border-b border-border bg-bg">
         <div className="mx-auto grid max-w-[1240px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
           <div className="flex items-center gap-6">
             <Link href="/today" className="flex items-baseline gap-1.5 font-display text-[1.7rem] leading-none tracking-tight" style={{ fontWeight: 480 }}>
@@ -222,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <motion.div
         {...chrome}
         animate={hidden ? { y: "110%", opacity: 0 } : { y: "0%", opacity: 1 }}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg/90 px-4 py-2 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 py-2 md:hidden"
       >
         <NavLinks className="justify-around" stacked />
       </motion.div>

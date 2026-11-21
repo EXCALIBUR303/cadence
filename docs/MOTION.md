@@ -12,14 +12,17 @@ Live reference: `/dev/today-preview/before` vs `/after` (screenshots in `docs/sc
 4. **Study Mode gets no ambient motion.** Nothing from the "Orient only" column below may render inside Study Mode.
 5. **No layout shift from animation.** A component that animates must occupy exactly the space of its static equivalent (see `RollingNumber`, verified pixel-identical before/after and mid-roll).
 6. **Performance target: A or better** on the MotionScore audit (`/motion` → Performance Doctor) for every surface we ship; run it after Steps 5 and 7.
-7. **At most one attention effect per screen** (one Border Beam, one breathing element). Attention is a budget.
+7. **At most one attention effect per screen.** Attention is a budget. *Since the Almanac redesign (2026-11-21) Today spends none:* no looping animation of any kind (an end-to-end test counts infinite animations on an idle Today and expects 0). Emphasis comes from linked highlighting and the entrance, both of which end.
+8. **Dim by colour, not by opacity, wherever the words must stay readable** (classes that are over or skipped). The one deliberate exception is linked highlighting (see `docs/DECISIONS.md`).
 
 ## Keep
 
 | Piece | Source | Where in Cadence | Contexts | Status / step |
 |---|---|---|---|---|
 | **AnimateNumber** → `RollingNumber` | Motion+ `motion-plus/react` | Exam countdowns, Pulse minutes, coverage %, study-time totals, deadline "in Xh" | Everywhere (it's direct feedback, not ambient) | ✅ built (`components/motion/rolling-number.tsx`) |
-| **Border Beam** → `BorderBeam` | Motion UI `border-beam` (ported) | Only the single nearest exam card, only when ≤7 days away | Orient only | ✅ built (`components/motion/border-beam.tsx`) |
+| ~~**Border Beam** → `BorderBeam`~~ | Motion UI `border-beam` (ported) | **Retired from Today (redesign stage 4):** an orbiting beam is a looping animation. The file stays for `/dev/today-preview` only | n/a | ⛔ retired |
+| **AnimateText** → `RevealText` | Motion+ `motion-plus/react` | The Today greeting reveals word by word, once per browser session (`components/motion/reveal-text.tsx`; plain text under reduced motion or when it shouldn't play) | Orient only | ✅ redesign stage 1 |
+| **MagneticPull** → `useMagnetic` | Motion+ `useMagneticPull` | The single terracotta "Revise next" button, clamped to 6 px; off for touch and reduced motion (`components/motion/use-magnetic.ts`). The Motion+ `Cursor` is *not* used | Orient only | ✅ redesign stage 4 |
 | **Command palette** choreography | Motion UI `command-palette` (ported onto `cmdk` + Radix Dialog, not Base UI) | ⌘K | Everywhere | Step 3 |
 | **Notifications stack** (grouped → expanded) | Motion UI `list-notifications-stack` (reference) | Pulse "glance" list and the "2 updates while you focused" bundle | Everywhere | Step 3 |
 | **Toast stack** | Motion UI `toast-stack` (ported) | Action feedback with Undo only ("Deadline marked done · Undo", "3 PDFs added"). **Never reminders** — those belong to the Pulse | Orient only, bottom-centre | Step 3 / 6 |
@@ -35,8 +38,8 @@ Live reference: `/dev/today-preview/before` vs `/after` (screenshots in `docs/sc
 | Piece | Why it might fit | Decide in |
 |---|---|---|
 | **Typewriter** | Onboarding arrival line "Let's set up your semester." | Step 4 |
-| **Split / stagger reveal** | Onboarding headlines | Step 4 (prefer our own stagger helper first) |
-| **Magnetic pull** | The single onboarding "Begin" button | Step 4 (only if it doesn't fight keyboard focus) |
+| ~~Split / stagger reveal~~ | Used on Today's greeting (`RevealText`); onboarding headlines still candidates | redesign stage 1 |
+| ~~Magnetic pull~~ | Used on Today's Revise button (`useMagnetic`) | redesign stage 4 |
 | **Swipe actions** | Swipe a deadline to done | Phase 2 mobile |
 | **Sparkline** | Weekly study time | Phase 2 weekly review |
 
@@ -52,3 +55,12 @@ Live reference: `/dev/today-preview/before` vs `/after` (screenshots in `docs/sc
 | **Carousel / Gallery / Coverflow** | Subjects are a grid you scan, not a reel you browse. |
 | **ScrambleText** | Reads as "hacker" gimmick; conflicts with calm-focus tone. |
 | **Parallax / scroll-reveal sections** | Marketing-site patterns; Cadence is an app with short pages. Revisit only for a public landing page. |
+
+## Addendum — Today after the Almanac redesign (2026-11-21)
+
+Tokens are in `lib/motion.ts`: springs `settle` {340, 34, 0.9} and `press`, tweens `ink` (0.7 s, `[0.16, 1, 0.3, 1]`) and `fade`, `ENTRANCE_STAGGER_MS` 40 (max 8 items). Everything animates opacity, transform or `pathLength` only. The full list of what moves, and where, is in `docs/MOTION-INVENTORY.md` ("Today — The Almanac"). Rules that came out of the redesign:
+
+- **One animation engine per job.** Motion (`motion/react`) for in-page motion, React `<ViewTransition>` for the row → page morph, the View Transitions API only for the theme reveal. No second library.
+- **Linked highlighting is DOM-only** (one store, one write; `data-subject` / `data-linked`). Never put `data-subject` on an element whose opacity Motion also animates.
+- **Entrance plays once per browser session**, never in onboarding's hand-off, never under reduced motion, and finishes in about a second.
+- **Reduced motion** (OS or in-app toggle): no entrance, no travel, no rolling digits, popovers and the theme swap are instant. An end-to-end walkthrough checks it.

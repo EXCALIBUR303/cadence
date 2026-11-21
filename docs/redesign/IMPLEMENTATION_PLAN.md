@@ -1,5 +1,7 @@
 # Cadence redesign — Implementation plan (for Sonnet 5.5)
 
+> **Status: all ten stages are built and committed (2026-11-21).** What was decided and measured along the way is in `docs/DECISIONS.md` ("Redesign — The Almanac").
+
 Scope of this round: **the Today dashboard, the header/shell, and the design tokens/fonts that every screen inherits.** Other screens get the new look through tokens only. Read all four sibling documents first; this file is the order of work and the definition of done.
 
 ## 0. Hard constraints (breaking any of these is a regression)

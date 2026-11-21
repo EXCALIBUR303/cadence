@@ -65,7 +65,7 @@ function BlockFace({ c, now, ghost }: { c: StripClass; now: number; ghost: boole
       )}
       <span className={`relative truncate ${ghost ? "text-text-faint" : past || skipped ? "font-medium text-text-muted" : "font-medium"} ${skipped ? "line-through" : ""}`}>{c.title}</span>
       {" "}
-      <span className="tabular relative truncate text-xs text-text-muted">{skipped ? "Skipped" : ghost ? formatClock(c.start) : `${formatClock(c.start)}–${formatClock(c.end)}`}</span>
+      <span className={`tabular relative truncate text-xs ${current ? "text-text" : "text-text-muted"}`}>{skipped ? "Skipped" : ghost ? formatClock(c.start) : `${formatClock(c.start)}–${formatClock(c.end)}`}</span>
     </span>
   );
 }

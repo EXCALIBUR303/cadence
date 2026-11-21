@@ -35,6 +35,10 @@ async function session(opts: { video?: boolean; width?: number; height?: number 
     colorScheme: "dark",
     ...(opts.video ? { recordVideo: { dir: tmp, size: { width, height } } } : {}),
   });
+  // The app now opens in light on a first visit; the gallery's default is dark ("light" is in the file name).
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem("cadence:prefs")) localStorage.setItem("cadence:prefs", JSON.stringify({ theme: "dark", reducedMotion: false, accent: "iris" }));
+  });
   const page: Page = await ctx.newPage();
   const settle = (ms = 900) => page.waitForTimeout(ms);
   const shot = (name: string, fullPage = false) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage });

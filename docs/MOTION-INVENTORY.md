@@ -6,9 +6,9 @@ Written 2026-11-17 for the UI/UX polish round. Pair it with the screenshots and 
 
 | Source | What it is | Cost |
 |---|---|---|
-| **Motion+ (paid)** | `motion-plus` package. **Only `AnimateNumber` is used**, wrapped as `RollingNumber` in `components/motion/rolling-number.tsx`. | Your licence |
+| **Motion+ (paid)** | `motion-plus` package, always through `components/motion/`: `AnimateNumber` → `RollingNumber` (countdowns, minutes, %), `AnimateText` → `RevealText` (the Today greeting), `useMagneticPull` → `useMagnetic` (the Revise button). | Your licence |
 | **Motion (free)** `motion/react` | Springs, `layout`/`layoutId`, `AnimatePresence`, `useInView`, `pathLength`. Most animation in the app. | Free |
-| **Motion UI patterns (ported by hand)** | Border Beam, Hold-to-confirm, Segmented toggle, Command palette choreography. Rebuilt on Cadence tokens from Motion UI's source; the `@motion/ui-theme` package is deliberately NOT installed. | Reference only |
+| **Motion UI patterns (ported by hand)** | Border Beam (retired from Today), Hold-to-confirm, Segmented toggle, Command palette choreography. Rebuilt on Cadence tokens from Motion UI's source; the `@motion/ui-theme` package is deliberately NOT installed. | Reference only |
 | **React native view transitions** | `<ViewTransition share="morph">` for card → page shared-element morphs (Next 16). Not Motion. | Free |
 | **Plain CSS** | Skeleton sheen, PDF page fade-in. | Free |
 
@@ -34,17 +34,28 @@ So when you say "add animations later through Motion+": the big untapped Motion+
 | Horizon line / "timeline" that becomes Today's timeline | Motion `layout` + shared horizon | `onboarding.tsx` |
 | **Assembly:** overlay fades, real Today flies in from the same elements | `LayoutGroup` + `layoutId` + `TodayView flight` | `onboarding.tsx`, `components/today/today-view.tsx` |
 
-### Today (10–13, 36, 39)
+### Today — "The Almanac" (rebuilt 2026-11-21; screenshots in `docs/redesign/shots/`)
+Nothing on Today loops. Everything below is a response to the student or a one-off.
+
 | Animation | How | File |
 |---|---|---|
-| **Exam countdown digits roll** (03d 05h) | **Motion+ `AnimateNumber`** via `RollingNumber` (spring 0.45 s, bounce 0.15, layout 0.3 s) | `components/motion/rolling-number.tsx`, used in `exam-countdown.tsx`, `pulse-parts.tsx` |
-| **Border Beam** orbiting the nearest exam banner (≤ 7 days only; paused off-screen) | Ported Motion UI pattern: conic-gradient + `useInView` + infinite loop | `components/motion/border-beam.tsx`, `exam-hero.tsx` |
-| Exam banner appears; page glides down/up (`layout="position"`, `popLayout`) | Motion layout | `today-view.tsx`, `exam-rail.tsx` |
-| Timeline: Now line, breathing glow on the class in progress, shared highlight on Day/Week | Motion loops gated by `useInView` + `layoutId` | `timeline-strip.tsx` |
-| Day / Week toggle pill slides | `layoutId` in `Segmented` | `components/ui/segmented.tsx` |
-| Subject deck: coverage ring fills | Motion `pathLength` | `subject-deck.tsx`, `glyphs.tsx` |
-| Deadline tick → strike-through → row closes the gap → "Undo" | `AnimatePresence` + `layout` | `deadline-list.tsx` |
-| Skeleton shimmer while loading | CSS transform on `::after` (compositor-only) | `app/globals.css` (`sheen`) |
+| **Entrance**, once per browser session, about 0.9 s: greeting reveals word by word; date and summary fade; the Dial's rule draws, then its arcs, then the sun; the exam card rises while its digits roll up from 00 and the unit ticks fill in turn; the Ribbon's ticks fade, blocks rise, the Now tab drops; Register rows stagger (max 8) and their progress lines fill; Ledger, then footer. Never in onboarding's hand-off, never under reduced motion | Motion opacity + ≤12 px y, delays only on those; **Motion+ `AnimateText`** (`RevealText`) | `components/today/entrance.ts`, `today-view.tsx`, `day-dial.tsx`, `timeline-strip.tsx`, `subject-deck.tsx` |
+| **Exam countdown digits roll** (03d 04h) | **Motion+ `AnimateNumber`** via `RollingNumber` | `components/motion/rolling-number.tsx`, `exam-countdown.tsx` |
+| Exam card steps between exams (‹ 1 of 3 ›, ← / → keys); the card slides in the direction of travel | `AnimatePresence popLayout` | `exam-hero.tsx` |
+| "Revise next" button leans toward the pointer (≤ 6 px); its label re-reveals only when the next PDF changes | **Motion+ `useMagneticPull`** (`useMagnetic`), `RevealText` | `exam-hero.tsx` |
+| Unit ticks: tooltip, jump to the unit | Radix Tooltip, links to `#unit-…` | `unit-ticks.tsx` |
+| **Ribbon**: the Now tab springs to each new minute; the elapsed part of the current class fills as the clock advances; class blocks open a popover (Skipping today / Undo / Open subject / Edit in Schedule) | Motion spring `settle`; Radix Popover with CSS `.popover-content` (140 ms) | `timeline-strip.tsx`, `ribbon-popover.tsx` |
+| Day ⇄ Week pill slides | `layoutId` in `Segmented` | `components/ui/segmented.tsx` |
+| **Day Dial**: arcs for the day's classes, sun at the current time; arcs are buttons with the same popovers | SVG, Motion `pathLength` on entrance only | `day-dial.tsx` |
+| **Register**: a row unfolds in place (units, next class, exam, last studied, Resume); the glyph ring and the thin progress line fill to the subject's coverage; hover shows a seeded topographic contour at 10% | Motion height spring, `pathLength`, `scaleX`; CSS opacity | `subject-deck.tsx`, `contour.tsx` |
+| **Row → subject page morph** (the row's header grows into the page header) | React `<ViewTransition name="subject-<id>" share="morph">` | `subject-deck.tsx`, `subject-screen.tsx` |
+| **Linked highlighting**: hover/focus a subject and every other subject's element recedes to 45% while the matches are ringed in the subject's colour | One Zustand store + one DOM write; CSS opacity 150 ms | `lib/today/focus.ts`, `linked.tsx`, `globals.css` |
+| **Ledger**: filter pill with live counts; a deadline's check draws itself, the row closes the gap, Undo for 6 s; the row opens a details popover with Edit | `pathLength`, `AnimatePresence` + `layout`, Radix Popover | `deadline-list.tsx`, `exam-rail.tsx` |
+| **Theme toggle**: the sun and moon morph; the new theme grows out of the button as a circle (450 ms). Instant under reduced motion or when the browser can't | View Transitions API, `clip-path` on `::view-transition-new(root)` | `components/shell/theme-toggle.tsx`, `globals.css` |
+| Shortcuts sheet (`?`) | Radix Dialog, `.popover-content` | `components/shell/shortcuts.tsx` |
+| Skeleton shimmer while loading | CSS transform on `::after` | `globals.css` (`sheen`) |
+
+*Removed:* the orbiting Border Beam and the breathing glow on the current class (the elapsed fill replaces it and ends with the class).
 
 ### Pulse (every screen; 11, video 2)
 | Animation | How | File |
@@ -94,6 +105,8 @@ So when you say "add animations later through Motion+": the big untapped Motion+
 
 ## Where the UI feels least finished (good targets for the polish round)
 
+*Status 2026-11-21: items 1 to 3, 6 and 7 below were addressed by the Almanac redesign (`docs/redesign/`, `docs/DECISIONS.md`): richer Register rows, an entrance, the serif across Today, a characterful light theme. Items 4 and 5 (Subject space, Schedule) were only made responsive and accessible.*
+
 1. **Today's visual hierarchy.** The hero banner and the timeline are strong; the subject deck cards with "No materials yet" are flat and repetitive; the right column (Exams / Deadlines) feels like a list, not a dashboard. Ideas: richer subject cards (next class, progress, last studied), a weekly rhythm strip, better use of the empty space under the greeting.
 2. **Today's entrance.** Only the countdown rolls and the beam orbits. Cards could stagger in on first load (use `STAGGER_MS`), and the deck could react to hover.
 3. **Typography moments.** The serif greeting is lovely; no other screen reuses it. Onboarding headlines could use Motion+ split-text / Typewriter (listed as candidates in `docs/MOTION.md`).
@@ -104,7 +117,7 @@ So when you say "add animations later through Motion+": the big untapped Motion+
 
 ## Motion+ pieces not used yet (candidates, from docs/MOTION.md)
 
-Typewriter (onboarding arrival line), split-text / stagger reveal (headlines), Magnetic pull (the single "Begin" button), Swipe actions (deadline → done, mobile), Sparkline (weekly study time), `AnimateView` (we use React's native view transitions instead), Toast stack with Undo, Sheet (drag-to-dismiss for notes in PDF-only layout). **Rejected on purpose:** Confetti, Cursor, Tilt, page curtains, Ticker, Carousel, ScrambleText, parallax sections.
+Typewriter (onboarding arrival line), split-text for onboarding headlines (now used on Today's greeting), Magnetic pull for the "Begin" button (now used on Today's Revise button), Swipe actions (deadline → done, mobile), Sparkline (weekly study time), `AnimateView` (we use React's native view transitions instead), Toast stack with Undo, Sheet (drag-to-dismiss for notes in PDF-only layout). **Rejected on purpose:** Confetti, Cursor, Tilt, page curtains, Ticker, Carousel, ScrambleText, parallax sections.
 
 ## How to ask for changes
 

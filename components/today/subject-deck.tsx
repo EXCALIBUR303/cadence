@@ -124,6 +124,13 @@ function RegisterRow({
             <Link
               href={subjectHref(s.id)}
               aria-label={`${s.name} ${s.line}`}
+              onClick={(e) => {
+                // touch has no hover to preview with: the first tap unfolds the row, the second opens the subject
+                if (!open && window.matchMedia("(hover: none)").matches) {
+                  e.preventDefault();
+                  onOpenChange(true);
+                }
+              }}
               className="min-w-0 flex-1 rounded-chip outline-offset-4 after:absolute after:inset-0 after:content-['']"
             >
               <span className="block truncate font-display text-[1.2rem] leading-tight" style={{ fontWeight: 480 }}>
