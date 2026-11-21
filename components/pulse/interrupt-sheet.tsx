@@ -6,6 +6,7 @@ import { useTransition } from "@/lib/use-transition";
 import { formatClock } from "@/lib/schedule/format";
 import type { PresentedEvent } from "@/lib/schedule/reminders";
 import { Until, kindLabel, untilLabel } from "./pulse-parts";
+import { useFocusReturn } from "@/lib/use-focus-return";
 
 /**
  * The only thing in Cadence that takes over the screen (blueprint §B4 "interrupt"):
@@ -26,6 +27,7 @@ export function InterruptSheet({
   onComplete: (e: PresentedEvent) => void;
 }) {
   const enter = useTransition("smooth");
+  const focusReturn = useFocusReturn();
   return (
     <Dialog.Root open={!!event} onOpenChange={(open) => !open && event && onDismiss(event)}>
       <AnimatePresence>
@@ -39,7 +41,7 @@ export function InterruptSheet({
                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.2 }}
               >
-                <Dialog.Content asChild forceMount aria-describedby="interrupt-desc">
+                <Dialog.Content asChild forceMount aria-describedby="interrupt-desc" {...focusReturn}>
                   <motion.div
                     className="w-full max-w-md rounded-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3"
                     initial={{ opacity: 0, y: 16, scale: 0.97 }}

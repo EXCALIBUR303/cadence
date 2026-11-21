@@ -11,10 +11,10 @@ async function seedBusyToday(page: import("@playwright/test").Page) {
 
 test("a Register row opens its own subject, and unfolds in place", async ({ page }) => {
   await seedBusyToday(page);
-  const row = page.locator("ul > li [data-subject]").filter({ has: page.getByRole("link", { name: /^Thermodynamics\./ }) });
+  const row = page.locator("ul > li [data-subject]").filter({ has: page.getByRole("link", { name: /^Thermodynamics / }) });
 
   // expand with → from the row's link; units, next class and Resume appear; Esc folds it away
-  await row.getByRole("link", { name: /^Thermodynamics\./ }).focus();
+  await row.getByRole("link", { name: /^Thermodynamics / }).focus();
   await page.keyboard.press("ArrowRight");
   const details = page.getByRole("region", { name: "Thermodynamics details" });
   await expect(details).toContainText("Unit 5");
@@ -23,7 +23,7 @@ test("a Register row opens its own subject, and unfolds in place", async ({ page
   await expect(details).toHaveCount(0);
 
   // the row goes to that subject's page (not the Subjects list)
-  await row.getByRole("link", { name: /^Thermodynamics\./ }).click();
+  await row.getByRole("link", { name: /^Thermodynamics / }).click();
   await expect(page).toHaveURL(/\/subjects\/[0-9a-f-]{8,}$/);
   await expect(page.getByRole("heading", { name: "Thermodynamics" })).toBeVisible();
 });
@@ -35,21 +35,21 @@ test("skipping a class from the Ribbon greys it out everywhere, and Undo brings 
 
   await block.click();
   await page.getByRole("button", { name: "Skipping today" }).click();
-  await expect(block).toHaveAttribute("aria-label", /skipped/);
-  await expect(arc).toHaveAttribute("aria-label", /skipped/); // the Day Dial agrees
+  await expect(block).toHaveAttribute("aria-label", /skipped/i);
+  await expect(arc).toHaveAttribute("aria-label", /skipped/i); // the Day Dial agrees
   await expect(page.getByText("Skipped. Pulse won’t remind you.")).toBeVisible();
 
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(block).not.toHaveAttribute("aria-label", /skipped/);
-  await expect(arc).not.toHaveAttribute("aria-label", /skipped/);
+  await expect(block).not.toHaveAttribute("aria-label", /skipped/i);
+  await expect(arc).not.toHaveAttribute("aria-label", /skipped/i);
 
   // the choice is stored: a skipped class is still skipped after a reload
   await page.keyboard.press("Escape");
   await block.click();
   await page.getByRole("button", { name: "Skipping today" }).click();
-  await expect(block).toHaveAttribute("aria-label", /skipped/); // the write has landed before we reload
+  await expect(block).toHaveAttribute("aria-label", /skipped/i); // the write has landed before we reload
   await page.reload();
-  await expect(page.getByLabel("Today's classes").getByRole("button", { name: /^Signals & Systems/ })).toHaveAttribute("aria-label", /skipped/);
+  await expect(page.getByLabel("Today's classes").getByRole("button", { name: /^Signals & Systems/ })).toHaveAttribute("aria-label", /skipped/i);
 });
 
 test("D and W switch the timeline between Day and Week, but never while typing", async ({ page }) => {
@@ -116,7 +116,7 @@ test("the Ledger filters deadlines with live counts, completes with Undo, and ed
   await expect(page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("checkbox").first()).toHaveAttribute("aria-label", `Mark ${t2} done`);
 
   // the row body opens its details; Edit opens the same dialog Schedule uses, filled in
-  await page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("button", { name: new RegExp(`^${t2}.*Details?$`, "i") }).click();
+  await page.getByRole("complementary", { name: "Exams and deadlines" }).getByRole("button", { name: new RegExp(`^${t2}`) }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Edit deadline" })).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("textbox").first()).toHaveValue(t2);

@@ -3,6 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { useTransition } from "@/lib/use-transition";
+import { useFocusReturn } from "@/lib/use-focus-return";
 
 export const inputCls =
   "h-10 w-full rounded-chip border border-border bg-surface-1 px-3 text-sm text-text outline-none transition-colors placeholder:text-text-faint hover:border-border-strong focus:border-accent aria-[invalid=true]:border-urgency-now";
@@ -75,6 +76,7 @@ export function FormDialog({
   children: React.ReactNode;
 }) {
   const enter = useTransition("smooth");
+  const focusReturn = useFocusReturn();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <AnimatePresence>
@@ -88,7 +90,7 @@ export function FormDialog({
                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.2 }}
               >
-                <Dialog.Content asChild forceMount aria-describedby={description ? "form-desc" : undefined}>
+                <Dialog.Content asChild forceMount aria-describedby={description ? "form-desc" : undefined} {...focusReturn}>
                   <motion.form
                     onSubmit={(e) => {
                       e.preventDefault();

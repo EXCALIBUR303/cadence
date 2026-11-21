@@ -61,11 +61,10 @@ const AA = 4.5, UI = 3;
 const surfaces = ["bg", "surface-1", "surface-2", "surface-3"];
 const pairs = [];
 for (const s of surfaces) {
-  pairs.push(["text", s, AA], ["text-muted", s, AA]);
+  pairs.push(["text", s, AA], ["text-muted", s, AA], ["text-faint", s, AA, "small captions and labels are set in faint: AA, not just large-text AA"]);
 }
 const ACCENTS = ["accent-iris", "accent-terracotta", "accent-rose", "accent-teal"];
 for (const s of ["bg", "surface-1"]) {
-  pairs.push(["text-faint", s, UI, "faint = captions/large only"]);
   for (const a of ACCENTS) pairs.push([a, s, UI, "accent as UI/focus/large text"]);
   pairs.push(["urgency-near", s, AA], ["urgency-now", s, AA], ["danger", s, AA]);
   for (let i = 1; i <= 10; i++) pairs.push([`subject-${i}`, s, UI, "identity color (UI)"]);

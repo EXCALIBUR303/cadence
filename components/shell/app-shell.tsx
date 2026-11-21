@@ -189,7 +189,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              aria-label="Open command palette"
               className="hidden h-9 items-center gap-2 whitespace-nowrap rounded-pill border border-border bg-surface-1 pl-3 pr-2 text-sm text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted lg:flex"
             >
               <SearchIcon width={15} height={15} />

@@ -155,7 +155,6 @@ export function DeadlineList({
                     <DeadlineDetailPopover row={r} onEdit={(id) => useShell.getState().setEditDeadline(id)}>
                       <button
                         type="button"
-                        aria-label={`${r.title}${r.subject ? `, ${r.subject}` : ""}, ${r.late ? "overdue, " : ""}${r.label}. Details`}
                         className={`flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left transition-opacity ${done ? "opacity-50" : ""}`}
                       >
                         <span className="flex min-w-0 flex-1 flex-col text-sm">

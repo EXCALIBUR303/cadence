@@ -123,12 +123,12 @@ function RegisterRow({
             <GlyphRing glyph={s.glyph} color={color} coverage={s.coverage} size={40} />
             <Link
               href={subjectHref(s.id)}
-              aria-label={`${s.name}. ${s.line}`}
+              aria-label={`${s.name} ${s.line}`}
               className="min-w-0 flex-1 rounded-chip outline-offset-4 after:absolute after:inset-0 after:content-['']"
             >
               <span className="block truncate font-display text-[1.2rem] leading-tight" style={{ fontWeight: 480 }}>
                 {s.name}
-              </span>
+              </span>{" "}
               <span className="mt-0.5 block truncate text-[13px] text-text-muted">{s.line}</span>
             </Link>
             <span className="tabular shrink-0 text-sm text-text-muted" aria-hidden={pct === null ? true : undefined}>

@@ -19,6 +19,7 @@ import { getRepositories } from "@/lib/repositories";
 import { useShell } from "@/lib/shell";
 import { useTransition } from "@/lib/use-transition";
 import { ghostBtn, primaryBtn } from "@/components/schedule/form-ui";
+import { useFocusReturn } from "@/lib/use-focus-return";
 
 type Counts = Awaited<ReturnType<ReturnType<typeof getRepositories>["backup"]["counts"]>>;
 
@@ -51,6 +52,7 @@ export function BackupDialog() {
   const open = useShell((s) => s.backupOpen);
   const setOpen = useShell((s) => s.setBackupOpen);
   const enter = useTransition("smooth");
+  const focusReturn = useFocusReturn();
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <AnimatePresence>
@@ -64,7 +66,7 @@ export function BackupDialog() {
                 exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 transition={{ duration: 0.2 }}
               >
-                <Dialog.Content asChild forceMount aria-describedby="backup-desc">
+                <Dialog.Content asChild forceMount aria-describedby="backup-desc" {...focusReturn}>
                   <motion.div
                     className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-6 overflow-y-auto rounded-t-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 sm:rounded-panel"
                     initial={{ opacity: 0, y: 16, scale: 0.98 }}

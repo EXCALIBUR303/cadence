@@ -69,7 +69,7 @@ for (const theme of THEMES) {
     await s.settle(500);
     await ledger.screenshot({ path: `${OUT}/ledger-overdue-${theme}.png` });
     await ledger.getByRole("radio", { name: /^All/ }).click();
-    await ledger.getByRole("button", { name: /Details?$/i }).first().click();
+    await ledger.locator('button[aria-haspopup="dialog"]').first().click();
     await s.settle(500);
     await s.shot(`ledger-details-${theme}`);
     await s.page.keyboard.press("Escape");

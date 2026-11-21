@@ -13,6 +13,7 @@ import { usePrefs } from "@/lib/prefs";
 import { NAV, useShell, type QuickAddKind } from "@/lib/shell";
 import { useTransition } from "@/lib/use-transition";
 import { ArrowIcon, SearchIcon } from "./icons";
+import { useFocusReturn } from "@/lib/use-focus-return";
 
 interface Action {
   id: string;
@@ -68,6 +69,7 @@ export function CommandPalette() {
   const toggle = useShell((s) => s.togglePalette);
   const router = useRouter();
   const spring = useTransition("smooth");
+  const focusReturn = useFocusReturn();
   const slide = useTransition("snappy");
   const { theme, setTheme, reducedMotion, setReducedMotion } = usePrefs();
   const [value, setValue] = useState("");
@@ -188,7 +190,7 @@ export function CommandPalette() {
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={{ duration: 0.16 }}
               >
-                <Dialog.Content asChild forceMount aria-describedby={undefined}>
+                <Dialog.Content asChild forceMount aria-describedby={undefined} {...focusReturn}>
                   <motion.div
                     className="w-full max-w-xl overflow-hidden rounded-panel border border-border-strong bg-surface-2 shadow-elev-3"
                     initial={{ opacity: 0, y: -8, scale: 0.98 }}

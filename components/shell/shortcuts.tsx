@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { isChromeHidden, useShell } from "@/lib/shell";
 import { isPlainKey, isTypingTarget, nextChord } from "@/lib/shortcuts";
 import { usePathname } from "next/navigation";
+import { useFocusReturn } from "@/lib/use-focus-return";
 
 const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: string }[] }[] = [
   {
@@ -39,6 +40,7 @@ function Kbd({ children }: { children: React.ReactNode }) {
  * on /onboarding, where there is nothing to jump to yet.
  */
 export function Shortcuts() {
+  const focusReturn = useFocusReturn();
   const router = useRouter();
   const pathname = usePathname();
   const revealed = useShell((s) => s.chromeRevealed);
@@ -74,6 +76,7 @@ export function Shortcuts() {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
         <Dialog.Content
           aria-describedby="shortcuts-desc"
+          {...focusReturn}
           style={{ outline: "none" }} /* the dialog frame is focused on open; a ring around the whole sheet is noise */
           className="popover-content fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 outline-none"
         >

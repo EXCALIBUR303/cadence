@@ -65,10 +65,10 @@ export function Pulse() {
   const label = !ready
     ? "Loading schedule"
     : next
-      ? `Next: ${next.title} in ${untilLabel(next.at, now)}. Show upcoming.`
+      ? `${next.title} ${untilLabel(next.at, now)}${queued.length > 0 ? ` +${queued.length}` : ""}. Next up. Show upcoming.`
       : current
-        ? `In class: ${current.title}.`
-        : "Nothing coming up.";
+        ? `${current.title} · in class.`
+        : `${hasSemester ? "All clear" : "No schedule yet"}. Nothing coming up.`;
 
   return (
     <>
@@ -93,6 +93,7 @@ export function Pulse() {
         <motion.button
           layout
           type="button"
+          data-pulse
           aria-label={label}
           aria-expanded={glanceOpen || !!nudge}
           onClick={() => setPinned((p) => !p)}

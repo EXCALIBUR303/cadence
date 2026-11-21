@@ -352,7 +352,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
               <div key={d} className="px-2 py-2.5 text-center text-xs" style={{ color: d === todayDow ? "var(--accent)" : "var(--text-muted)" }}>
                 <span aria-hidden>{DAY_SHORT[d]}</span>
                 <span className="sr-only">{DAY_LONG[d]}</span>
-                {d === todayDow && <span className="ml-1.5 inline-block size-1.5 rounded-pill bg-accent align-middle" aria-label="today" />}
+                {d === todayDow && <span role="img" className="ml-1.5 inline-block size-1.5 rounded-pill bg-accent align-middle" aria-label="today" />}
               </div>
             ))}
           </div>
@@ -480,11 +480,16 @@ function SlotBlock({
   const color = subject ? `var(--${subject.color})` : "var(--text-faint)";
   const name = subject?.name ?? "Unknown subject";
   const tall = height >= 44;
+  // the lines drawn on the block; the accessible name starts with exactly these (WCAG 2.5.3 label in name)
+  const detail = [slot.kind !== "lecture" ? slot.kind : null, rotating && slot.weekFilter !== "all" ? `${slot.weekFilter} wks` : null, slot.batch].filter(Boolean).join(" · ");
+  const timeLine = `${slot.start}–${slot.end}${slot.room ? ` · ${slot.room}` : ""}`;
+  const showDetail = height >= 62 && !!detail;
+  const visibleLines = [name, tall ? timeLine : null, showDetail ? detail : null].filter(Boolean).join(" ");
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={`${name}, ${DAY_LONG[slot.dayOfWeek]} ${slot.start} to ${slot.end}${slot.room ? `, ${slot.room}` : ""}. Enter to edit, arrow keys to move.`}
+      aria-label={`${visibleLines}, ${DAY_LONG[slot.dayOfWeek]} ${slot.start} to ${slot.end}. Enter to edit, arrow keys to move.`}
       onPointerDown={(e) => onDown(e, slot)}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -508,15 +513,16 @@ function SlotBlock({
       <div className="pointer-events-none px-1.5 py-0.5 text-xs leading-tight">
         <p className="truncate font-medium">{name}</p>
         {tall && (
-          <p className="tabular truncate text-[11px] text-text-muted">
-            {slot.start}–{slot.end}
-            {slot.room ? ` · ${slot.room}` : ""}
-          </p>
+          <>
+            {" "}
+            <p className="tabular truncate text-[11px] text-text-muted">{timeLine}</p>
+          </>
         )}
-        {height >= 62 && (slot.kind !== "lecture" || (rotating && slot.weekFilter !== "all") || slot.batch) && (
-          <p className="truncate text-[11px] text-text-muted">
-            {[slot.kind !== "lecture" ? slot.kind : null, rotating && slot.weekFilter !== "all" ? `${slot.weekFilter} wks` : null, slot.batch].filter(Boolean).join(" · ")}
-          </p>
+        {showDetail && (
+          <>
+            {" "}
+            <p className="truncate text-[11px] text-text-muted">{detail}</p>
+          </>
         )}
       </div>
       <span data-resize="true" aria-hidden className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />

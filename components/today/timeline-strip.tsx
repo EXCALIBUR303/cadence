@@ -52,17 +52,19 @@ function BlockFace({ c, now, ghost }: { c: StripClass; now: number; ghost: boole
     <span
       className="relative flex h-full w-full flex-col justify-center overflow-hidden rounded-chip px-2.5 text-left text-sm"
       style={{
-        background: ghost ? "transparent" : `color-mix(in oklab, ${c.color} 15%, var(--surface-2))`,
+        background: ghost ? "transparent" : `color-mix(in oklab, ${c.color} ${past || skipped ? 6 : 15}%, var(--surface-2))`,
         border: ghost || skipped ? "1px dashed var(--border-strong)" : undefined,
-        borderLeft: ghost || skipped ? undefined : `3px solid ${c.color}`,
-        opacity: ghost ? 0.55 : skipped ? 0.55 : past ? 0.45 : 1,
+        borderLeft: ghost || skipped ? undefined : `3px solid ${past ? `color-mix(in oklab, ${c.color} 45%, var(--surface-2))` : c.color}`,
+        // dimmed by colour, never by opacity: the words stay readable (4.5:1) on a class that is over or skipped
+        opacity: ghost ? 0.55 : 1,
       }}
     >
       {current && (
         // elapsed fill: advances with the clock, no loop
         <span aria-hidden className="absolute inset-y-0 left-0" style={{ width: `${elapsed}%`, background: `color-mix(in oklab, ${c.color} 22%, transparent)` }} />
       )}
-      <span className={`relative truncate ${ghost ? "text-text-faint" : "font-medium"} ${skipped ? "line-through" : ""}`}>{c.title}</span>
+      <span className={`relative truncate ${ghost ? "text-text-faint" : past || skipped ? "font-medium text-text-muted" : "font-medium"} ${skipped ? "line-through" : ""}`}>{c.title}</span>
+      {" "}
       <span className="tabular relative truncate text-xs text-text-muted">{skipped ? "Skipped" : ghost ? formatClock(c.start) : `${formatClock(c.start)}–${formatClock(c.end)}`}</span>
     </span>
   );
@@ -118,7 +120,7 @@ function RibbonBlock({
           tabIndex={roving ? 0 : -1}
           onFocus={() => onRove(index)}
           aria-current={current ? "time" : undefined}
-          aria-label={`${c.title}, ${formatClock(c.start)} to ${formatClock(c.end)}${c.status === "cancelled" ? ", skipped" : ""}`}
+          aria-label={c.status === "cancelled" ? `${c.title} Skipped, ${formatClock(c.start)} to ${formatClock(c.end)}` : `${c.title} ${formatClock(c.start)}–${formatClock(c.end)}`}
           className={`block h-full w-full rounded-chip transition-[transform,box-shadow] duration-150 ${allowed ? "hover:-translate-y-0.5 hover:shadow-elev-2" : ""}`}
         >
           <BlockFace c={c} now={now} ghost={false} />

@@ -112,7 +112,7 @@ export function ExamHero({
           <span className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-text-faint">Next exam</span>
           <span
             className="rounded-pill px-2.5 py-0.5 text-xs"
-            style={{ background: "color-mix(in oklab, var(--urgency-near) 16%, transparent)", color: "var(--urgency-near)" }}
+            style={{ background: "color-mix(in oklab, var(--urgency-near) 16%, transparent)", color: "color-mix(in oklab, var(--urgency-near) 70%, var(--text))" }}
           >
             {chipFor(exam.at, now)}
           </span>

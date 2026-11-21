@@ -103,7 +103,7 @@
 
   --text: oklch(0.24 0.02 55);
   --text-muted: oklch(0.45 0.02 60);
-  --text-faint: oklch(0.53 0.02 65);
+  --text-faint: oklch(0.5 0.02 65);
 
   /* Field accents re-tuned to one "ink" lightness so none of them glows on paper */
   --accent-iris: oklch(0.5 0.13 275);
