@@ -23,6 +23,9 @@ const ROLL = {
   opacity: { duration: 0.2, ease: "linear" },
 } as const;
 
+/** Fixed-width numbers (a zero-padded clock) never change width: don't tween it (no layout work). */
+const ROLL_FIXED = { ...ROLL, layout: { duration: 0 } } as const;
+
 const REDUCED = {
   y: { duration: 0 },
   layout: { duration: 0 },
@@ -34,6 +37,7 @@ export function RollingNumber({
   minDigits = 1,
   className = "",
   mono = true,
+  fixedWidth = false,
 }: {
   value: number;
   /** Zero-pad to this many integer digits (e.g. 2 → "03"). */
@@ -41,6 +45,8 @@ export function RollingNumber({
   className?: string;
   /** Geist Mono digits (default), or the surrounding font with lining tabular figures (the serif countdown). */
   mono?: boolean;
+  /** the digit count never changes (e.g. `minDigits={2}` on 0–59): skip the width tween */
+  fixedWidth?: boolean;
 }) {
   const allowed = useMotionAllowed();
   return (
@@ -51,7 +57,7 @@ export function RollingNumber({
       <AnimateNumber
         className={mono ? "tabular" : "[font-variant-numeric:lining-nums_tabular-nums]"}
         format={{ minimumIntegerDigits: minDigits, useGrouping: false }}
-        transition={allowed ? ROLL : REDUCED}
+        transition={allowed ? (fixedWidth ? ROLL_FIXED : ROLL) : REDUCED}
       >
         {value}
       </AnimateNumber>

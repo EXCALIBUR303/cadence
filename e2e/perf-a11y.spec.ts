@@ -21,6 +21,36 @@ test("an idle Today runs no looping animations", async ({ page }) => {
   expect(looping).toEqual([]);
 });
 
+test("the entrance (dial sweep, rolling clock, reveals) shifts no layout", async ({ page }) => {
+  await fixClock(page, specHour);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dev/pulse");
+  await page.getByRole("button", { name: "8 subjects · 3 exams" }).click();
+  await expect(page.getByText("Seeded: 8 subjects · 3 exams")).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem("cadence:prefs", JSON.stringify({ theme: "light", reducedMotion: false, accent: "iris" }));
+    sessionStorage.removeItem("cadence:entrance-played");
+  });
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((l) =>
+      l.getEntries().forEach((e) => {
+        const s = e as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        if (!s.hadRecentInput) w.__cls += s.value;
+      }),
+    ).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/today");
+  await expect(page.locator("h1 .split-word").first()).toBeVisible(); // the entrance is playing
+  await page.waitForTimeout(2000);
+  await page.mouse.wheel(0, 1600); // the scroll reveals
+  await page.waitForTimeout(800);
+  const cls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+  console.log(`PERF entrance CLS ${cls.toFixed(4)}`);
+  expect(cls).toBeLessThanOrEqual(0.01);
+});
+
 test("sweeping the pointer across the Register keeps frames inside 16.7 ms", async ({ page }) => {
   await seedToday(page);
   await page.evaluate(() => {

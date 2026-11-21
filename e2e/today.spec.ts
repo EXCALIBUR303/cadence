@@ -170,6 +170,19 @@ test("the entrance plays once per session: not on a second visit", async ({ page
   await expect(page.locator("h1 .split-word")).toHaveCount(0); // second visit: instant
 });
 
+test("the instrument shows the sun by day and the moon by night, and tells the time", async ({ page }) => {
+  await seedBusyToday(page);
+  const dial = page.getByRole("figure", { name: "Today as a 24-hour dial" });
+  await expect(dial.locator("[data-body]")).toHaveAttribute("data-body", "sun");
+  await expect(dial).toContainText(`It's ${String(specHour).padStart(2, "0")}:00`);
+  const night = new Date();
+  night.setHours(22, 0, 0, 0);
+  await page.clock.setFixedTime(night);
+  await page.reload();
+  await expect(dial.locator("[data-body]")).toHaveAttribute("data-body", "moon");
+  await expect(dial).toContainText("It's 22:00");
+});
+
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
   test("the entrance never plays", async ({ page }) => {
@@ -206,6 +219,17 @@ test.describe("responsive", () => {
       return r.left >= 0 && r.right <= window.innerWidth;
     });
     expect(hasNow).toBe(true);
+  });
+
+  test("on a phone the instrument sits under the greeting, inside the screen", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedBusyToday(page);
+    const box = (await page.getByRole("figure", { name: "Today as a 24-hour dial" }).boundingBox())!;
+    const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(box.y).toBeGreaterThan(h1.y + h1.height);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    expect(Math.abs(box.x + box.width / 2 - 375 / 2)).toBeLessThan(4); // centred
   });
 
   test("on a tablet the Ribbon fits without scrolling", async ({ page }) => {

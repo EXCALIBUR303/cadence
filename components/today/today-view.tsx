@@ -10,10 +10,10 @@ import type { TodayModel } from "@/lib/today/model";
 import { useSubjectFocusRoot } from "@/lib/today/focus";
 import { isPlainKey, isTypingTarget } from "@/lib/shortcuts";
 import { greetingFor } from "@/lib/today/summary";
-import { DayDial } from "./day-dial";
 import { useEntrance } from "./entrance";
 import { ExamHero } from "./exam-hero";
 import { FooterRail } from "./footer-rail";
+import { Instrument } from "./instrument";
 import { Ledger } from "./ledger";
 import { SubjectDeck } from "./subject-deck";
 import { TimelineStrip, WeekGrid } from "./timeline-strip";
@@ -69,6 +69,17 @@ export function TodayView({
         }
       : flow;
   const { play, playing } = useEntrance(flight);
+  // below the first screen: on the entrance visit, each section fades and rises 8 px once as it
+  // scrolls into view (PLAN_V2 §3.2). Every other visit, and reduced motion, it's simply there.
+  const reveal = play
+    ? {
+        layout: "position" as const,
+        initial: { opacity: 0, y: 8 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, amount: 0.12 },
+        transition: { ...springs.smooth, opacity: { duration: 0.45, ease: "easeOut" as const }, y: springs.settle },
+      }
+    : flow;
   const rootRef = useRef<HTMLDivElement>(null);
   // D / W switch the timeline between Day and Week (never while typing, never in onboarding's hand-off)
   useEffect(() => {
@@ -97,7 +108,7 @@ export function TodayView({
       />
 
       <div ref={rootRef} className="relative flex flex-col gap-10">
-        <header className="flex items-end justify-between gap-10">
+        <header className="flex flex-col items-stretch gap-8 md:flex-row md:items-center md:justify-between md:gap-10">
           <div className="flex min-w-0 flex-col gap-3">
             <motion.p {...enter(80, 4)} className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</motion.p>
             <h1 className="font-display text-[clamp(2.75rem,6.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em]" style={{ fontWeight: 420 }}>
@@ -105,18 +116,25 @@ export function TodayView({
             </h1>
             <motion.p {...enter(80, 4)} className="max-w-2xl text-base text-text-muted">{model.summary}</motion.p>
           </div>
-          {/* the one illustration: today as a dial. Hidden on phones: the ribbon says the same thing. */}
-          <DayDial
-            className="hidden w-44 shrink-0 md:block lg:w-80"
-            now={now}
-            classes={model.classes}
-            pins={model.pins}
-            hasTimetable={model.hasTimetable}
-            interactive={!flight}
-            onSkip={onSkipClass}
-            onRestore={onRestoreClass}
-            enter={playing}
-          />
+          {/* the one illustration: today as a 24-hour ring, centred under the greeting on phones */}
+          <div className="flex flex-col items-center gap-3 md:shrink-0">
+            <Instrument
+              className="w-[min(78vw,20rem)] md:w-60 lg:w-[21rem]"
+              now={now}
+              classes={model.classes}
+              pins={model.pins}
+              exam={model.exams[0]}
+              hasTimetable={model.hasTimetable}
+              interactive={!flight}
+              onSkip={onSkipClass}
+              onRestore={onRestoreClass}
+              enter={play}
+            />
+            {/* a quiet cue on phones, where the ring fills the first screen; it never moves */}
+            <p aria-hidden className="font-mono text-[0.65rem] uppercase tracking-widest text-text-faint md:hidden">
+              Today&apos;s plan ↓
+            </p>
+          </div>
         </header>
 
         <AnimatePresence initial={playing} mode="popLayout">
@@ -134,7 +152,7 @@ export function TodayView({
           )}
         </AnimatePresence>
 
-        <motion.section {...flow} className="flex flex-col gap-4" aria-label="Schedule">
+        <motion.section {...reveal} className="flex flex-col gap-4" aria-label="Schedule">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-mono text-xs uppercase tracking-widest text-text-faint">{view === "Day" ? "Today" : "This week"}</h2>
             {model.hasTimetable && <Segmented label="Timeline range" options={["Day", "Week"] as const} value={view} onChange={setView} />}
@@ -146,7 +164,7 @@ export function TodayView({
               pins={model.pins}
               hasTimetable={model.hasTimetable}
               interactive={!flight}
-              enter={playing}
+              enter={false}
               onSkipClass={onSkipClass}
               onRestoreClass={onRestoreClass}
               onCompleteDeadline={onCompleteDeadline}
@@ -157,11 +175,11 @@ export function TodayView({
         </motion.section>
 
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <motion.div {...flow} className="min-w-0">
-            <SubjectDeck subjects={model.subjects} now={now} flight={flight} enter={playing} />
+          <motion.div {...reveal} className="min-w-0">
+            <SubjectDeck subjects={model.subjects} now={now} flight={flight} enter={false} />
           </motion.div>
 
-          <motion.div {...enter(440)}>
+          <motion.div {...reveal}>
             <Ledger
               exams={railExams}
               hasAnyExam={model.exams.length > 0}
@@ -174,10 +192,7 @@ export function TodayView({
           </motion.div>
         </div>
 
-        <motion.div
-          {...flow}
-          {...(playing ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { ...springs.smooth, opacity: { duration: 0.4, delay: 0.52 } } } : {})}
-        >
+        <motion.div {...reveal}>
           <FooterRail resume={model.resume} hasSubjects={model.subjects.length > 0} flight={flight} />
         </motion.div>
       </div>
