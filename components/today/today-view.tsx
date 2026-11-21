@@ -62,7 +62,7 @@ export function TodayView({
   const enter = (ms: number, y = 8) =>
     playing
       ? {
-          layout: "position" as const,
+          // no `layout` while the entrance runs: measuring layout mid-animation thrashes frames
           initial: { opacity: 0, y },
           animate: { opacity: 1, y: 0 },
           transition: { ...springs.smooth, opacity: { duration: 0.4, ease: "easeOut" as const, delay: ms / 1000 }, y: { ...springs.settle, delay: ms / 1000 } },
@@ -73,7 +73,6 @@ export function TodayView({
   // scrolls into view (PLAN_V2 §3.2). Every other visit, and reduced motion, it's simply there.
   const reveal = play
     ? {
-        layout: "position" as const,
         initial: { opacity: 0, y: 8 },
         whileInView: { opacity: 1, y: 0 },
         viewport: { once: true, amount: 0.12 },

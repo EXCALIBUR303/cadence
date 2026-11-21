@@ -24,17 +24,21 @@ const KIND_LABEL: Record<ReminderTarget["kind"], string> = {
 };
 export const kindLabel = (k: ReminderTarget["kind"]) => KIND_LABEL[k];
 
-/** "14 min", "2h 15m", "3d", "now" with the headline number rolling. */
-export function Until({ target, now, className = "" }: { target: number; now: number; className?: string }) {
+/**
+ * "14 min", "2h 15m", "3d", "now" with the headline number rolling.
+ * `fixed`: the Pulse capsule. The digits never tween their width and the whole thing sits in a
+ * box with room for "5h 59m", so a ticking minute never makes the capsule re-measure itself.
+ */
+export function Until({ target, now, className = "", fixed = false }: { target: number; now: number; className?: string; fixed?: boolean }) {
   const p = untilParts(target, now);
-  if (p.now) return <span className={className}>now</span>;
+  if (p.now) return <span className={`${fixed ? "inline-block sm:min-w-[4.8em] text-left" : ""} ${className}`}>now</span>;
   return (
-    <span className={`inline-flex items-baseline gap-[0.15em] ${className}`}>
-      <RollingNumber value={p.value} />
+    <span className={`inline-flex items-baseline gap-[0.15em] ${fixed ? "tabular sm:min-w-[4.8em]" : ""} ${className}`}>
+      <RollingNumber value={p.value} fixedWidth={fixed} />
       <span>{p.unit === "min" ? "min" : p.unit}</span>
       {p.rest !== undefined && (
         <span className="inline-flex items-baseline gap-[0.1em] pl-1 opacity-80">
-          <RollingNumber value={p.rest} minDigits={2} />
+          <RollingNumber value={p.rest} minDigits={2} fixedWidth={fixed} />
           <span>m</span>
         </span>
       )}

@@ -17,7 +17,7 @@ import { QuickAddHost } from "./quick-add-host";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
-import { CheckIcon, NavScheduleIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon, StarIcon, UserIcon } from "./icons";
+import { CheckIcon, MoreIcon, NavScheduleIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon, StarIcon, UserIcon } from "./icons";
 
 const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon } as const;
 
@@ -72,7 +72,7 @@ function QuickAdd() {
     <Dropdown.Root>
       <Dropdown.Trigger
         aria-label="Quick add"
-        className="grid size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        className="grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
       >
         <PlusIcon />
       </Dropdown.Trigger>
@@ -125,18 +125,33 @@ function SunSettings() {
   );
 }
 
-function Settings() {
+/**
+ * Settings (≥ md), or on phones "More": the same menu with search on top, because the phone
+ * header has room for one row only (wordmark · Pulse · + · More, ≤ 64 px).
+ */
+function Settings({ more = false, className = "" }: { more?: boolean; className?: string }) {
   const { mode, setMode, reducedMotion, setReducedMotion } = usePrefs();
   return (
     <Dropdown.Root>
       <Dropdown.Trigger
-        aria-label="Settings"
-        className="grid size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        aria-label={more ? "More" : "Settings"}
+        className={`grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text ${className}`}
       >
-        <UserIcon />
+        {more ? <MoreIcon /> : <UserIcon />}
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={8} className={menu}>
+        <Dropdown.Content align="end" sideOffset={8} collisionPadding={12} className={menu}>
+          {more && (
+            <>
+              <Dropdown.Item className={menuItem} onSelect={() => useShell.getState().setPaletteOpen(true)}>
+                <span className="flex items-center gap-2.5">
+                  <SearchIcon width={15} height={15} />
+                  Search or jump
+                </span>
+              </Dropdown.Item>
+              <Dropdown.Separator className="my-1.5 h-px bg-border" />
+            </>
+          )}
           <Dropdown.Label className="px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-text-faint">
             Appearance
           </Dropdown.Label>
@@ -206,21 +221,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <motion.header {...chrome} className="sticky top-0 z-30 border-b border-border bg-bg">
-        <div className="mx-auto grid max-w-[1240px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
+        {/* One row at every width. Phones: wordmark · Pulse (fills the middle) · + · More. */}
+        <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
           <div className="flex items-center gap-6">
-            <Link href="/today" className="flex items-baseline gap-1.5 font-display text-[1.7rem] leading-none tracking-tight" style={{ fontWeight: 480 }}>
+            <Link href="/today" className="flex items-baseline gap-1.5 font-display text-[1.3rem] leading-none tracking-tight min-[380px]:text-[1.45rem] md:text-[1.7rem]" style={{ fontWeight: 480 }}>
               Cadence
               <StarIcon width={11} height={11} className="relative -top-2 text-accent" />
             </Link>
             <NavLinks className="hidden md:flex" />
           </div>
 
-          {/* Phones: Pulse gets its own row under the bar; ≥sm it sits centred between the two groups. */}
-          <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+          <div className="min-w-0">
             <Pulse />
           </div>
 
-          <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 sm:col-start-3">
+          <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
@@ -234,13 +249,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
-              className="grid size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted lg:hidden"
+              className="hidden size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted md:grid lg:hidden"
             >
               <SearchIcon />
             </button>
-            <ThemeToggle />
+            <div className="hidden md:contents">
+              <ThemeToggle />
+            </div>
             <QuickAdd />
-            <Settings />
+            <Settings className="hidden md:grid" />
+            <Settings more className="md:hidden" />
           </div>
         </div>
       </motion.header>

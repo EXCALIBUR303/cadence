@@ -60,11 +60,11 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 ### Pulse (every screen; 11, video 2)
 | Animation | How | File |
 |---|---|---|
-| Capsule grows to the Glance list on hover/focus | Motion `layout` spring `smooth` | `components/pulse/pulse.tsx` |
+| Glance list opens on hover/focus/tap, as its own absolutely positioned panel (full-width under the header on phones); the capsule itself never animates its size (V2 stage 3: `layout` removed, it thrashed frames) | `AnimatePresence`, opacity + y −6 → 0, spring `smooth` | `components/pulse/pulse.tsx` |
 | Countdown ring depletes | Motion `pathLength` | `pulse.tsx` (`Ring`) |
 | Nudge drops from the top (6 s) | `AnimatePresence`, y −6 → 0 | `pulse.tsx` |
 | Interrupt sheet (exam morning, alarms) | `AnimatePresence`, scale/y spring | `interrupt-sheet.tsx` |
-| Minutes tick over | **Motion+ `AnimateNumber`** (`RollingNumber`) | `pulse-parts.tsx` |
+| Minutes tick over, inside a fixed-width box (`Until fixed`) so the capsule never re-measures | **Motion+ `AnimateNumber`** (`RollingNumber fixedWidth`) | `pulse-parts.tsx` |
 
 ### Subjects and Subject space (14, 15, 38, video 2)
 | Animation | How | File |

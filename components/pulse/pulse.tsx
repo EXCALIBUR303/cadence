@@ -90,15 +90,15 @@ export function Pulse() {
           }
         }}
       >
-        <motion.button
-          layout
+        {/* No `layout` here: the capsule's width just changes. Animating it made Motion measure the
+            header every frame while the digits rolled (MotionScore "frame thrashing"). */}
+        <button
           type="button"
           data-pulse
           aria-label={label}
           aria-expanded={glanceOpen || !!nudge}
           onClick={() => setPinned((p) => !p)}
-          transition={spring}
-          className="flex max-w-full items-center gap-2.5 whitespace-nowrap border border-border-strong px-4 py-2 text-sm"
+          className="flex max-w-full items-center gap-1.5 whitespace-nowrap border border-border-strong px-2.5 py-1.5 text-sm sm:gap-2 sm:px-3 md:gap-2.5 md:px-4 md:py-2"
           style={{
             borderRadius: 999,
             background: "var(--surface-3)",
@@ -110,14 +110,15 @@ export function Pulse() {
             <span className="text-text-faint">…</span>
           ) : next ? (
             <>
-              <span className="max-w-[12rem] truncate font-medium sm:max-w-[16rem]">{next.title}</span>
+              {/* phones: ring + time only (the name is in the label, and one tap away in the panel) */}
+              <span className="hidden min-w-0 max-w-[16rem] truncate font-medium sm:block">{next.title}</span>
               <span className="inline-flex shrink-0 items-baseline gap-1.5 text-text-muted">
-                <span aria-hidden>·</span>
-                <Until target={next.at} now={now} />
+                <span aria-hidden className="hidden md:inline">·</span>
+                <Until target={next.at} now={now} fixed />
               </span>
             </>
           ) : current ? (
-            <span className="text-text-muted">
+            <span className="min-w-0 truncate text-text-muted">
               <span className="font-medium text-text">{current.title}</span> · in class
             </span>
           ) : (
@@ -128,11 +129,11 @@ export function Pulse() {
               +{queued.length}
             </span>
           )}
-        </motion.button>
+        </button>
 
         <AnimatePresence>
           {(nudge || glanceOpen) && (
-            <div className="absolute left-1/2 top-full z-40 w-[min(24rem,92vw)] -translate-x-1/2 pt-2">
+            <div className="fixed inset-x-3 top-[3.75rem] z-40 md:absolute md:inset-x-auto md:left-1/2 md:top-full md:w-[min(24rem,92vw)] md:-translate-x-1/2 md:pt-2">
               <motion.div
                 key={nudge ? "nudge" : "glance"}
                 role={nudge ? "status" : undefined}

@@ -232,6 +232,38 @@ test.describe("responsive", () => {
     expect(Math.abs(box.x + box.width / 2 - 375 / 2)).toBeLessThan(4); // centred
   });
 
+  test("on a phone the header is one row, ≤ 64 px, and More holds search, theme and settings", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedBusyToday(page);
+    const header = page.locator("header").first();
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
+    // Pulse, + and More all sit on the same row
+    const tops = await Promise.all(
+      [page.locator("[data-pulse]"), page.getByRole("button", { name: "Quick add" }), page.getByRole("button", { name: "More" })].map(async (l) => {
+        const b = (await l.boundingBox())!;
+        return b.y + b.height / 2;
+      }),
+    );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+
+    // keyboard: More opens with Enter, and search is its first item
+    await page.getByRole("button", { name: "More" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitemradio", { name: /Auto/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Keyboard shortcuts" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Search or jump" }).click();
+    await expect(page.getByPlaceholder(/Search subjects/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0); // its backdrop has faded out
+
+    // the Pulse's panel opens inside the screen
+    await page.locator("[data-pulse]").click();
+    const panel = page.locator("[data-pulse] + div");
+    const box = (await panel.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+  });
+
   test("on a tablet the Ribbon fits without scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await seedBusyToday(page);

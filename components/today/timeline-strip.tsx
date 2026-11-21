@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, cancelFrame, frame } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { springs } from "@/lib/motion";
@@ -180,11 +180,25 @@ export function TimelineStrip({
   const nowFrac = g.frac(now);
 
   // On a phone the day is wider than the screen: it scrolls sideways and opens with Now centred.
+  // Measure in Motion's read phase and scroll in its render phase, so this never interleaves a
+  // layout read with the entrance's writes (MotionScore "frame thrashing").
   useEffect(() => {
-    const el = stripRef.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    const target = nowIn ? nowFrac * el.scrollWidth - el.clientWidth / 2 : 0;
-    el.scrollLeft = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
+    let left: number | null = null;
+    const read = () => {
+      const el = stripRef.current;
+      if (!el || el.scrollWidth <= el.clientWidth) return;
+      const target = nowIn ? nowFrac * el.scrollWidth - el.clientWidth / 2 : 0;
+      left = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
+    };
+    const write = () => {
+      if (left !== null && stripRef.current) stripRef.current.scrollLeft = left;
+    };
+    frame.read(read);
+    frame.render(write);
+    return () => {
+      cancelFrame(read);
+      cancelFrame(write);
+    };
     // once per mount; Now moves a few pixels a minute, the student may be scrolling
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
