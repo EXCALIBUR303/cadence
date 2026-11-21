@@ -10,6 +10,7 @@ import { usePrefs } from "@/lib/prefs";
 import { formatClock } from "@/lib/schedule/format";
 import { solarTimes } from "@/lib/sun/solar";
 import { useSubjectFocusProps } from "@/lib/today/focus";
+import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import type { RailExam, StripClass } from "@/lib/today/model";
 import { angleOf, arc, point } from "@/lib/today/instrument-geometry";
 import { ClassPopover } from "./ribbon-popover";
@@ -180,13 +181,15 @@ export function Instrument({
   // midnight; after that it settles to each new minute.
   const rotate = useMotionValue(enter ? 180 : nowAngle);
   const swept = useRef(!enter);
+  const allowed = useMotionAllowed();
   useEffect(() => {
-    // past midnight the angle wraps (540° → 180°): jump rather than spin backwards round the dial
-    if (swept.current && Math.abs(nowAngle - rotate.get()) > 90) return void rotate.set(nowAngle);
+    // reduced motion: no travel, the sun just is where it should be. Past midnight the angle
+    // wraps (540° → 180°): jump rather than spin backwards round the dial.
+    if (!allowed || (swept.current && Math.abs(nowAngle - rotate.get()) > 90)) return void rotate.set(nowAngle);
     const a = animate(rotate, nowAngle, swept.current ? springs.settle : { type: "spring", stiffness: 55, damping: 17, mass: 1, delay: 0.25 });
     void a.then(() => (swept.current = true));
     return () => a.stop();
-  }, [nowAngle, rotate]);
+  }, [nowAngle, rotate, allowed]);
 
   const next = classes.find((c) => c.status !== "cancelled" && c.end > now);
   const label = !hasTimetable ? "Today" : next ? (next.start <= now ? `Class till ${formatClock(next.end)}` : `Next ${formatClock(next.start)}`) : "Classes done";
@@ -222,7 +225,7 @@ export function Instrument({
           animate={{ pathLength: 1 }}
           transition={{ duration: 0.6, ease: "linear", delay: 0.05 }}
         />
-        <motion.g aria-hidden fill="var(--text-faint)" fontSize={13} fontFamily="var(--font-mono)" textAnchor="middle" {...fade(0.2)}>
+        <motion.g aria-hidden fill="var(--text-faint)" fontSize={15} fontFamily="var(--font-mono)" textAnchor="middle" {...fade(0.2)}>
           {[0, 6, 12, 18].map((h) => {
             const [lx, ly] = point(180 + h * 15, 146);
             return (
@@ -301,12 +304,12 @@ export function Instrument({
 
       {/* the centre: what's next, the time, the exam */}
       <div className="pointer-events-none absolute inset-[30%] flex flex-col items-center justify-center gap-[1.8cqw] text-center">
-        <motion.span className="max-w-full truncate font-mono uppercase text-text-faint" style={{ fontSize: "2.7cqw", letterSpacing: "0.14em" }} {...fade(0.1)}>
+        <motion.span className="max-w-full truncate font-mono uppercase text-text-faint" style={{ fontSize: "max(9px, 2.7cqw)", letterSpacing: "0.14em" }} {...fade(0.1)}>
           {label}
         </motion.span>
         <CentreClock now={now} enter={enter} />
         {exam ? (
-          <motion.span className="tabular whitespace-nowrap text-text-muted" style={{ fontSize: "3.1cqw" }} {...fade(0.6)} title={`${exam.title} · ${exam.subject}`}>
+          <motion.span className="tabular whitespace-nowrap text-text-muted" style={{ fontSize: "max(10.5px, 3.1cqw)" }} {...fade(0.6)} title={`${exam.title} · ${exam.subject}`}>
             {examDays <= 0 ? (
               <span className="text-text">Exam today</span>
             ) : examDays === 1 ? (
@@ -321,7 +324,7 @@ export function Instrument({
             )}
           </motion.span>
         ) : (
-          <span className="text-text-faint" style={{ fontSize: "3.1cqw" }}>No exams ahead</span>
+          <span className="text-text-faint" style={{ fontSize: "max(10.5px, 3.1cqw)" }}>No exams ahead</span>
         )}
       </div>
 

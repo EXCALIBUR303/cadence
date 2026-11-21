@@ -119,7 +119,7 @@ export function TodayView({
           {/* the one illustration: today as a 24-hour ring, centred under the greeting on phones */}
           <div className="flex flex-col items-center gap-3 md:shrink-0">
             <Instrument
-              className="w-[min(78vw,20rem)] md:w-60 lg:w-[21rem]"
+              className="w-[min(78vw,20rem)] md:w-64 lg:w-[21rem]"
               now={now}
               classes={model.classes}
               pins={model.pins}
