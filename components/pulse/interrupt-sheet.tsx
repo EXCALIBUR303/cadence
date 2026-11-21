@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { useTransition } from "@/lib/use-transition";
+import { useSurface } from "@/lib/surfaces";
 import { formatClock } from "@/lib/schedule/format";
 import type { PresentedEvent } from "@/lib/schedule/reminders";
 import { Until, kindLabel, untilLabel } from "./pulse-parts";
@@ -26,7 +26,7 @@ export function InterruptSheet({
   onSnooze: (e: PresentedEvent) => void;
   onComplete: (e: PresentedEvent) => void;
 }) {
-  const enter = useTransition("smooth");
+  const surface = useSurface("dialog");
   const focusReturn = useFocusReturn();
   return (
     <Dialog.Root open={!!event} onOpenChange={(open) => !open && event && onDismiss(event)}>
@@ -36,18 +36,12 @@ export function InterruptSheet({
             <Dialog.Overlay asChild forceMount>
               <motion.div
                 className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4 backdrop-blur-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                transition={{ duration: 0.2 }}
+                {...surface.scrim}
               >
                 <Dialog.Content asChild forceMount aria-describedby="interrupt-desc" {...focusReturn}>
                   <motion.div
                     className="w-full max-w-md rounded-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3"
-                    initial={{ opacity: 0, y: 16, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.14 } }}
-                    transition={enter}
+                    {...surface.panel}
                   >
                     <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--urgency-now)" }}>
                       {kindLabel(event.target.kind)}

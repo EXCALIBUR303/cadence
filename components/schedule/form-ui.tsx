@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { useTransition } from "@/lib/use-transition";
+import { useSurface } from "@/lib/surfaces";
 import { useFocusReturn } from "@/lib/use-focus-return";
 
 export const inputCls =
@@ -75,7 +75,7 @@ export function FormDialog({
   busy?: boolean;
   children: React.ReactNode;
 }) {
-  const enter = useTransition("smooth");
+  const surface = useSurface("adaptive");
   const focusReturn = useFocusReturn();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -85,10 +85,7 @@ export function FormDialog({
             <Dialog.Overlay asChild forceMount>
               <motion.div
                 className="fixed inset-0 z-50 grid place-items-end bg-black/55 backdrop-blur-sm sm:place-items-center sm:p-4"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                transition={{ duration: 0.2 }}
+                {...surface.scrim}
               >
                 <Dialog.Content asChild forceMount aria-describedby={description ? "form-desc" : undefined} {...focusReturn}>
                   <motion.form
@@ -97,10 +94,7 @@ export function FormDialog({
                       onSubmit();
                     }}
                     className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-t-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 sm:rounded-panel"
-                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, transition: { duration: 0.14 } }}
-                    transition={enter}
+                    {...surface.panel}
                   >
                     <div>
                       <Dialog.Title className="font-display text-3xl leading-tight">{title}</Dialog.Title>

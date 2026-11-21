@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { ViewTransition, useRef, useState } from "react";
 
 /**
  * Click-to-edit text. Enter or blur saves, Esc cancels. Empty input is rejected
@@ -15,6 +15,7 @@ export function EditableText({
   inputClassName = "",
   maxLength = 80,
   clamp = false,
+  transitionName,
 }: {
   value: string;
   onSave: (next: string) => void;
@@ -25,6 +26,8 @@ export function EditableText({
   maxLength?: number;
   /** show up to two lines instead of one truncated line */
   clamp?: boolean;
+  /** a view-transition name for the text, so a matching title elsewhere morphs into it */
+  transitionName?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -50,7 +53,14 @@ export function EditableText({
         aria-label={`${label}: ${value}. Edit`}
         className={`group/edit inline-flex max-w-full items-start gap-2 rounded-chip text-left ${className}`}
       >
-        <span className={clamp ? "line-clamp-2 break-words" : "truncate"}>{value}</span>
+        {transitionName ? (
+          // a shared element: the same title on a card or Today row flies into this one
+          <ViewTransition name={transitionName} share="morph-text" default="none">
+            <span className={clamp ? "line-clamp-2 break-words" : "truncate"}>{value}</span>
+          </ViewTransition>
+        ) : (
+          <span className={clamp ? "line-clamp-2 break-words" : "truncate"}>{value}</span>
+        )}
         <span className="shrink-0 text-xs text-text-faint opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100" aria-hidden>
           ✎
         </span>

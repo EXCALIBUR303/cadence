@@ -8,7 +8,7 @@ import { SubjectGlyph } from "@/components/glyphs";
 import { RollingNumber } from "@/components/motion/rolling-number";
 import { ArrowIcon } from "@/components/shell/icons";
 import { springs, tweens } from "@/lib/motion";
-import { studyHref, subjectHref, subjectTransitionName, unitAnchor } from "@/lib/routes";
+import { studyHref, subjectChipName, subjectHref, subjectTitleName, subjectTransitionName, unitAnchor } from "@/lib/routes";
 import { formatClock } from "@/lib/schedule/format";
 import { useShell } from "@/lib/shell";
 import { useSubjectFocusProps } from "@/lib/today/focus";
@@ -120,7 +120,9 @@ function RegisterRow({
             className="opacity-0 transition-opacity duration-200 group-hover/row:opacity-[0.1] group-focus-within/row:opacity-[0.1]"
           />
           <div className="relative flex items-center gap-3.5 py-3.5 pl-5 pr-2">
-            <GlyphRing glyph={s.glyph} color={color} coverage={s.coverage} size={40} />
+            <ViewTransition name={flight ? undefined : subjectChipName(s.id)} share="morph" default="none">
+              <GlyphRing glyph={s.glyph} color={color} coverage={s.coverage} size={40} />
+            </ViewTransition>
             <Link
               href={subjectHref(s.id)}
               aria-label={`${s.name} ${s.line}`}
@@ -133,8 +135,13 @@ function RegisterRow({
               }}
               className="min-w-0 flex-1 rounded-chip outline-offset-4 after:absolute after:inset-0 after:content-['']"
             >
-              <span className="block truncate font-display text-[1.2rem] leading-tight" style={{ fontWeight: 480 }}>
-                {s.name}
+              {/* the title is sized to its text (not the row) so it can fly into the page heading */}
+              <span className="flex min-w-0">
+                <ViewTransition name={flight ? undefined : subjectTitleName(s.id)} share="morph-text" default="none">
+                  <span className="min-w-0 truncate font-display text-[1.2rem] leading-tight" style={{ fontWeight: 480 }}>
+                    {s.name}
+                  </span>
+                </ViewTransition>
               </span>{" "}
               <span className="mt-0.5 block truncate text-[13px] text-text-muted">{s.line}</span>
             </Link>

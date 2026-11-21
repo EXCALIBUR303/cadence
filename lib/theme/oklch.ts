@@ -55,3 +55,34 @@ export function contrastRatio(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 }
+
+const encode = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+
+function linearOf(str: string): number[] {
+  const hex = str.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+      const s = c / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+  }
+  const r = oklchToLinear(str);
+  if (!r) throw new Error("cannot parse " + str);
+  return r.slice(0, 3) as number[];
+}
+
+/**
+ * `fg` at `alpha` laid over `bg`, as the browser composites it (in gamma-encoded sRGB), returned
+ * as `#rrggbb`. This is what a pixel of a translucent decoration looks like on the page.
+ */
+export function compositeOver(fg: string, alpha: number, bg: string): string {
+  const f = linearOf(fg).map(encode);
+  const b = linearOf(bg).map(encode);
+  return (
+    "#" +
+    f
+      .map((v, i) => Math.round(Math.min(1, Math.max(0, v * alpha + b[i] * (1 - alpha))) * 255).toString(16).padStart(2, "0"))
+      .join("")
+  );
+}

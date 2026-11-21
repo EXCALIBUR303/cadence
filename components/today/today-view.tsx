@@ -13,6 +13,7 @@ import { greetingFor } from "@/lib/today/summary";
 import { useEntrance } from "./entrance";
 import { ExamHero } from "./exam-hero";
 import { FooterRail } from "./footer-rail";
+import { DialRings } from "./dial-rings";
 import { Instrument } from "./instrument";
 import { Ledger } from "./ledger";
 import { SubjectDeck } from "./subject-deck";
@@ -106,7 +107,9 @@ export function TodayView({
         transition={{ duration: 0.8 }}
       />
 
-      <div ref={rootRef} className="relative flex flex-col gap-10">
+      {/* isolate: its own layer above the desk, so the rings behind the dial (z -10) sit over the
+          dotted body background and under the cards */}
+      <div ref={rootRef} className="relative isolate flex flex-col gap-10">
         <header className="flex flex-col items-stretch gap-8 md:flex-row md:items-center md:justify-between md:gap-10">
           <div className="flex min-w-0 flex-col gap-3">
             <motion.p {...enter(80, 4)} className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</motion.p>
@@ -117,18 +120,21 @@ export function TodayView({
           </div>
           {/* the one illustration: today as a 24-hour ring, centred under the greeting on phones */}
           <div className="flex flex-col items-center gap-3 md:shrink-0">
-            <Instrument
-              className="w-[min(78vw,20rem)] md:w-64 lg:w-[21rem]"
-              now={now}
-              classes={model.classes}
-              pins={model.pins}
-              exam={model.exams[0]}
-              hasTimetable={model.hasTimetable}
-              interactive={!flight}
-              onSkip={onSkipClass}
-              onRestore={onRestoreClass}
-              enter={play}
-            />
+            <div className="relative">
+              <DialRings />
+              <Instrument
+                className="w-[min(78vw,20rem)] md:w-64 lg:w-[21rem]"
+                now={now}
+                classes={model.classes}
+                pins={model.pins}
+                exam={model.exams[0]}
+                hasTimetable={model.hasTimetable}
+                interactive={!flight}
+                onSkip={onSkipClass}
+                onRestore={onRestoreClass}
+                enter={play}
+              />
+            </div>
             {/* a quiet cue on phones, where the ring fills the first screen; it never moves */}
             <p aria-hidden className="font-mono text-[0.65rem] uppercase tracking-widest text-text-faint md:hidden">
               Today&apos;s plan ↓

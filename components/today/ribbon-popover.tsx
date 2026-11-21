@@ -9,7 +9,7 @@ import type { StripClass } from "@/lib/today/model";
 
 const KIND_LABEL: Record<string, string> = { lecture: "Lecture", lab: "Lab", tutorial: "Tutorial", studio: "Studio", other: "Class" };
 
-const surface = "popover-content z-50 w-[19rem] max-w-[calc(100vw-1.5rem)] rounded-card border border-border-strong bg-surface-3 p-4 shadow-elev-3 outline-none";
+const surface = "surface-pop z-50 w-[19rem] max-w-[calc(100vw-1.5rem)] rounded-card border border-border-strong bg-surface-3 p-4 shadow-elev-3 outline-none";
 const action =
   "flex w-full items-center justify-between gap-3 rounded-chip px-3 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:bg-surface-2";
 

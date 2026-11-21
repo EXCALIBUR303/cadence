@@ -9,6 +9,7 @@ import { DEADLINE_KINDS, KIND_LABEL, deadlineToForm, emptyDeadlineForm, parseDea
 import type { ScheduleData } from "@/lib/schedule/use-schedule-data";
 import { deadlineLabel } from "@/lib/today/model";
 import { Field, FormDialog, SubjectSelect, ghostBtn, inputCls } from "./form-ui";
+import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 
 export type DeadlineEditing = { mode: "new" } | { mode: "edit"; deadline: Deadline };
 type Editing = DeadlineEditing;
@@ -20,11 +21,11 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
   const pending = data.deadlines.filter((d) => !d.done).sort((a, b) => a.dueAt - b.dueAt);
   const done = data.deadlines.filter((d) => d.done).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
 
-  const row = (d: Deadline) => {
+  const row = (d: Deadline, i: number) => {
     const subject = d.subjectId ? subjectById.get(d.subjectId) : undefined;
     const overdue = !d.done && d.dueAt < now;
     return (
-      <li key={d.id} className="flex items-center gap-3 rounded-card border border-border bg-surface-1 px-4 py-3">
+      <StaggerItem as="li" index={i} key={d.id} className="flex items-center gap-3 rounded-card border border-border bg-surface-1 px-4 py-3">
         <input
           type="checkbox"
           checked={d.done}
@@ -46,7 +47,7 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
             {d.done ? format(d.dueAt, "d MMM") : deadlineLabel(d.dueAt, now)}
           </span>
         </button>
-      </li>
+      </StaggerItem>
     );
   };
 
@@ -62,13 +63,13 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
       {pending.length === 0 ? (
         <p className="rounded-card border border-dashed border-border-strong px-5 py-8 text-center text-sm text-text-muted">Nothing due. Add a deadline when one shows up.</p>
       ) : (
-        <ul className="flex flex-col gap-2">{pending.map(row)}</ul>
+        <StaggerList as="ul" className="flex flex-col gap-2">{pending.map(row)}</StaggerList>
       )}
 
       {done.length > 0 && (
         <details>
           <summary className="cursor-pointer select-none font-mono text-xs uppercase tracking-widest text-text-faint hover:text-text-muted">Completed · {done.length}</summary>
-          <ul className="mt-3 flex flex-col gap-2">{done.map(row)}</ul>
+          <StaggerList as="ul" className="mt-3 flex flex-col gap-2">{done.map(row)}</StaggerList>
         </details>
       )}
 

@@ -2,7 +2,7 @@
 // Usage: node scripts/check-contrast.mjs   (exit code 1 on any failure)
 import { readFileSync } from "node:fs";
 import { contrastRatio as ratio, oklchToLinear } from "../lib/theme/oklch.ts";
-import { contrastPairs, themeTokens } from "../lib/theme/contrast-pairs.ts";
+import { contrastPairs, themeTokens, withBackdrop } from "../lib/theme/contrast-pairs.ts";
 
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
@@ -11,7 +11,7 @@ const { dark, light } = themeTokens(css);
 const pairs = contrastPairs();
 
 let fails = 0;
-for (const [name, theme] of [["dark", dark], ["light", light]]) {
+for (const [name, theme] of [["dark", withBackdrop(dark)], ["light", withBackdrop(light)]]) {
   console.log(`\n== ${name} ==`);
   for (const [fg, bg, min, note] of pairs) {
     const r = ratio(theme[fg], theme[bg]);

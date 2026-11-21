@@ -87,6 +87,16 @@
   /* "ink": the draw-on pace for rules, arcs and checks */
   --dur-ink: 700ms;
   --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+  /* shared-element morphs (subject card → header); rule 9 caps every surface at 400 ms */
+  --dur-morph: 400ms;
+  --ease-in-cubic: cubic-bezier(0.32, 0, 0.67, 0);
+
+  /* Background layer (PLAN_V2_MOTION §6): a 1 px dot lattice on the desk, and two faint rings
+     behind Today's dial. Both follow the text colour, so they follow the Auto palette.
+     lib/theme/contrast-pairs.ts reads these two percentages to test text on top of them. */
+  --dot: color-mix(in oklab, var(--text) 7%, transparent);
+  --ring: color-mix(in oklab, var(--text) 7%, transparent);
+  --dot-gap: 24px;
 }
 
 [data-theme="light"] {
@@ -113,7 +123,7 @@
   --accent-fg: oklch(0.99 0.006 85);
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
 
-  --urgency-near: oklch(0.54 0.12 70);
+  --urgency-near: oklch(0.51 0.11 70); /* deep enough for AA on the dot layer, and inside sRGB */
   --urgency-now: oklch(0.53 0.17 32);
   --danger: oklch(0.5 0.2 25);
 
@@ -230,7 +240,14 @@ html {
 
 body {
   background-color: var(--bg);
-  background-image: var(--grain);
+  /* dots over the grain: no DOM, no script, scrolls with the page like print on paper.
+     Cards are opaque, so the dots only show on the desk between them. */
+  background-image:
+    radial-gradient(circle, var(--dot) 0 0.8px, transparent 1.2px),
+    var(--grain);
+  background-size:
+    var(--dot-gap) var(--dot-gap),
+    auto;
   color: var(--text);
   transition:
     background-color var(--dur-ui) var(--ease-out-expo),
@@ -298,10 +315,69 @@ html[data-motion="reduced"] [data-subject] {
   transition: none !important;
 }
 
-/* ---- Shared-element route morph (React <ViewTransition share="morph">, Next 16) --------- */
-::view-transition-group(.morph) {
-  animation-duration: 450ms;
+/* ---- Page transitions (components/shell/route-view.tsx, lib/route-motion.ts) -------------
+   Each page is a <ViewTransition enter/exit="route">. Its snapshots get no CSS animation: the
+   direction (deeper, back, side, into Study) is only known in script, which animates them.
+   Clicks during the ~300 ms go through to the live page. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.route),
+::view-transition-new(.route) {
+  animation: none;
+}
+/* The header and the phone's bottom bar are the fixed frame: named so they sit above the
+   moving pages, and shown as they are now (no old copy, no crossfade). Not during the theme
+   swap, whose circle must reveal the whole window. */
+html:not([data-theme-swap]) .shell-header {
+  view-transition-name: shell-header;
+}
+html:not([data-theme-swap]) .shell-dock {
+  view-transition-name: shell-dock;
+}
+::view-transition-group(shell-header),
+::view-transition-group(shell-dock) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(shell-header),
+::view-transition-old(shell-dock) {
+  display: none;
+}
+::view-transition-new(shell-header),
+::view-transition-new(shell-dock) {
+  animation: none;
+}
+
+/* ---- Shared-element morphs (React <ViewTransition share="morph">, Next 16) ---------------
+   A subject's card / Today row / page header share a name; so do its chip and its title, which
+   fly on their own above the box. Text scales by its height (its font size), not its width, so
+   a two-line card title doesn't balloon on the way to a one-line heading. */
+::view-transition-group(.morph),
+::view-transition-group(.morph-text) {
+  animation-duration: var(--dur-morph);
   animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-old(.morph-text),
+::view-transition-new(.morph-text) {
+  height: 100%;
+  width: auto;
+}
+/* The old picture is the small card, contents and all: stretched to the header's size its text
+   would balloon. It hands over in the first 160 ms, so what you watch grow is the surface. */
+::view-transition-old(.morph),
+::view-transition-old(.morph-text) {
+  animation-duration: 160ms;
+}
+
+/* ---- Study Mode ground ----------------------------------------------------------------
+   While Study is open (study-screen.tsx sets data-study) the desk is plain paper: no dots, no
+   grain (rule 4). It is also what shows for a moment as the page dims on the way in. */
+html[data-study] body {
+  background: var(--bg);
+}
+html[data-study][data-theme="light"] body {
+  background: var(--paper);
 }
 
 /* ---- Theme toggle reveal (components/shell/theme-toggle.tsx) ---------------------------
@@ -637,28 +713,46 @@ html[data-motion="reduced"] .pdf-canvas-in {
   outline: none;
 }
 
-/* ---- Popovers (Radix): a short settle in, nothing on the way out -------------------- */
-@keyframes popover-in {
+/* ---- Popovers, menus and tooltips (Radix) — PLAN_V2_MOTION §3 -----------------------------
+   They grow out of their trigger: Radix's popper hands every content element the trigger-side
+   origin. In 160 ms, out at 70% (112 ms). Radix waits for the closing animation before it
+   unmounts, so the exit plays. Tooltips are smaller and quicker. Reduced motion: none. */
+@keyframes pop-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: scale(0.96);
   }
+}
+@keyframes pop-out {
   to {
-    opacity: 1;
-    transform: none;
+    opacity: 0;
+    transform: scale(0.98);
   }
 }
-.popover-content {
-  transform-origin: var(--radix-popover-content-transform-origin);
+.surface-pop,
+.surface-tip {
+  transform-origin: var(--radix-popper-transform-origin);
 }
-.popover-content[data-state="open"] {
-  animation: popover-in 140ms var(--ease-out-expo) both;
+.surface-pop[data-state="open"] {
+  animation: pop-in 160ms var(--ease-out-expo) both;
+}
+.surface-pop[data-state="closed"] {
+  animation: pop-out 112ms var(--ease-in-cubic) both;
+}
+.surface-tip[data-state="delayed-open"],
+.surface-tip[data-state="instant-open"] {
+  animation: pop-in 120ms var(--ease-out-expo) both;
+}
+.surface-tip[data-state="closed"] {
+  animation: pop-out 84ms var(--ease-in-cubic) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .popover-content[data-state="open"] {
-    animation: none;
+  .surface-pop,
+  .surface-tip {
+    animation: none !important;
   }
 }
-html[data-motion="reduced"] .popover-content[data-state="open"] {
-  animation: none;
+html[data-motion="reduced"] .surface-pop,
+html[data-motion="reduced"] .surface-tip {
+  animation: none !important;
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RouteView } from "@/components/shell/route-view";
 import { PulseDevTools } from "@/components/dev/pulse-dev-tools";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 
 /** Hidden: seed demo data and shift the app clock to exercise the Pulse. */
 export default function PulseDevPage() {
-  return <PulseDevTools />;
+  return (
+    <RouteView>
+      <PulseDevTools />
+    </RouteView>
+  );
 }

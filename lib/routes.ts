@@ -6,3 +6,6 @@ export const studyHref = (subjectId: string, materialId: string) => `/subjects/$
 export const subjectTransitionName = (id: string) => `subject-${id}`;
 /** A unit's anchor on the subject page (the Register's unit chips link here). */
 export const unitAnchor = (groupId: string) => `unit-${groupId}`;
+/** Inside that morph, the subject's chip and its title fly on their own (PLAN_V2_MOTION §3). */
+export const subjectChipName = (id: string) => `subject-${id}-chip`;
+export const subjectTitleName = (id: string) => `subject-${id}-title`;

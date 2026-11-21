@@ -3,7 +3,7 @@
 import type { JSONContent } from "@tiptap/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Group, Panel, Separator, type GroupImperativeHandle, type Layout, type PanelImperativeHandle } from "react-resizable-panels";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import type { Highlight, Material, Note } from "@/lib/db/types";
@@ -30,8 +30,6 @@ import { PdfViewer, type PdfSelection, type PdfViewerHandle } from "./pdf-viewer
 import { StudyNudge } from "./study-presence";
 import { StudyTopBar } from "./study-top-bar";
 
-/** Same name on the material card and this container: React morphs one into the other. */
-export const materialTransitionName = (id: string) => `material-${id}`;
 
 const BAR_H = 56;
 const HIDE_AFTER_MS = 2000;
@@ -354,7 +352,7 @@ function Study({
   const getPageCount = useCallback(() => pageCountRef.current, []);
 
   return (
-    <Shell name={materialTransitionName(material.id)}>
+    <Shell>
       <StudyTopBar
         visible={barVisible}
         subject={subject}
@@ -475,19 +473,24 @@ function Study({
 
 const EMPTY_HL: Highlight[] = [];
 
-/** Full-window container over the app shell. */
-function Shell({ children, name }: { children: React.ReactNode; name?: string }) {
-  const body = (
+/**
+ * Full-window container over the app shell. While it is up, <html data-study> turns the desk
+ * behind everything into plain paper (no dots, no grain): what shows for a moment as the page
+ * dims on the way in (PLAN_V2_MOTION §3). Set in a layout effect, so it is in place before the
+ * browser takes the transition's new snapshot.
+ */
+function Shell({ children }: { children: React.ReactNode }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.study = "";
+    return () => {
+      delete root.dataset.study;
+    };
+  }, []);
+  return (
     <div className="study-root fixed inset-0 z-40 overflow-hidden bg-bg" style={{ borderRadius: 0 }}>
       {children}
     </div>
-  );
-  return name ? (
-    <ViewTransition name={name} share="morph" default="none">
-      {body}
-    </ViewTransition>
-  ) : (
-    body
   );
 }
 

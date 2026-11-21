@@ -17,7 +17,7 @@ import {
 } from "@/lib/backup/storage";
 import { getRepositories } from "@/lib/repositories";
 import { useShell } from "@/lib/shell";
-import { useTransition } from "@/lib/use-transition";
+import { useSurface } from "@/lib/surfaces";
 import { ghostBtn, primaryBtn } from "@/components/schedule/form-ui";
 import { useFocusReturn } from "@/lib/use-focus-return";
 
@@ -51,7 +51,7 @@ const summary = (c: Pick<Counts, "subjects" | "materials" | "notes" | "exams" | 
 export function BackupDialog() {
   const open = useShell((s) => s.backupOpen);
   const setOpen = useShell((s) => s.setBackupOpen);
-  const enter = useTransition("smooth");
+  const surface = useSurface("adaptive");
   const focusReturn = useFocusReturn();
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -61,18 +61,12 @@ export function BackupDialog() {
             <Dialog.Overlay asChild forceMount>
               <motion.div
                 className="fixed inset-0 z-50 grid place-items-end bg-black/55 backdrop-blur-sm sm:place-items-center sm:p-4"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                transition={{ duration: 0.2 }}
+                {...surface.scrim}
               >
                 <Dialog.Content asChild forceMount aria-describedby="backup-desc" {...focusReturn}>
                   <motion.div
                     className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-6 overflow-y-auto rounded-t-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 sm:rounded-panel"
-                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, transition: { duration: 0.14 } }}
-                    transition={enter}
+                    {...surface.panel}
                   >
                     <BackupBody onClose={() => setOpen(false)} />
                   </motion.div>

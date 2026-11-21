@@ -16,7 +16,15 @@ export const springs = {
   settle: { type: "spring", stiffness: 340, damping: 34, mass: 0.9 },
   /** press / scale feedback */
   press: { type: "spring", stiffness: 600, damping: 30 },
+  /**
+   * Sheets, dialogs, the drawer, the thumbnail rail and the PDF search bar (PLAN_V2_MOTION §3).
+   * ζ ≈ 0.95: no visible bounce, settled (to 1%) in about PANEL_MS.
+   */
+  panel: { type: "spring", stiffness: 400, damping: 38, mass: 1 },
 } as const satisfies Record<string, Transition>;
+
+/** How long the panel spring takes to settle, in ms. Exits are timed from this. */
+export const PANEL_MS = 240;
 
 /**
  * Tweens for things that are *drawn* rather than moved: rules, arcs, checks and
@@ -26,6 +34,13 @@ export const springs = {
 export const tweens = {
   ink: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
   fade: { duration: 0.18, ease: "linear" },
+  /** Route changes (lib/route-motion.ts runs them on the view-transition snapshots). */
+  route: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
+  /**
+   * OCR / extraction progress. The position always comes from real progress reports; this only
+   * glides between two reports. Never drive it from a timer.
+   */
+  scan: { duration: 0.15, ease: "linear" },
 } as const satisfies Record<string, Transition>;
 
 export type SpringName = keyof typeof springs;
@@ -33,6 +48,10 @@ export type SpringName = keyof typeof springs;
 export const easings = {
   outExpo: [0.16, 1, 0.3, 1],
   inQuart: [0.5, 0, 0.75, 0],
+  /** exits: leaves gently, then gets out of the way */
+  inCubic: [0.32, 0, 0.67, 0],
+  /** fades that must clear quickly (a page handing over to the next) */
+  outCubic: [0.33, 1, 0.68, 1],
   inOut: [0.65, 0, 0.35, 1],
 } as const;
 
@@ -47,6 +66,14 @@ export const durations = {
 
 /** Exits run at ~0.7x the enter duration. */
 export const EXIT_RATIO = 0.7;
+
+/** The exit for something that entered over `enterMs`: 70% as long, easing in. */
+export function exitAfter(enterMs: number): Transition {
+  return { duration: (enterMs * EXIT_RATIO) / 1000, ease: easings.inCubic };
+}
+
+/** Rule 9 (docs/MOTION.md): nothing that appears or leaves takes longer than this. */
+export const SURFACE_MAX_MS = 400;
 
 /** Stagger: 30-40ms per item, max 8 items staggered, the rest appear together. */
 export const STAGGER_MS = 35;

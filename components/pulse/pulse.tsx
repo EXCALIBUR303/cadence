@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { contextForPath } from "@/lib/reminders/context";
 import { formatClock } from "@/lib/schedule/format";
 import { pulseState, type PresentedEvent, type ReminderTarget } from "@/lib/schedule/reminders";
+import { PANEL_MS, exitAfter } from "@/lib/motion";
+import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { useTransition } from "@/lib/use-transition";
+import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 import { InterruptSheet } from "./interrupt-sheet";
 import { Until, kindLabel, targetColor, untilLabel } from "./pulse-parts";
 import { useReminderFeed } from "./reminder-provider";
@@ -28,7 +31,8 @@ export function Pulse() {
   const [hover, setHover] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const spring = useTransition("smooth");
+  const spring = useTransition("panel");
+  const allowed = useMotionAllowed();
 
   // Study Mode shows nudges in its notes pane (blueprint §D2); this Pulse only keeps interrupts there.
   const inStudy = contextForPath(usePathname()) === "study";
@@ -138,13 +142,15 @@ export function Pulse() {
                 key={nudge ? "nudge" : "glance"}
                 role={nudge ? "status" : undefined}
                 aria-live={nudge ? "polite" : undefined}
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}
+                // a popover: it grows out of the capsule above it (PLAN_V2_MOTION §3)
+                initial={{ opacity: 0, scale: allowed ? 0.96 : 1 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={allowed ? { opacity: 0, scale: 0.98, transition: exitAfter(PANEL_MS) } : { opacity: 0, transition: { duration: 0.08 } }}
                 transition={spring}
                 className="overflow-hidden rounded-card border border-border-strong shadow-elev-3"
                 style={{
                   background: "var(--surface-3)",
+                  transformOrigin: "50% 0%",
                 }}
               >
                 {nudge ? (
@@ -285,12 +291,12 @@ export function GlanceBody({
   const rows = exam && !top.includes(exam) ? [...top, exam] : top;
 
   return (
-    <div className="flex flex-col gap-1 p-2">
+    <StaggerList className="flex flex-col gap-1 p-2">
       {rows.length === 0 ? (
         <p className="px-3 py-2 text-sm text-text-muted">Nothing scheduled. Enjoy the quiet.</p>
       ) : (
-        rows.map((t) => (
-          <div key={t.id} className="flex items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm">
+        rows.map((t, i) => (
+          <StaggerItem key={t.id} index={i} className="flex items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm">
             <span className="flex min-w-0 items-center gap-2.5">
               <span className="size-2 shrink-0 rounded-pill" style={{ background: targetColor(t, subjects, now) }} />
               <span className="truncate">{t.title}</span>
@@ -300,7 +306,7 @@ export function GlanceBody({
               <span className="mr-2 text-xs text-text-faint">{formatClock(t.at)}</span>
               <Until target={t.at} now={now} />
             </span>
-          </div>
+          </StaggerItem>
         ))
       )}
       {overdue > 0 && (
@@ -309,6 +315,6 @@ export function GlanceBody({
         </p>
       )}
       {heldBack > 0 && <p className="px-3 pt-1 text-xs text-text-faint">{heldBack} held back until your break</p>}
-    </div>
+    </StaggerList>
   );
 }

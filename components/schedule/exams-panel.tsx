@@ -17,6 +17,7 @@ import { formatExamUntil } from "@/lib/schedule/format";
 import type { ScheduleData } from "@/lib/schedule/use-schedule-data";
 import { syllabusSummary } from "@/lib/subjects/stats";
 import { Field, FormDialog, SubjectSelect, ghostBtn, inputCls } from "./form-ui";
+import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 
 export type ExamEditing = { mode: "new" } | { mode: "edit"; exam: Exam };
 type Editing = ExamEditing;
@@ -44,11 +45,11 @@ export function ExamsPanel({ data, now }: { data: ScheduleData; now: number }) {
       ) : upcoming.length === 0 ? (
         <Empty line="No exams on the calendar. Add one and the countdown starts." />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {upcoming.map((e) => (
-            <ExamRow key={e.id} exam={e} subject={subjectById.get(e.subjectId)} groups={data.groupsBySubject[e.subjectId]?.length ?? 0} now={now} onEdit={() => setEditing({ mode: "edit", exam: e })} />
+        <StaggerList as="ul" className="flex flex-col gap-2">
+          {upcoming.map((e, i) => (
+            <ExamRow key={e.id} index={i} exam={e} subject={subjectById.get(e.subjectId)} groups={data.groupsBySubject[e.subjectId]?.length ?? 0} now={now} onEdit={() => setEditing({ mode: "edit", exam: e })} />
           ))}
-        </ul>
+        </StaggerList>
       )}
 
       {past.length > 0 && (
@@ -56,11 +57,11 @@ export function ExamsPanel({ data, now }: { data: ScheduleData; now: number }) {
           <summary className="cursor-pointer select-none font-mono text-xs uppercase tracking-widest text-text-faint hover:text-text-muted">
             Done & archived · {past.length}
           </summary>
-          <ul className="mt-3 flex flex-col gap-2">
-            {past.map((e) => (
-              <ExamRow key={e.id} exam={e} subject={subjectById.get(e.subjectId)} groups={data.groupsBySubject[e.subjectId]?.length ?? 0} now={now} onEdit={() => setEditing({ mode: "edit", exam: e })} muted />
+          <StaggerList as="ul" className="mt-3 flex flex-col gap-2">
+            {past.map((e, i) => (
+              <ExamRow key={e.id} index={i} exam={e} subject={subjectById.get(e.subjectId)} groups={data.groupsBySubject[e.subjectId]?.length ?? 0} now={now} onEdit={() => setEditing({ mode: "edit", exam: e })} muted />
             ))}
-          </ul>
+          </StaggerList>
         </details>
       )}
 
@@ -74,6 +75,7 @@ function Empty({ line }: { line: string }) {
 }
 
 function ExamRow({
+  index,
   exam,
   subject,
   groups,
@@ -81,6 +83,7 @@ function ExamRow({
   onEdit,
   muted,
 }: {
+  index: number;
   exam: Exam;
   subject?: Subject;
   groups: number;
@@ -91,7 +94,7 @@ function ExamRow({
   const color = subject ? `var(--${subject.color})` : "var(--text-faint)";
   const upcoming = exam.status === "upcoming" && exam.startsAt > now;
   return (
-    <li>
+    <StaggerItem as="li" index={index}>
       <button
         type="button"
         onClick={onEdit}
@@ -113,7 +116,7 @@ function ExamRow({
         {upcoming && <span className="tabular shrink-0 text-sm text-text-muted">{formatExamUntil(exam.startsAt, now)}</span>}
         {exam.status !== "upcoming" && <span className="shrink-0 text-xs text-text-faint">{exam.status}</span>}
       </button>
-    </li>
+    </StaggerItem>
   );
 }
 

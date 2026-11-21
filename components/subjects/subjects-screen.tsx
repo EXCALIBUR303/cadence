@@ -20,11 +20,12 @@ import { GlyphRing } from "@/components/today/subject-deck";
 import type { Subject } from "@/lib/db/types";
 import { arrayMove } from "@/lib/materials/board";
 import { getRepositories } from "@/lib/repositories";
-import { subjectHref, subjectTransitionName } from "@/lib/routes";
+import { subjectChipName, subjectHref, subjectTitleName, subjectTransitionName } from "@/lib/routes";
 import { subjectColorAt } from "@/lib/seeds/catalog";
 import { materialStats } from "@/lib/subjects/stats";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
+import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 
 interface CardInfo {
   subject: Subject;
@@ -51,8 +52,12 @@ function SubjectCard({ info, dragHandle }: { info: CardInfo; dragHandle: React.R
         <span className="pointer-events-none absolute -left-10 -top-10 size-32 rounded-full opacity-20 blur-2xl" style={{ background: color }} />
         <Link href={subjectHref(s.id)} className="relative flex flex-1 flex-col justify-between gap-6 p-5 outline-offset-[-2px]">
           <div className="flex items-start justify-between gap-3">
-            <span className="text-base font-medium leading-snug">{s.name}</span>
-            <GlyphRing glyph={s.glyph} color={color} coverage={info.coverage} />
+            <ViewTransition name={subjectTitleName(s.id)} share="morph-text" default="none">
+              <span className="text-base font-medium leading-snug">{s.name}</span>
+            </ViewTransition>
+            <ViewTransition name={subjectChipName(s.id)} share="morph" default="none">
+              <GlyphRing glyph={s.glyph} color={color} coverage={info.coverage} />
+            </ViewTransition>
           </div>
           <div className="flex flex-col gap-1 text-xs text-text-muted">
             <span className="tabular">
@@ -68,25 +73,28 @@ function SubjectCard({ info, dragHandle }: { info: CardInfo; dragHandle: React.R
   );
 }
 
-function SortableSubjectCard({ info }: { info: CardInfo }) {
+function SortableSubjectCard({ info, index }: { info: CardInfo; index: number }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: info.subject.id });
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}>
-      <SubjectCard
-        info={info}
-        dragHandle={
-          <button
-            type="button"
-            ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
-            aria-label={`Move ${info.subject.name}. Press space to pick up, arrow keys to move, space to drop`}
-            className="absolute bottom-3 right-3 grid size-7 cursor-grab place-items-center rounded-pill text-text-faint opacity-0 transition-opacity hover:bg-surface-3 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-          >
-            <span aria-hidden>⠿</span>
-          </button>
-        }
-      />
+      {/* the stagger animates this wrapper; dnd-kit owns the li's transform */}
+      <StaggerItem index={index}>
+        <SubjectCard
+          info={info}
+          dragHandle={
+            <button
+              type="button"
+              ref={setActivatorNodeRef}
+              {...attributes}
+              {...listeners}
+              aria-label={`Move ${info.subject.name}. Press space to pick up, arrow keys to move, space to drop`}
+              className="absolute bottom-3 right-3 grid size-7 cursor-grab place-items-center rounded-pill text-text-faint opacity-0 transition-opacity hover:bg-surface-3 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+            >
+              <span aria-hidden>⠿</span>
+            </button>
+          }
+        />
+      </StaggerItem>
     </li>
   );
 }
@@ -227,11 +235,11 @@ export function SubjectsScreen() {
       ) : (
         <DndContext id="subjects-grid" sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => void onDragEnd(e)}>
           <SortableContext items={ordered.map((i) => i.subject.id)} strategy={rectSortingStrategy}>
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {ordered.map((info) => (
-                <SortableSubjectCard key={info.subject.id} info={info} />
+            <StaggerList as="ul" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ordered.map((info, i) => (
+                <SortableSubjectCard key={info.subject.id} info={info} index={i} />
               ))}
-            </ul>
+            </StaggerList>
           </SortableContext>
         </DndContext>
       )}

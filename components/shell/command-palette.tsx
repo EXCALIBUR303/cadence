@@ -11,6 +11,7 @@ import { buildSearchIndex, searchEntries, type SearchEntry, type SearchHit } fro
 import { normalizeText } from "@/lib/search/text";
 import { usePrefs } from "@/lib/prefs";
 import { NAV, useShell, type QuickAddKind } from "@/lib/shell";
+import { useSurface } from "@/lib/surfaces";
 import { useTransition } from "@/lib/use-transition";
 import { ArrowIcon, SearchIcon } from "./icons";
 import { useFocusReturn } from "@/lib/use-focus-return";
@@ -68,7 +69,7 @@ export function CommandPalette() {
   const setOpen = useShell((s) => s.setPaletteOpen);
   const toggle = useShell((s) => s.togglePalette);
   const router = useRouter();
-  const spring = useTransition("smooth");
+  const surface = useSurface("dialog");
   const focusReturn = useFocusReturn();
   const slide = useTransition("snappy");
   const { theme, mode, hold, setMode, toggleTheme, reducedMotion, setReducedMotion } = usePrefs();
@@ -196,18 +197,13 @@ export function CommandPalette() {
             <Dialog.Overlay asChild forceMount>
               <motion.div
                 className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[14vh] backdrop-blur-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                transition={{ duration: 0.16 }}
+                {...surface.scrim}
               >
                 <Dialog.Content asChild forceMount aria-describedby={undefined} {...focusReturn}>
                   <motion.div
                     className="w-full max-w-xl overflow-hidden rounded-panel border border-border-strong bg-surface-2 shadow-elev-3"
-                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.99, transition: { duration: 0.1 } }}
-                    transition={spring}
+                    {...surface.panel}
+                    style={{ transformOrigin: "50% 0%" }} /* top-anchored: it grows down from its top edge */
                   >
                     <Dialog.Title className="sr-only">Command palette</Dialog.Title>
                     <Command value={value} onValueChange={setValue} shouldFilter={false} loop label="Command palette" className="flex flex-col">

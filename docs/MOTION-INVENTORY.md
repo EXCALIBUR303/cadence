@@ -9,7 +9,7 @@ Written 2026-11-17 for the UI/UX polish round. Pair it with the screenshots and 
 | **Motion+ (paid)** | `motion-plus` package, always through `components/motion/`: `AnimateNumber` → `RollingNumber` (countdowns, minutes, %), `AnimateText` → `RevealText` (the Today greeting), `useMagneticPull` → `useMagnetic` (the Revise button). | Your licence |
 | **Motion (free)** `motion/react` | Springs, `layout`/`layoutId`, `AnimatePresence`, `useInView`, `pathLength`. Most animation in the app. | Free |
 | **Motion UI patterns (ported by hand)** | Border Beam (retired from Today), Hold-to-confirm, Segmented toggle, Command palette choreography. Rebuilt on Cadence tokens from Motion UI's source; the `@motion/ui-theme` package is deliberately NOT installed. | Reference only |
-| **React native view transitions** | `<ViewTransition share="morph">` for card → page shared-element morphs (Next 16). Not Motion. | Free |
+| **React native view transitions** | Every route change (`RouteView` in each page; the direction is played on the snapshots with WAAPI, `lib/route-motion.ts`) and the card → page shared-element morphs (`share="morph"`). Not Motion. | Free |
 | **Plain CSS** | Skeleton sheen, PDF page fade-in. | Free |
 
 So when you say "add animations later through Motion+": the big untapped Motion+ catalogue (Typewriter, split/stagger text, Magnetic, Carousel-style pieces, `AnimateView`, Cursor, etc.) is mostly not in the app yet. Candidates are listed at the bottom.
@@ -17,7 +17,8 @@ So when you say "add animations later through Motion+": the big untapped Motion+
 ## Motion language (`lib/motion.ts`)
 
 - **Springs (anything you touch):** `snappy` 420/32 (buttons, chips, toggles), `smooth` 260/30 (cards, panels, Pulse), `gentle` 160/24 (onboarding flights, hero).
-- **Tweens (things the system does):** micro 130 ms, ui 240 ms, screen 400 ms, hero 900 ms, ambient 4 s. Exits run at 0.7× enters. Stagger 35 ms, max 8 items.
+- **Tweens (things the system does):** micro 130 ms, ui 240 ms, screen 400 ms, hero 900 ms, ambient 4 s. Exits run at 0.7× enters (`exitAfter()`). Stagger 35 ms, max 8 items.
+- **V2 stage 3M tokens:** `springs.panel` {400, 38} (dialogs, sheets, the drawer, the thumbnail rail, the search bar; settles in ~240 ms), `tweens.route` 280 ms out-expo (page changes), `tweens.scan` (linear; only glides between real progress reports). Lists: 40 ms stagger, capped at 8, first arrival only. Nothing that appears or leaves takes more than 400 ms (MOTION.md rule 9).
 - **Reduced motion:** `useTransition()` swaps any spring for a 120 ms opacity fade; `useMotionAllowed()` gates loops. OS setting or the in-app toggle both work. View transitions collapse to ~0 ms in CSS.
 - **House rules (docs/MOTION.md):** one attention effect per screen; no ambient motion in Study Mode; animate transform/opacity only; no layout shift from an animation.
 
@@ -60,16 +61,17 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 ### Pulse (every screen; 11, video 2)
 | Animation | How | File |
 |---|---|---|
-| Glance list opens on hover/focus/tap, as its own absolutely positioned panel (full-width under the header on phones); the capsule itself never animates its size (V2 stage 3: `layout` removed, it thrashed frames) | `AnimatePresence`, opacity + y −6 → 0, spring `smooth` | `components/pulse/pulse.tsx` |
+| Glance list opens on hover/focus/tap, as its own absolutely positioned panel (full-width under the header on phones); the capsule itself never animates its size (V2 stage 3: `layout` removed, it thrashed frames). Since 3M it grows out of the capsule (scale 0.96 → 1 from its top edge) and its rows arrive with the list stagger | `AnimatePresence`, `springs.panel`, `StaggerList` | `components/pulse/pulse.tsx` |
 | Countdown ring depletes | Motion `pathLength` | `pulse.tsx` (`Ring`) |
 | Nudge drops from the top (6 s) | `AnimatePresence`, y −6 → 0 | `pulse.tsx` |
-| Interrupt sheet (exam morning, alarms) | `AnimatePresence`, scale/y spring | `interrupt-sheet.tsx` |
+| Interrupt sheet (exam morning, alarms) | the shared dialog motion (`useSurface("dialog")`) | `interrupt-sheet.tsx` |
 | Minutes tick over, inside a fixed-width box (`Until fixed`) so the capsule never re-measures | **Motion+ `AnimateNumber`** (`RollingNumber fixedWidth`) | `pulse-parts.tsx` |
 
 ### Subjects and Subject space (14, 15, 38, video 2)
 | Animation | How | File |
 |---|---|---|
-| **Card → page morph** (card grows into the header, 450 ms) | React `<ViewTransition name="subject-<id>" share="morph">` | `subjects-screen.tsx`, `subject-screen.tsx`; CSS in `globals.css` |
+| **Card → page morph** (card grows into the header, 400 ms; the chip and the title fly on their own inside it, and the page behind slides in from the right) | React `<ViewTransition name="subject-<id>" share="morph">`, plus `subject-<id>-chip` / `-title` | `subjects-screen.tsx`, `subject-deck.tsx`, `subject-screen.tsx`, `editable-text.tsx`; CSS in `globals.css` |
+| Subject cards arrive with the list stagger after the skeleton | `StaggerList` / `StaggerItem` (inside the dnd-kit `li`, which owns its own transform) | `subjects-screen.tsx` |
 | Drag and drop of PDFs/units/cards, lift + shadow | dnd-kit (not Motion) with Motion `layout` on cards | `materials-board.tsx`, `material-card.tsx` |
 | Fresh upload pulses its outline 3× (steady under reduced motion) | Motion repeat | `material-card.tsx` |
 | Thumbnail blur-to-sharp when it arrives | CSS transition | `material-card.tsx` |
@@ -78,7 +80,7 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 ### Study Mode (16–21, video 2). Deliberately nearly still
 | Animation | How | File |
 |---|---|---|
-| **Material card → full-screen morph** (and back) | React `<ViewTransition name="material-<id>">` (measured 450 ms both ways) | `study-screen.tsx`, `material-card.tsx` |
+| **Entering Study: lights going down.** The page dims to plain paper (180 ms), then Study fades up (220 ms); leaving reverses it. No slide. (Replaced the 450 ms card → full-screen morph in V2 stage 3M: calmer, the same from every entry point, and inside rule 9's 400 ms.) | route move `study-in` / `study-out`; `<html data-study>` makes the desk plain paper | `lib/route-motion.ts`, `study-screen.tsx`, `globals.css` |
 | Top bar slides away after 2 s, returns on pointer/key | Motion spring | `study-top-bar.tsx` |
 | Nudge drops over the **notes** pane only | Motion | `study-presence.tsx` |
 | Pulse dot glance | Motion | `study-presence.tsx` |
@@ -91,17 +93,21 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Animation | How | File |
 |---|---|---|
 | Tabs (Week / Exams / Deadlines / Semester) pill slides | `Segmented` `layoutId` | `schedule-screen.tsx` |
-| Dialogs rise + fade (bottom sheet on phones) | `AnimatePresence` | `components/schedule/form-ui.tsx` |
+| Dialogs: a bottom sheet sliding up on phones, scale 0.97 → 1 above 640 px | `useSurface("adaptive")` | `components/schedule/form-ui.tsx` |
+| Exam and deadline lists arrive with the stagger | `StaggerList` | `exams-panel.tsx`, `deadlines-panel.tsx` |
 | Painting, moving, resizing a class | Direct manipulation, no animation on purpose | `week-editor.tsx` |
 | Ghost week (static dashed outlines) | CSS | `week-editor.tsx` |
 
 ### Global (32–35)
 | Animation | How | File |
 |---|---|---|
-| **⌘K palette**: scale/fade in; the selection highlight is one shared element sliding between rows | Ported Motion UI "command-palette" on cmdk + Radix: `layoutId="cmdk-highlight"` | `components/shell/command-palette.tsx` |
+| **Route changes** (V2 stage 3M): deeper slides in from the right, back from the left, the tabs crossfade, Study dims; header and phone dock stay put | React `<ViewTransition>` per page + WAAPI on the snapshots | `components/shell/route-view.tsx`, `lib/route-motion.ts` |
+| **Background layer**: a 1 px dot lattice (24 px) on the desk, two faint static rings behind Today's dial; none in Study | CSS `radial-gradient` on `<body>`; an SVG behind the dial | `globals.css`, `components/today/dial-rings.tsx` |
+| Menus, popovers and tooltips grow from their trigger and shrink away | CSS `.surface-pop` / `.surface-tip` on Radix contents | `globals.css` |
+| **⌘K palette**: scale in from its top edge; the selection highlight is one shared element sliding between rows | `useSurface("dialog")`; ported Motion UI "command-palette" on cmdk + Radix: `layoutId="cmdk-highlight"` | `components/shell/command-palette.tsx` |
 | Header nav pill slides between pages | `layoutId` | `components/shell/app-shell.tsx` |
 | Header/bottom bar hide on onboarding and drop in on reveal | Motion y + opacity | `app-shell.tsx` |
-| Backup dialog | `AnimatePresence` | `backup-dialog.tsx` |
+| Backup dialog, shortcuts sheet | `useSurface` (adaptive / dialog) | `backup-dialog.tsx`, `shortcuts.tsx` |
 
 ## Where the UI feels least finished (good targets for the polish round)
 

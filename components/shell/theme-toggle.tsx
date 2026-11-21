@@ -53,7 +53,7 @@ export function ThemeToggle() {
           <Tooltip.Content
             side="bottom"
             sideOffset={6}
-            className="z-50 rounded-chip border border-border-strong bg-surface-3 px-2.5 py-1.5 text-xs text-text shadow-elev-3"
+            className="surface-tip z-50 rounded-chip border border-border-strong bg-surface-3 px-2.5 py-1.5 text-xs text-text shadow-elev-3"
           >
             {copy.tip}
           </Tooltip.Content>

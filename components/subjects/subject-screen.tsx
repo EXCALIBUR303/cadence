@@ -8,7 +8,7 @@ import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
 import { GlyphRing } from "@/components/today/subject-deck";
 import { getRepositories } from "@/lib/repositories";
-import { subjectTransitionName } from "@/lib/routes";
+import { subjectChipName, subjectTitleName, subjectTransitionName } from "@/lib/routes";
 import { formatExamUntil } from "@/lib/schedule/format";
 import { materialStats } from "@/lib/subjects/stats";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
@@ -83,7 +83,9 @@ export function SubjectScreen() {
         >
           <span className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
           <span className="pointer-events-none absolute -left-12 -top-12 size-40 rounded-full opacity-20 blur-3xl" style={{ background: color }} />
-          <GlyphRing glyph={subject.glyph} color={color} coverage={stats.coverage} size={64} />
+          <ViewTransition name={subjectChipName(subject.id)} share="morph" default="none">
+            <GlyphRing glyph={subject.glyph} color={color} coverage={stats.coverage} size={64} />
+          </ViewTransition>
           <div className="relative min-w-0 max-w-full flex-1">
             <h1 className="font-display text-4xl leading-tight sm:text-5xl">
               <EditableText
@@ -92,6 +94,7 @@ export function SubjectScreen() {
                 onSave={(name) => void getRepositories().subjects.update(subject.id, { name })}
                 maxLength={60}
                 clamp
+                transitionName={subjectTitleName(subject.id)}
               />
             </h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-muted">

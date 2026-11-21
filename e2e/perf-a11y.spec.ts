@@ -169,7 +169,7 @@ test.describe("reduced motion walkthrough", () => {
     expect(await page.evaluate(() => (window as unknown as { __vt: number }).__vt)).toBe(0);
     // Ribbon popovers open without an animation
     await page.getByLabel("Today's classes").getByRole("button").first().click();
-    const anim = await page.evaluate(() => document.querySelector(".popover-content") ? getComputedStyle(document.querySelector(".popover-content")!).animationName : "none");
+    const anim = await page.evaluate(() => document.querySelector(".surface-pop") ? getComputedStyle(document.querySelector(".surface-pop")!).animationName : "none");
     expect(anim).toBe("none");
   });
 });

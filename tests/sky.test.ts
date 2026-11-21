@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { skyCore } from "@/lib/theme/sky-core";
-import { contrastPairs, themeTokens } from "@/lib/theme/contrast-pairs";
+import { contrastPairs, themeTokens, withBackdrop } from "@/lib/theme/contrast-pairs";
 import { contrastRatio } from "@/lib/theme/oklch";
 import ref from "./fixtures/sun-reference.json";
 
@@ -92,8 +92,9 @@ describe("every text and UI pair stays readable at every minute of the year (sam
           const base = sky.dark ? tokens.dark : tokens.light;
           const t: Record<string, string> = { ...base };
           for (const [k, v] of Object.entries(sky.vars)) t[k.slice(2)] = v;
+          const all = withBackdrop(t);
           for (const [fg, bg, min] of pairs) {
-            const r = contrastRatio(t[fg], t[bg]);
+            const r = contrastRatio(all[fg], all[bg]);
             if (r < min) {
               const key = `${sky.phase}: ${fg} on ${bg} (need ${min})`;
               failures.set(key, Math.min(failures.get(key) ?? 99, r));

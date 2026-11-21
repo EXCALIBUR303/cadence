@@ -5,7 +5,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "motion/react";
 import Link from "next/link";
-import { ViewTransition, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Material } from "@/lib/db/types";
 import { studyHref } from "@/lib/routes";
 import { useStudyReturn } from "@/lib/study/return";
@@ -103,18 +103,16 @@ export function MaterialCardView({
         />
       )}
 
-      {/* Same name as the Study Mode container: opening a PDF grows this thumbnail to full screen. */}
-      <ViewTransition name={actions ? `material-${material.id}` : undefined} share="morph" default="none">
-        <Link
-          ref={linkRef}
-          href={studyHref(material.subjectId, material.id)}
-          draggable={false}
-          className="block rounded-chip"
-          aria-label={`Open ${material.title}`}
-        >
-          <Thumb material={material} subjectColor={subjectColor} />
-        </Link>
-      </ViewTransition>
+      {/* Opening a PDF dims the page and fades Study up (lib/route-motion.ts "study-in"). */}
+      <Link
+        ref={linkRef}
+        href={studyHref(material.subjectId, material.id)}
+        draggable={false}
+        className="block rounded-chip"
+        aria-label={`Open ${material.title}`}
+      >
+        <Thumb material={material} subjectColor={subjectColor} />
+      </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {actions ? (
@@ -160,7 +158,7 @@ export function MaterialCardView({
               <Dropdown.Content
                 align="end"
                 sideOffset={6}
-                className="z-50 min-w-44 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3"
+                className="surface-pop z-50 min-w-44 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3"
               >
                 {confirmDelete ? (
                   <>

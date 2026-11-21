@@ -44,7 +44,7 @@ export function UnitTicks({ exam, enter = false }: { exam: RailExam; enter?: boo
                   <Tooltip.Content
                     side="top"
                     sideOffset={4}
-                    className="z-50 max-w-60 rounded-card border border-border-strong bg-surface-3 px-3 py-2 text-xs shadow-elev-3"
+                    className="surface-tip z-50 max-w-60 rounded-card border border-border-strong bg-surface-3 px-3 py-2 text-xs shadow-elev-3"
                   >
                     <p className="font-medium text-text">{u.name}</p>
                     <p className="tabular mt-0.5 text-text-muted">

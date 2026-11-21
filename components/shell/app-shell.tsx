@@ -14,6 +14,7 @@ import { useTransition } from "@/lib/use-transition";
 import { BackupDialog } from "./backup-dialog";
 import { CommandPalette } from "./command-palette";
 import { QuickAddHost } from "./quick-add-host";
+import { useRouteMoves } from "./route-view";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
@@ -22,7 +23,7 @@ import { CheckIcon, MoreIcon, NavScheduleIcon, NavSubjectsIcon, NavTodayIcon, Pl
 const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon } as const;
 
 const menu =
-  "z-50 min-w-48 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3";
+  "surface-pop z-50 min-w-48 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3";
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
 
@@ -204,6 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const revealed = useShell((s) => s.chromeRevealed);
   const hidden = isChromeHidden(pathname, revealed);
   const drop = useTransition("gentle");
+  useRouteMoves(pathname);
   // Header keeps its space while hidden, so the page below never shifts when it drops in.
   const chrome = {
     initial: false as const,
@@ -220,7 +222,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <motion.header {...chrome} className="sticky top-0 z-30 border-b border-border bg-bg">
+      {/* shell-header / shell-dock: named in globals.css so page transitions slide under them */}
+      <motion.header {...chrome} className="shell-header sticky top-0 z-30 border-b border-border bg-bg">
         {/* One row at every width. Phones: wordmark · Pulse (fills the middle) · + · More. */}
         <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
           <div className="flex items-center gap-6">
@@ -263,8 +266,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </motion.header>
 
-      <main id="main" className={`mx-auto w-full max-w-[1240px] flex-1 px-4 pt-8 sm:px-8 ${isActive(pathname, "/today") ? "pb-28 md:pb-14" : "pb-8"}`}>
-        {children}
+      {/* Full width and clipped sideways, so decoration that reaches past the column (the rings
+          behind Today's dial) is cut at the window edge, never adds sideways scroll. */}
+      <main id="main" className="w-full flex-1 overflow-x-clip">
+        <div className={`mx-auto w-full max-w-[1240px] px-4 pt-8 sm:px-8 ${isActive(pathname, "/today") ? "pb-28 md:pb-14" : "pb-8"}`}>{children}</div>
       </main>
       {!hidden && !isActive(pathname, "/today") && (
         <footer className="mx-auto flex w-full max-w-[1240px] justify-start px-4 pb-28 sm:px-8 md:pb-10">
@@ -275,7 +280,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <motion.div
         {...chrome}
         animate={hidden ? { y: "110%", opacity: 0 } : { y: "0%", opacity: 1 }}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 py-2 md:hidden"
+        className="shell-dock fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 py-2 md:hidden"
       >
         <NavLinks className="justify-around" stacked />
       </motion.div>
