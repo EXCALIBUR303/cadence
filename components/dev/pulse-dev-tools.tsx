@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { useClock } from "@/lib/clock";
 import { addAlarmIn, addClassIn, addDeadlineIn, addExamIn, clearAll, ensureDemoBase, noonToday, seedStudyDemo, seedTodayDemo, type TodayDemoOptions } from "@/lib/dev/demo";
@@ -45,6 +45,18 @@ export function PulseDevTools() {
     }
   };
   const repos = () => getRepositories();
+
+  // /dev/pulse?demo=busy&go=/today seeds the busy demo and moves on: lets an auditor with a fresh browser land on a populated screen
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("demo") !== "busy") return;
+    void (async () => {
+      const noon = noonToday(Date.now());
+      useClock.getState().setOffset(noon - Date.now());
+      await seedTodayDemo(getRepositories(), noon, { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true });
+      router.replace(q.get("go") ?? "/today");
+    })();
+  }, [router]);
 
   return (
     <div className="flex flex-col gap-10 pt-4">
