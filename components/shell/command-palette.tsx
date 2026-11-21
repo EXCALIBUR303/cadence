@@ -71,7 +71,7 @@ export function CommandPalette() {
   const spring = useTransition("smooth");
   const focusReturn = useFocusReturn();
   const slide = useTransition("snappy");
-  const { theme, setTheme, reducedMotion, setReducedMotion } = usePrefs();
+  const { theme, mode, hold, setMode, toggleTheme, reducedMotion, setReducedMotion } = usePrefs();
   const [value, setValue] = useState("");
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<SearchEntry[]>([]);
@@ -137,10 +137,21 @@ export function CommandPalette() {
       id: "pref-theme",
       group: "Preferences",
       label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme",
-      hint: "Theme",
-      keywords: "appearance dark light",
+      hint: mode === "auto" ? (hold ? "Back to the sun" : `Until ${theme === "light" ? "sunset" : "sunrise"}`) : "Theme",
+      keywords: "appearance dark light auto sun",
       run: () => {
-        setTheme(theme === "dark" ? "light" : "dark");
+        toggleTheme();
+        close();
+      },
+    },
+    {
+      id: "pref-auto",
+      group: "Preferences",
+      label: mode === "auto" ? "Stop following the sun" : "Follow the sun (Auto theme)",
+      hint: "Theme",
+      keywords: "appearance auto sunrise sunset day night",
+      run: () => {
+        setMode(mode === "auto" ? theme : "auto");
         close();
       },
     },

@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { Pulse } from "@/components/pulse/pulse";
 import { ReminderProvider } from "@/components/pulse/reminder-provider";
-import { usePrefs } from "@/lib/prefs";
+import { usePrefs, type ThemeMode } from "@/lib/prefs";
+import { formatClock } from "@/lib/schedule/format";
 import { NAV, isActive, isChromeHidden, useShell, type QuickAddKind } from "@/lib/shell";
 import { useTransition } from "@/lib/use-transition";
 import { BackupDialog } from "./backup-dialog";
@@ -91,8 +92,41 @@ function QuickAdd() {
   );
 }
 
+/**
+ * Today's sun times (approximate until the student shares a location) and the location opt-in.
+ * Location is asked for only when this item is chosen, once, and stored rounded to 1°.
+ */
+function SunSettings() {
+  const { sky, location, setLocation, forgetLocation } = usePrefs();
+  const ask = () =>
+    navigator.geolocation?.getCurrentPosition(
+      (p) => setLocation({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      () => {},
+      { maximumAge: 24 * 3600_000, timeout: 15_000 },
+    );
+  return (
+    <>
+      {sky && (
+        <p className="tabular px-3 pb-1 text-xs text-text-faint" data-testid="sun-times">
+          Sunrise {formatClock(sky.times.rise)} · Sunset {formatClock(sky.times.set)}
+          {sky.approx ? " · approximate" : ""}
+        </p>
+      )}
+      {location ? (
+        <Dropdown.Item className={menuItem} onSelect={forgetLocation}>
+          Forget my location
+        </Dropdown.Item>
+      ) : (
+        <Dropdown.Item className={menuItem} onSelect={ask}>
+          Use my location for sunrise and sunset
+        </Dropdown.Item>
+      )}
+    </>
+  );
+}
+
 function Settings() {
-  const { theme, setTheme, reducedMotion, setReducedMotion } = usePrefs();
+  const { mode, setMode, reducedMotion, setReducedMotion } = usePrefs();
   return (
     <Dropdown.Root>
       <Dropdown.Trigger
@@ -106,16 +140,17 @@ function Settings() {
           <Dropdown.Label className="px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-text-faint">
             Appearance
           </Dropdown.Label>
-          <Dropdown.CheckboxItem
-            checked={theme === "light"}
-            onCheckedChange={(v) => setTheme(v ? "light" : "dark")}
-            className={menuItem}
-          >
-            Light theme
-            <Dropdown.ItemIndicator>
-              <CheckIcon width={14} height={14} />
-            </Dropdown.ItemIndicator>
-          </Dropdown.CheckboxItem>
+          <Dropdown.RadioGroup value={mode} onValueChange={(v) => setMode(v as ThemeMode)}>
+            {(["light", "dark", "auto"] as const).map((m) => (
+              <Dropdown.RadioItem key={m} value={m} className={menuItem}>
+                {m === "light" ? "Light" : m === "dark" ? "Dark" : "Auto (follows the sun)"}
+                <Dropdown.ItemIndicator>
+                  <CheckIcon width={14} height={14} />
+                </Dropdown.ItemIndicator>
+              </Dropdown.RadioItem>
+            ))}
+          </Dropdown.RadioGroup>
+          {mode === "auto" && <SunSettings />}
           <Dropdown.CheckboxItem checked={reducedMotion} onCheckedChange={setReducedMotion} className={menuItem}>
             Reduce motion
             <Dropdown.ItemIndicator>
