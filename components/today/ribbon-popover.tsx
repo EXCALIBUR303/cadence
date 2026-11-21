@@ -3,6 +3,9 @@
 import * as Popover from "@radix-ui/react-popover";
 import { format } from "date-fns";
 import Link from "next/link";
+import { useId, useState } from "react";
+import { clashes, parseClassTime } from "@/lib/schedule/changes";
+import { atTime } from "@/lib/schedule/time";
 import { formatClock } from "@/lib/schedule/format";
 import { subjectHref } from "@/lib/routes";
 import type { StripClass } from "@/lib/today/model";
@@ -22,10 +25,15 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
+export type ClassTime = { start: string; end: string; room?: string };
+/** "Move today's class…": the slot and date, and the new time for that date only. */
+export type MoveClass = (slotId: string, date: string, time: ClassTime) => void;
+
 /**
- * A class from the Ribbon or the Day Dial: what it is, where, and three things you can do:
- * open the subject, skip today (undoable, right here), or edit the timetable. The trigger is
- * whatever you pass as `children` (a block, an arc): this only owns the popover.
+ * A class from the Ribbon or the instrument: what it is, where, and what you can do with it:
+ * skip today or move it to another time today (both undoable, right here), open the subject,
+ * or edit the timetable. A moved class says so and offers Undo; an extra class offers Remove.
+ * The trigger is whatever you pass as `children` (a block, an arc): this only owns the popover.
  */
 export function ClassPopover({
   cls,
@@ -33,6 +41,8 @@ export function ClassPopover({
   onOpenChange,
   onSkip,
   onRestore,
+  onMove,
+  day = [],
   children,
 }: {
   cls: StripClass;
@@ -40,12 +50,24 @@ export function ClassPopover({
   onOpenChange: (open: boolean) => void;
   onSkip: (slotId: string, date: string) => void;
   onRestore: (exceptionId: string) => void;
+  onMove?: MoveClass;
+  /** the other classes that day: the move form warns when the new time overlaps one */
+  day?: StripClass[];
   children: React.ReactNode;
 }) {
+  const [moving, setMoving] = useState(false);
   const skipped = cls.status === "cancelled";
-  const canSkip = !!cls.slotId && !!cls.date;
+  const extra = cls.status === "extra";
+  const moved = cls.status === "moved";
+  const canChange = !!cls.slotId && !!cls.date && !extra;
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) setMoving(false);
+        onOpenChange(o);
+      }}
+    >
       <Popover.Trigger asChild>{children}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content side="bottom" align="start" sideOffset={8} collisionPadding={12} className={surface}>
@@ -56,48 +78,135 @@ export function ClassPopover({
             </p>
             <span className="shrink-0 rounded-pill border border-border-strong px-2 py-0.5 text-xs text-text-muted">{KIND_LABEL[cls.kind ?? "other"] ?? "Class"}</span>
           </div>
-          <dl className="mt-3 flex flex-col gap-1.5">
-            <Detail label="When">
-              <span className="tabular whitespace-nowrap">
-                {format(cls.start, "EEE d MMM")} · {formatClock(cls.start)}–{formatClock(cls.end)}
-              </span>
-            </Detail>
-            {cls.room && <Detail label="Room">{cls.room}</Detail>}
-            {cls.faculty && <Detail label="Faculty">{cls.faculty}</Detail>}
-            {cls.batch && <Detail label="Batch">{cls.batch}</Detail>}
-          </dl>
 
-          <div className="mt-3 flex flex-col gap-0.5 border-t border-border pt-2">
-            {skipped ? (
-              <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm" role="status">
-                <span className="text-text-muted">Skipped. Pulse won&rsquo;t remind you.</span>
-                {cls.exceptionId && (
-                  <button
-                    type="button"
-                    onClick={() => onRestore(cls.exceptionId!)}
-                    className="shrink-0 rounded-pill px-3 py-1 text-xs text-accent transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft"
-                  >
-                    Undo
+          {moving && onMove && cls.slotId && cls.date ? (
+            <MoveForm
+              cls={cls}
+              day={day}
+              onCancel={() => setMoving(false)}
+              onSave={(time) => {
+                onMove(cls.slotId!, cls.date!, time);
+                setMoving(false);
+                onOpenChange(false);
+              }}
+            />
+          ) : (
+            <>
+              <dl className="mt-3 flex flex-col gap-1.5">
+                <Detail label="When">
+                  <span className="tabular whitespace-nowrap">
+                    {format(cls.start, "EEE d MMM")} · {formatClock(cls.start)}–{formatClock(cls.end)}
+                  </span>
+                </Detail>
+                {cls.room && <Detail label="Room">{cls.room}</Detail>}
+                {cls.faculty && <Detail label="Faculty">{cls.faculty}</Detail>}
+                {cls.batch && <Detail label="Batch">{cls.batch}</Detail>}
+              </dl>
+
+              <div className="mt-3 flex flex-col gap-0.5 border-t border-border pt-2">
+                {(skipped || moved || extra) && (
+                  <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm" role="status">
+                    <span className="text-text-muted">
+                      {skipped ? "Skipped. Pulse won\u2019t remind you." : moved ? "Moved, for today only." : "An extra class, just this once."}
+                    </span>
+                    {cls.exceptionId && (
+                      <button
+                        type="button"
+                        onClick={() => onRestore(cls.exceptionId!)}
+                        className="shrink-0 rounded-pill px-3 py-1 text-xs text-accent transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft"
+                      >
+                        {extra ? "Remove" : "Undo"}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {canChange && !skipped && (
+                  <button type="button" className={action} onClick={() => onSkip(cls.slotId!, cls.date!)}>
+                    Skipping today
                   </button>
                 )}
+                {canChange && onMove && (
+                  <button type="button" className={action} onClick={() => setMoving(true)}>
+                    {moved ? "Move it again\u2026" : "Move today\u2019s class\u2026"}
+                  </button>
+                )}
+                <Link href={subjectHref(cls.subjectId)} className={action}>
+                  Open subject
+                </Link>
+                <Link href="/schedule" className={action}>
+                  Edit in Schedule
+                </Link>
               </div>
-            ) : (
-              canSkip && (
-                <button type="button" className={action} onClick={() => onSkip(cls.slotId!, cls.date!)}>
-                  Skipping today
-                </button>
-              )
-            )}
-            <Link href={subjectHref(cls.subjectId)} className={action}>
-              Open subject
-            </Link>
-            <Link href="/schedule" className={action}>
-              Edit in Schedule
-            </Link>
-          </div>
+            </>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+const field = "h-9 w-full rounded-chip border border-border bg-surface-1 px-2.5 text-sm text-text outline-none transition-colors hover:border-border-strong focus:border-accent aria-[invalid=true]:border-urgency-now";
+
+/** The popover's second face: the class's new time and room, for this date only. */
+function MoveForm({ cls, day, onSave, onCancel }: { cls: StripClass; day: StripClass[]; onSave: (t: ClassTime) => void; onCancel: () => void }) {
+  const uid = useId();
+  const [form, setForm] = useState({ start: format(cls.start, "HH:mm"), end: format(cls.end, "HH:mm"), room: cls.room ?? "" });
+  const [error, setError] = useState<{ text: string; field?: string } | null>(null);
+  const proposed = parseClassTime(form);
+  const clash =
+    proposed.ok && cls.date ? clashes(atTime(cls.date, proposed.value.start), atTime(cls.date, proposed.value.end), day, cls.id) : [];
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+    setError(null);
+  };
+  return (
+    <form
+      className="mt-3 flex flex-col gap-3"
+      aria-label={`Move ${cls.title} on ${format(cls.start, "EEEE d MMMM")}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const r = parseClassTime(form);
+        if (!r.ok) return setError({ text: r.error, field: r.field });
+        onSave(r.value);
+      }}
+    >
+      <p className="text-sm text-text-muted">
+        New time for {format(cls.start, "EEE d MMM")}. Your usual week stays as it is.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint" htmlFor={`${uid}-start`}>
+          Starts
+          <input id={`${uid}-start`} type="time" autoFocus required className={`${field} tabular font-sans normal-case tracking-normal`} value={form.start} onChange={set("start")} aria-invalid={error?.field === "start" || undefined} />
+        </label>
+        <label className="flex flex-col gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint" htmlFor={`${uid}-end`}>
+          Ends
+          <input id={`${uid}-end`} type="time" required className={`${field} tabular font-sans normal-case tracking-normal`} value={form.end} onChange={set("end")} aria-invalid={error?.field === "end" || undefined} />
+        </label>
+      </div>
+      <label className="flex flex-col gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint" htmlFor={`${uid}-room`}>
+        Room
+        <input id={`${uid}-room`} className={`${field} font-sans normal-case tracking-normal`} value={form.room} maxLength={40} placeholder="Same room" onChange={set("room")} />
+      </label>
+      {!error && clash.length > 0 && (
+        // a warning, not a refusal: two things at once does happen (a lab running over)
+        <p role="status" className="text-xs" style={{ color: "var(--urgency-near)" }}>
+          Overlaps {clash.map((o) => `${o.title} ${formatClock(o.start)}–${formatClock(o.end)}`).join(", ")}.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-urgency-now">
+          {error.text}
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        <button type="submit" className="rounded-pill bg-accent px-4 py-1.5 text-sm font-medium text-accent-fg transition-transform active:scale-[0.97]">
+          Move class
+        </button>
+        <button type="button" onClick={onCancel} className="rounded-pill px-3 py-1.5 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text">
+          Back
+        </button>
+      </div>
+    </form>
   );
 }
 

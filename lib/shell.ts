@@ -37,7 +37,7 @@ type ShellState = {
   setBackupOpen: (open: boolean) => void;
 };
 
-export type QuickAddKind = "deadline" | "exam" | "subject" | "upload";
+export type QuickAddKind = "deadline" | "exam" | "extra" | "subject" | "upload";
 
 export const useShell = create<ShellState>((set) => ({
   chromeRevealed: false,

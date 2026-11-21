@@ -16,6 +16,7 @@ import { FooterRail } from "./footer-rail";
 import { DialRings } from "./dial-rings";
 import { Instrument } from "./instrument";
 import { Ledger } from "./ledger";
+import type { MoveClass } from "./ribbon-popover";
 import { SubjectDeck } from "./subject-deck";
 import { TimelineStrip, WeekGrid } from "./timeline-strip";
 
@@ -40,6 +41,7 @@ export function TodayView({
   onUndoDeadline = () => {},
   onSkipClass = () => {},
   onRestoreClass = () => {},
+  onMoveClass,
 }: {
   name: string;
   now: number;
@@ -50,6 +52,8 @@ export function TodayView({
   /** "Skipping today" from a ribbon block or dial arc, and its Undo (the exception to remove) */
   onSkipClass?: (slotId: string, date: string) => void;
   onRestoreClass?: (exceptionId: string) => void;
+  /** "Move today's class…": a new time for that date only */
+  onMoveClass?: MoveClass;
 }) {
   const [view, setView] = useState<View>("Day");
   const season = model.season;
@@ -132,6 +136,7 @@ export function TodayView({
                 interactive={!flight}
                 onSkip={onSkipClass}
                 onRestore={onRestoreClass}
+                onMove={onMoveClass}
                 enter={play}
               />
             </div>
@@ -172,6 +177,7 @@ export function TodayView({
               enter={false}
               onSkipClass={onSkipClass}
               onRestoreClass={onRestoreClass}
+              onMoveClass={onMoveClass}
               onCompleteDeadline={onCompleteDeadline}
             />
           ) : (

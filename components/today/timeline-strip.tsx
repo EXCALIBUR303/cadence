@@ -1,15 +1,16 @@
 "use client";
 
-import { motion, cancelFrame, frame } from "motion/react";
+import { motion, cancelFrame, frame, useAnimate } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { springs } from "@/lib/motion";
 import { formatClock } from "@/lib/schedule/format";
 import { useSubjectFocusProps } from "@/lib/today/focus";
 import type { StripClass, WeekDay } from "@/lib/today/model";
+import { dayLanes } from "@/lib/schedule/changes";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { useTransition } from "@/lib/use-transition";
-import { DeadlinePopover, ClassPopover } from "./ribbon-popover";
+import { DeadlinePopover, ClassPopover, type MoveClass } from "./ribbon-popover";
 
 export type { StripClass } from "@/lib/today/model";
 
@@ -41,9 +42,16 @@ const QUARTERS = Array.from({ length: (DAY_END_H - DAY_START_H) * 4 + 1 }, (_, i
 /** Where the ruled line sits, and where the blocks start below it (px). */
 const RULE_Y = 26;
 const BLOCK_Y = 36;
+const BLOCK_H = 52;
+
+/** Where a block sits: the full row, or its share of it when classes overlap (2 px apart). */
+function laneBox({ lane, lanes }: { lane: number; lanes: number }) {
+  const h = BLOCK_H / lanes;
+  return { top: BLOCK_Y + lane * h, height: lanes > 1 ? h - 2 : BLOCK_H };
+}
 
 /** The face of a class on the ribbon (shared by the real button and the non-interactive ghost). */
-function BlockFace({ c, now, ghost }: { c: StripClass; now: number; ghost: boolean }) {
+function BlockFace({ c, now, ghost, compact = false }: { c: StripClass; now: number; ghost: boolean; compact?: boolean }) {
   const skipped = c.status === "cancelled";
   const past = !ghost && !skipped && c.end <= now;
   const current = !ghost && !skipped && c.start <= now && now < c.end;
@@ -65,7 +73,7 @@ function BlockFace({ c, now, ghost }: { c: StripClass; now: number; ghost: boole
       )}
       <span className={`relative truncate ${ghost ? "text-text-faint" : past || skipped ? "font-medium text-text-muted" : "font-medium"} ${skipped ? "line-through" : ""}`}>{c.title}</span>
       {" "}
-      <span className={`tabular relative truncate text-xs ${current ? "text-text" : "text-text-muted"}`}>{skipped ? "Skipped" : ghost ? formatClock(c.start) : `${formatClock(c.start)}–${formatClock(c.end)}`}</span>
+      <span className={`tabular relative truncate text-xs ${current ? "text-text" : "text-text-muted"} ${compact ? "sr-only" : ""}`}>{skipped ? "Skipped" : ghost ? formatClock(c.start) : `${formatClock(c.start)}–${formatClock(c.end)}${c.status === "moved" ? " · moved" : c.status === "extra" ? " · extra" : ""}`}</span>
     </span>
   );
 }
@@ -82,7 +90,10 @@ function RibbonBlock({
   onOpenChange,
   onSkip,
   onRestore,
+  onMove,
   enter,
+  lane = { lane: 0, lanes: 1 },
+  day,
 }: {
   enter: boolean;
   c: StripClass;
@@ -95,14 +106,24 @@ function RibbonBlock({
   onOpenChange: (open: boolean) => void;
   onSkip: (slotId: string, date: string) => void;
   onRestore: (exceptionId: string) => void;
+  onMove?: MoveClass;
+  /** this block's lane when classes overlap (a class moved onto another one) */
+  lane?: { lane: number; lanes: number };
+  /** the day's classes, so the move form can warn about a clash */
+  day: StripClass[];
 }) {
   const allowed = useMotionAllowed();
   const focus = useSubjectFocusProps(c.subjectId, "ribbon");
   const current = c.status !== "cancelled" && c.start <= now && now < c.end;
+  const lift = useLift(`${c.start}-${c.end}`, allowed);
   return (
-    <div
+    <motion.div
       data-subject={c.subjectId}
-      style={{ "--tint": c.color, left: g.pct(c.start), width: g.width(c.start, c.end), top: BLOCK_Y, height: 52 } as React.CSSProperties}
+      // a moved class slides to its new time ("drop"); only its time changing triggers this
+      layout={allowed ? "position" : false}
+      layoutDependency={`${c.start}-${c.end}-${lane.lane}/${lane.lanes}`}
+      transition={springs.settle}
+      style={{ "--tint": c.color, left: g.pct(c.start), width: g.width(c.start, c.end), ...laneBox(lane) } as React.CSSProperties}
       className="absolute transition-opacity duration-150"
       {...focus}
     >
@@ -113,22 +134,41 @@ function RibbonBlock({
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...springs.settle, opacity: { duration: 0.3, delay: 0.28 + index * 0.03 }, y: { ...springs.settle, delay: 0.28 + index * 0.03 } }}
       >
-      <ClassPopover cls={c} open={open} onOpenChange={onOpenChange} onSkip={onSkip} onRestore={onRestore}>
+      <div ref={lift} className="h-full">
+      <ClassPopover cls={c} open={open} onOpenChange={onOpenChange} onSkip={onSkip} onRestore={onRestore} onMove={onMove} day={day}>
         <button
           type="button"
           data-ribbon-item
           tabIndex={roving ? 0 : -1}
           onFocus={() => onRove(index)}
           aria-current={current ? "time" : undefined}
-          aria-label={c.status === "cancelled" ? `${c.title} Skipped, ${formatClock(c.start)} to ${formatClock(c.end)}` : `${c.title} ${formatClock(c.start)}–${formatClock(c.end)}`}
+          aria-label={c.status === "cancelled" ? `${c.title} Skipped, ${formatClock(c.start)} to ${formatClock(c.end)}` : `${c.title} ${formatClock(c.start)}–${formatClock(c.end)}${c.status === "moved" ? ", moved" : c.status === "extra" ? ", extra class" : ""}`}
           className={`block h-full w-full rounded-chip transition-[transform,box-shadow] duration-150 ${allowed ? "hover:-translate-y-0.5 hover:shadow-elev-2" : ""}`}
         >
-          <BlockFace c={c} now={now} ghost={false} />
+          <BlockFace c={c} now={now} ghost={false} compact={lane.lanes > 1} />
         </button>
       </ClassPopover>
+      </div>
       </motion.div>
-    </div>
+    </motion.div>
   );
+}
+
+/**
+ * "The class lifts and drops into its new slot" (PLAN_V2_MOTION §4): when a class's time
+ * changes (moved, or the move undone) it rises 8 px and grows 3% as it slides, then settles.
+ * Never on first render, never under reduced motion.
+ */
+function useLift(key: string, allowed: boolean) {
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const last = useRef(key);
+  useEffect(() => {
+    if (last.current === key) return;
+    last.current = key;
+    if (!allowed || !scope.current) return;
+    animate(scope.current, { y: [0, -8, 0], scale: [1, 1.03, 1] }, { duration: 0.5, times: [0, 0.35, 1], ease: ["easeOut", "easeIn"] });
+  }, [key, allowed, animate, scope]);
+  return scope;
 }
 
 /**
@@ -148,6 +188,7 @@ export function TimelineStrip({
   enter = false,
   onSkipClass = () => {},
   onRestoreClass = () => {},
+  onMoveClass,
   onCompleteDeadline = () => {},
 }: {
   now: number;
@@ -159,6 +200,7 @@ export function TimelineStrip({
   enter?: boolean;
   onSkipClass?: (slotId: string, date: string) => void;
   onRestoreClass?: (exceptionId: string) => void;
+  onMoveClass?: MoveClass;
   onCompleteDeadline?: (id: string) => void;
 }) {
   const allowed = useMotionAllowed();
@@ -176,6 +218,7 @@ export function TimelineStrip({
   ];
   const real = hasTimetable && interactive;
   const shown = hasTimetable ? classes : ghost;
+  const lanes = dayLanes(shown);
   const nowIn = g.contains(now);
   const nowFrac = g.frac(now);
 
@@ -276,11 +319,14 @@ export function TimelineStrip({
               onOpenChange={(o) => setOpenId(o ? c.id : openId === c.id ? null : openId)}
               onSkip={onSkipClass}
               onRestore={onRestoreClass}
+              onMove={onMoveClass}
               enter={enter}
+              lane={lanes.get(c.id)}
+              day={shown}
             />
           ) : (
-            <div key={c.id} className="absolute" style={{ left: g.pct(c.start), width: g.width(c.start, c.end), top: BLOCK_Y, height: 52 }} aria-hidden={!hasTimetable || undefined}>
-              <BlockFace c={c} now={now} ghost={!hasTimetable} />
+            <div key={c.id} className="absolute" style={{ left: g.pct(c.start), width: g.width(c.start, c.end), ...laneBox(lanes.get(c.id) ?? { lane: 0, lanes: 1 }) }} aria-hidden={!hasTimetable || undefined}>
+              <BlockFace c={c} now={now} ghost={!hasTimetable} compact={(lanes.get(c.id)?.lanes ?? 1) > 1} />
             </div>
           ),
         )}
@@ -365,7 +411,7 @@ export function WeekGrid({ week, now }: { week: WeekDay[]; now: number }) {
                   data-subject={c.subjectId}
                   className="absolute inset-y-1 transition-opacity duration-150"
                   style={{ "--tint": c.color, left: g.pct(c.start), width: g.width(c.start, c.end) } as React.CSSProperties}
-                  title={`${c.title} · ${formatClock(c.start)}–${formatClock(c.end)}${c.status === "cancelled" ? " · skipped" : ""}`}
+                  title={`${c.title} · ${formatClock(c.start)}–${formatClock(c.end)}${c.status === "cancelled" ? " · skipped" : c.status === "moved" ? " · moved" : c.status === "extra" ? " · extra" : ""}`}
                 >
                   <div
                     className="flex h-full items-center overflow-hidden rounded-[6px] px-2 text-xs"

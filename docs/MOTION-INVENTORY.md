@@ -61,6 +61,7 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | "Revise next" button leans toward the pointer (≤ 6 px); its label re-reveals only when the next PDF changes | **Motion+ `useMagneticPull`** (`useMagnetic`), `RevealText` | `exam-hero.tsx` |
 | Unit ticks: tooltip, jump to the unit | Radix Tooltip, links to `#unit-…` | `unit-ticks.tsx` |
 | **Ribbon**: the Now tab springs to each new minute; the elapsed part of the current class fills as the clock advances; class blocks open a popover (Skipping today / Undo / Open subject / Edit in Schedule) | Motion spring `settle`; Radix Popover with CSS `.popover-content` (140 ms) | `timeline-strip.tsx`, `ribbon-popover.tsx` |
+| **A class moved today lifts and drops into its new time** (V2 stage 4): the block slides to its new place on the Ribbon while it rises 8 px and grows 3%, then settles; Undo plays it back. Classes that end up overlapping split the row into lanes and slide into them. The popover turns into a small form for the new time ("Move today's class…"), with an overlap warning. Only a change of time triggers it; nothing under reduced motion | Motion `layout="position"` with `layoutDependency` on the time (spring `settle`), `useAnimate` keyframes for the lift | `timeline-strip.tsx`, `ribbon-popover.tsx`, `lib/schedule/changes.ts` |
 | Day ⇄ Week pill slides | `layoutId` in `Segmented` | `components/ui/segmented.tsx` |
 | **Instrument** (V2 stage 2): a 24-hour ring, noon at the top. Sky band (day, twilight, night from `solarTimes`), hour ticks, class arcs (buttons, same popovers), deadline diamonds, the nearest exam as an arc that shrinks as it nears, the sun or moon at the real time, and a serif clock in the centre. After the entrance the sun settles to each new minute (`settle` spring, transform only) and the clock rolls a digit; nothing else moves | SVG, Motion `pathLength`, rotate on a group; `RollingNumber fixedWidth` | `instrument.tsx`, `lib/today/instrument-geometry.ts` |
 | **Register**: a row unfolds in place (units, next class, exam, last studied, Resume); the glyph ring and the thin progress line fill to the subject's coverage; hover shows a seeded topographic contour at 10% | Motion height spring, `pathLength`, `scaleX`; CSS opacity | `subject-deck.tsx`, `contour.tsx` |
@@ -110,6 +111,7 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Tabs (Week / Exams / Deadlines / Semester) pill slides | `Segmented` `layoutId` | `schedule-screen.tsx` |
 | Dialogs: a bottom sheet sliding up on phones, scale 0.97 → 1 above 640 px | `useSurface("adaptive")` | `components/schedule/form-ui.tsx` |
 | Exam and deadline lists arrive with the stagger | `StaggerList` | `exams-panel.tsx`, `deadlines-panel.tsx` |
+| **Changes** (V2 stage 4, under the week): skipped, moved and extra classes arrive with the stagger; Undo / Remove fades a row out in 120 ms | `StaggerList` + `AnimatePresence` | `changes-list.tsx` |
 | Painting, moving, resizing a class | Direct manipulation, no animation on purpose | `week-editor.tsx` |
 | Ghost week (static dashed outlines) | CSS | `week-editor.tsx` |
 

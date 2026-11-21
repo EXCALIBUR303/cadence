@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { Segmented } from "@/components/ui/segmented";
 import { useScheduleData } from "@/lib/schedule/use-schedule-data";
+import { ChangesList } from "./changes-list";
 import { DeadlinesPanel } from "./deadlines-panel";
 import { ExamsPanel } from "./exams-panel";
 import { SemesterPanel } from "./semester-panel";
@@ -50,7 +51,12 @@ export function ScheduleScreen() {
         <Segmented label="Schedule section" options={TABS} value={tab} onChange={setTab} />
       </header>
 
-      {tab === "Week" && <WeekEditor data={data} now={now} />}
+      {tab === "Week" && (
+        <>
+          <WeekEditor data={data} now={now} />
+          <ChangesList data={data} now={now} />
+        </>
+      )}
       {tab === "Exams" && <ExamsPanel data={data} now={now} />}
       {tab === "Deadlines" && <DeadlinesPanel data={data} now={now} />}
       {tab === "Semester" && <SemesterPanel semester={data.semester} now={now} />}

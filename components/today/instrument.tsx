@@ -13,7 +13,7 @@ import { useSubjectFocusProps } from "@/lib/today/focus";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import type { RailExam, StripClass } from "@/lib/today/model";
 import { angleOf, arc, point } from "@/lib/today/instrument-geometry";
-import { ClassPopover } from "./ribbon-popover";
+import { ClassPopover, type MoveClass } from "./ribbon-popover";
 
 /**
  * The Instrument: today as a 24-hour ring, read like the sky. Noon is at the top and midnight
@@ -57,6 +57,8 @@ function ClassArc({
   onOpenChange,
   onSkip,
   onRestore,
+  onMove,
+  day,
 }: {
   c: StripClass;
   now: number;
@@ -67,6 +69,8 @@ function ClassArc({
   onOpenChange: (open: boolean) => void;
   onSkip: (slotId: string, date: string) => void;
   onRestore: (exceptionId: string) => void;
+  onMove?: MoveClass;
+  day: StripClass[];
 }) {
   const focus = useSubjectFocusProps(c.subjectId, "dial");
   const a0 = angleOf(c.start, now);
@@ -92,13 +96,13 @@ function ClassArc({
   return (
     <g data-subject={c.subjectId} style={{ "--tint": c.color } as React.CSSProperties} className="transition-opacity duration-150" {...focus}>
       {interactive ? (
-        <ClassPopover cls={c} open={open} onOpenChange={onOpenChange} onSkip={onSkip} onRestore={onRestore}>
+        <ClassPopover cls={c} open={open} onOpenChange={onOpenChange} onSkip={onSkip} onRestore={onRestore} onMove={onMove} day={day}>
           <motion.path
             d={d}
             {...draw}
             role="button"
             tabIndex={0}
-            aria-label={`${c.title}, ${formatClock(c.start)} to ${formatClock(c.end)}${skipped ? ", skipped" : ""}`}
+            aria-label={`${c.title}, ${formatClock(c.start)} to ${formatClock(c.end)}${skipped ? ", skipped" : c.status === "moved" ? ", moved" : c.status === "extra" ? ", extra class" : ""}`}
             {...style}
             className="cursor-pointer outline-none transition-[stroke-width] focus-visible:[stroke-width:21] hover:[stroke-width:20]"
           />
@@ -152,6 +156,7 @@ export function Instrument({
   hasTimetable,
   onSkip,
   onRestore,
+  onMove,
   interactive = true,
   enter = false,
   className = "",
@@ -164,6 +169,7 @@ export function Instrument({
   hasTimetable: boolean;
   onSkip: (slotId: string, date: string) => void;
   onRestore: (exceptionId: string) => void;
+  onMove?: MoveClass;
   /** false in onboarding's hand-off: the same picture, no popovers */
   interactive?: boolean;
   /** play the entrance (once per session; never under reduced motion) */
@@ -242,6 +248,7 @@ export function Instrument({
           classes.map((c, i) => (
             <ClassArc
               key={c.id}
+              day={classes}
               c={c}
               now={now}
               enter={enter}
@@ -251,6 +258,7 @@ export function Instrument({
               onOpenChange={(o) => setOpenId(o ? c.id : openId === c.id ? null : openId)}
               onSkip={onSkip}
               onRestore={onRestore}
+              onMove={onMove}
             />
           ))}
 

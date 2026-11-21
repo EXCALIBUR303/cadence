@@ -62,6 +62,12 @@ export interface ReminderTarget {
   detail?: string;
   /** class targets: the calendar date of the occurrence (for "skip this class") */
   date?: ISODate;
+  /**
+   * What event keys are built from, when it differs from `id`. A moved class keeps its
+   * occurrence id, but a reminder already delivered for its old time must not swallow the one
+   * for its new time, so a moved class's keys carry its new start.
+   */
+  eventId?: string;
 }
 
 export interface ReminderEvent {
@@ -138,6 +144,7 @@ export function evaluateReminders(input: EvaluateInput): Evaluation {
       endAt: o.end,
       detail: o.room,
       date: o.date,
+      eventId: o.status === "moved" ? `${o.id}~${o.start}` : undefined,
     };
     if (o.start <= now) current = current && current.at > t.at ? current : t;
     else targets.push(t);
@@ -221,7 +228,7 @@ export function evaluateReminders(input: EvaluateInput): Evaluation {
       const fireAt = t.at - offset * MINUTE;
       if (now < fireAt) continue;
       candidates.push({
-        key: `${t.id}:${offset}`,
+        key: `${t.eventId ?? t.id}:${offset}`,
         target: t,
         offsetMin: offset,
         fireAt,

@@ -65,6 +65,7 @@ function QuickAdd() {
   const items: Array<{ label: string; kind: QuickAddKind }> = [
     { label: "Deadline", kind: "deadline" },
     { label: "Exam", kind: "exam" },
+    { label: "Extra class", kind: "extra" },
     { label: "Upload PDFs", kind: "upload" },
     { label: "Subject", kind: "subject" },
   ];

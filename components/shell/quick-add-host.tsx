@@ -4,6 +4,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { DeadlineDialog } from "@/components/schedule/deadlines-panel";
+import { ExtraClassDialog } from "@/components/schedule/extra-class-dialog";
 import { ExamDialog } from "@/components/schedule/exams-panel";
 import { Field, FormDialog, SubjectSelect, inputCls } from "@/components/schedule/form-ui";
 import { useUploads } from "@/components/subjects/use-uploads";
@@ -48,6 +49,7 @@ function Host({ kind, editDeadlineId }: { kind: NonNullable<ReturnType<typeof us
   }
   if (kind === "deadline") return <DeadlineDialog editing={{ mode: "new" }} data={data} now={now} onClose={close} defaultSubjectId={subjectId} />;
   if (kind === "exam") return <ExamDialog editing={{ mode: "new" }} data={data} now={now} onClose={close} defaultSubjectId={subjectId} />;
+  if (kind === "extra") return <ExtraClassDialog data={data} now={now} onClose={close} defaultSubjectId={subjectId} />;
   if (kind === "subject") return <SubjectDialog data={data} onClose={close} />;
   return <UploadDialog data={data} defaultSubjectId={subjectId} onClose={close} />;
 }
