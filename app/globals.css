@@ -304,6 +304,24 @@ html[data-motion="reduced"] [data-subject] {
   animation-timing-function: var(--ease-out-expo);
 }
 
+/* ---- Theme toggle reveal (components/shell/theme-toggle.tsx) ---------------------------
+   While the toggle runs its circular reveal, the root snapshots must not crossfade (the new
+   one is clipped by a growing circle instead) and the body must not ease its colours. */
+html[data-theme-swap]::view-transition-old(root),
+html[data-theme-swap]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-swap]::view-transition-old(root) {
+  z-index: 1;
+}
+html[data-theme-swap]::view-transition-new(root) {
+  z-index: 2;
+}
+html[data-theme-swap] body {
+  transition: none;
+}
+
 /* ---- Reduced motion ---------------------------------------------------------
    Two triggers: the OS preference, or the in-app toggle (html[data-motion="reduced"]).
    Both collapse tweens to short opacity-friendly fades and kill ambient loops. */

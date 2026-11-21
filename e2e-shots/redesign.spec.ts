@@ -73,6 +73,10 @@ for (const theme of THEMES) {
     await s.settle(500);
     await s.shot(`ledger-details-${theme}`);
     await s.page.keyboard.press("Escape");
+    await s.page.keyboard.press("Shift+?");
+    await s.settle(500);
+    await s.shot(`shortcuts-${theme}`);
+    await s.page.keyboard.press("Escape");
     for (const w of [1024, 768, 375]) {
       await s.page.setViewportSize({ width: w, height: w === 375 ? 812 : 900 });
       await s.go("/today", 1600);

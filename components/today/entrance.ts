@@ -22,7 +22,15 @@ function readSeen(): boolean {
   }
 }
 
-export function useEntrance(flight: boolean): { play: boolean } {
+/** The whole sequence is over by here (the last step starts at 520 ms and takes under 500). */
+export const ENTRANCE_TOTAL_MS = 1300;
+
+/**
+ * `play`: decided once, at mount, whether this visit gets the entrance (stable: safe to hand to
+ * RevealText and to `initial` props). `playing`: true only while the sequence runs, then false,
+ * so things that mount later (a new exam season, a filtered list) never inherit its delays.
+ */
+export function useEntrance(flight: boolean): { play: boolean; playing: boolean } {
   const motionAllowed = useMotionAllowed();
   // decided once, at mount: flipping the flag below must not cancel the sequence mid-play
   const [seen] = useState(readSeen);
@@ -34,5 +42,12 @@ export function useEntrance(flight: boolean): { play: boolean } {
       /* storage blocked */
     }
   }, []);
-  return { play: shouldPlayEntrance({ flight, seen, motionAllowed }) };
+  const play = shouldPlayEntrance({ flight, seen, motionAllowed });
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (!play) return;
+    const id = setTimeout(() => setOver(true), ENTRANCE_TOTAL_MS);
+    return () => clearTimeout(id);
+  }, [play]);
+  return { play, playing: play && !over };
 }

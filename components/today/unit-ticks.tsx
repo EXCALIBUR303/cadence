@@ -13,12 +13,12 @@ import { useTransition } from "@/lib/use-transition";
  * Hover or focus a tick for the unit's name, its PDF count and what to read next; click to
  * jump to that unit on the subject page. A newly completed unit sweeps in (the "ink" fill).
  */
-export function UnitTicks({ exam }: { exam: RailExam }) {
+export function UnitTicks({ exam, enter = false }: { exam: RailExam; enter?: boolean }) {
   const ink = useTransition(tweens.ink);
   return (
     <Tooltip.Provider delayDuration={90} skipDelayDuration={300}>
       <ul className="flex gap-1.5" aria-label={`Units for ${exam.subject}`}>
-        {exam.units.map((u) => {
+        {exam.units.map((u, i) => {
           const done = u.total > 0 && u.revised === u.total;
           return (
             <li key={u.groupId} className="min-w-0 flex-1">
@@ -33,9 +33,9 @@ export function UnitTicks({ exam }: { exam: RailExam }) {
                       <motion.span
                         className="absolute inset-0 origin-left"
                         style={{ background: exam.color }}
-                        initial={false}
+                        initial={enter ? { scaleX: 0 } : false}
                         animate={{ scaleX: u.total === 0 ? 0 : u.revised / u.total }}
-                        transition={ink}
+                        transition={enter ? { ...ink, delay: 0.3 + i * 0.04 } : ink}
                       />
                     </span>
                   </Link>

@@ -57,7 +57,18 @@ export function TodayView({
   const shownExam = season ? model.examsSoon[Math.min(examIdx, model.examsSoon.length - 1)] : undefined;
   const railExams = shownExam ? model.exams.filter((e) => e.id !== shownExam.id) : model.exams;
   const flow = { layout: "position" as const, transition: springs.smooth };
-  const { play } = useEntrance(flight);
+  // entrance: a section rises (≤ 12 px) and fades in at its slot in the sequence (ANIMATION_SYSTEM §3).
+  // Delays sit on opacity/y only, so later layout springs are never delayed.
+  const enter = (ms: number, y = 8) =>
+    playing
+      ? {
+          layout: "position" as const,
+          initial: { opacity: 0, y },
+          animate: { opacity: 1, y: 0 },
+          transition: { ...springs.smooth, opacity: { duration: 0.4, ease: "easeOut" as const, delay: ms / 1000 }, y: { ...springs.settle, delay: ms / 1000 } },
+        }
+      : flow;
+  const { play, playing } = useEntrance(flight);
   const rootRef = useRef<HTMLDivElement>(null);
   // D / W switch the timeline between Day and Week (never while typing, never in onboarding's hand-off)
   useEffect(() => {
@@ -86,13 +97,13 @@ export function TodayView({
       />
 
       <div ref={rootRef} className="relative flex flex-col gap-10">
-        <motion.header {...flow} className="flex items-end justify-between gap-10">
+        <header className="flex items-end justify-between gap-10">
           <div className="flex min-w-0 flex-col gap-3">
-            <p className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</p>
+            <motion.p {...enter(80, 4)} className="font-display text-lg italic text-text-muted">{format(now, "EEEE d MMMM")}</motion.p>
             <h1 className="font-display text-[clamp(2.75rem,6.2vw,4.25rem)] leading-[0.98] tracking-[-0.02em]" style={{ fontWeight: 420 }}>
               <RevealText play={play} by="word">{greeting}</RevealText>
             </h1>
-            <p className="max-w-2xl text-base text-text-muted">{model.summary}</p>
+            <motion.p {...enter(80, 4)} className="max-w-2xl text-base text-text-muted">{model.summary}</motion.p>
           </div>
           {/* the one illustration: today as a dial. Hidden on phones: the ribbon says the same thing. */}
           <DayDial
@@ -104,19 +115,21 @@ export function TodayView({
             interactive={!flight}
             onSkip={onSkipClass}
             onRestore={onRestoreClass}
+            enter={playing}
           />
-        </motion.header>
+        </header>
 
-        <AnimatePresence initial={false} mode="popLayout">
+        <AnimatePresence initial={playing} mode="popLayout">
           {season && (
             <motion.div
               key="season-banner"
               {...flow}
-              initial={{ opacity: 0, y: -14 }}
+              initial={{ opacity: 0, y: playing ? 10 : -14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8, transition: { duration: 0.14 } }}
+              transition={playing ? { ...springs.settle, opacity: { duration: 0.4, delay: 0.2 }, y: { ...springs.settle, delay: 0.2 } } : flow.transition}
             >
-              <ExamHero exams={model.examsSoon} index={examIdx} onIndexChange={setExamIdx} now={now} />
+              <ExamHero exams={model.examsSoon} index={examIdx} onIndexChange={setExamIdx} now={now} enter={playing} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -133,6 +146,7 @@ export function TodayView({
               pins={model.pins}
               hasTimetable={model.hasTimetable}
               interactive={!flight}
+              enter={playing}
               onSkipClass={onSkipClass}
               onRestoreClass={onRestoreClass}
               onCompleteDeadline={onCompleteDeadline}
@@ -144,10 +158,10 @@ export function TodayView({
 
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
           <motion.div {...flow} className="min-w-0">
-            <SubjectDeck subjects={model.subjects} now={now} flight={flight} />
+            <SubjectDeck subjects={model.subjects} now={now} flight={flight} enter={playing} />
           </motion.div>
 
-          <motion.div {...flow}>
+          <motion.div {...enter(440)}>
             <Ledger
               exams={railExams}
               hasAnyExam={model.exams.length > 0}
@@ -160,7 +174,10 @@ export function TodayView({
           </motion.div>
         </div>
 
-        <motion.div {...flow}>
+        <motion.div
+          {...flow}
+          {...(playing ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { ...springs.smooth, opacity: { duration: 0.4, delay: 0.52 } } } : {})}
+        >
           <FooterRail resume={model.resume} hasSubjects={model.subjects.length > 0} flight={flight} />
         </motion.div>
       </div>

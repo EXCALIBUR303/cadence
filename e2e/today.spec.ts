@@ -121,3 +121,60 @@ test("the Ledger filters deadlines with live counts, completes with Undo, and ed
   await expect(page.getByRole("dialog", { name: "Edit deadline" })).toBeVisible();
   await expect(page.getByRole("dialog").getByRole("textbox").first()).toHaveValue(t2);
 });
+
+test("the theme toggle switches and remembers the theme across a reload", async ({ page }) => {
+  await seedBusyToday(page);
+  const html = page.locator("html");
+  const before = (await html.getAttribute("data-theme"))!;
+  const other = before === "light" ? "dark" : "light";
+  await page.getByRole("button", { name: `Switch to ${other} theme` }).click();
+  await expect(html).toHaveAttribute("data-theme", other);
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", other); // applied before first paint
+  await expect(page.getByRole("button", { name: `Switch to ${before} theme` })).toBeVisible();
+});
+
+test("G then T / S / C go places, ? lists the keys, and none of it fires while typing", async ({ page }) => {
+  await seedBusyToday(page);
+  await page.keyboard.press("g");
+  await page.keyboard.press("s");
+  await expect(page).toHaveURL(/\/subjects$/);
+  await page.keyboard.press("g");
+  await page.keyboard.press("c");
+  await expect(page).toHaveURL(/\/schedule$/);
+  await page.keyboard.press("g");
+  await page.keyboard.press("t");
+  await expect(page).toHaveURL(/\/today$/);
+
+  await page.keyboard.press("Shift+?");
+  const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(sheet).toContainText("Go to Schedule");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+
+  // typing "gs" into the ⌘K search must stay on Today
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByPlaceholder(/Search subjects/).pressSequentially("gs");
+  await expect(page).toHaveURL(/\/today$/);
+});
+
+test("the entrance plays once per session: not on a second visit", async ({ page }) => {
+  await seedBusyToday(page); // the first live view of Today in this session
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(page.locator("h1 .split-word").first()).toBeVisible(); // the greeting is revealed word by word
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("h1 .split-word")).toHaveCount(0); // second visit: instant
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("the entrance never plays", async ({ page }) => {
+    await seedBusyToday(page);
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("h1 .split-word")).toHaveCount(0);
+  });
+});

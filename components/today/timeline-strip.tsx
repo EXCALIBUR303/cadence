@@ -80,7 +80,9 @@ function RibbonBlock({
   onOpenChange,
   onSkip,
   onRestore,
+  enter,
 }: {
+  enter: boolean;
   c: StripClass;
   now: number;
   g: ReturnType<typeof dayGeometry>;
@@ -102,6 +104,13 @@ function RibbonBlock({
       className="absolute transition-opacity duration-150"
       {...focus}
     >
+      {/* the entrance animates this inner layer: the outer one carries the linked-highlight dimming */}
+      <motion.div
+        className="h-full"
+        initial={enter ? { opacity: 0, y: 6 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...springs.settle, opacity: { duration: 0.3, delay: 0.28 + index * 0.03 }, y: { ...springs.settle, delay: 0.28 + index * 0.03 } }}
+      >
       <ClassPopover cls={c} open={open} onOpenChange={onOpenChange} onSkip={onSkip} onRestore={onRestore}>
         <button
           type="button"
@@ -115,6 +124,7 @@ function RibbonBlock({
           <BlockFace c={c} now={now} ghost={false} />
         </button>
       </ClassPopover>
+      </motion.div>
     </div>
   );
 }
@@ -133,6 +143,7 @@ export function TimelineStrip({
   pins,
   hasTimetable,
   interactive = true,
+  enter = false,
   onSkipClass = () => {},
   onRestoreClass = () => {},
   onCompleteDeadline = () => {},
@@ -142,6 +153,8 @@ export function TimelineStrip({
   pins: { id: string; title: string; at: number }[];
   hasTimetable: boolean;
   interactive?: boolean;
+  /** play the entrance: ticks fade in, blocks rise in turn, the Now tab drops last */
+  enter?: boolean;
   onSkipClass?: (slotId: string, date: string) => void;
   onRestoreClass?: (exceptionId: string) => void;
   onCompleteDeadline?: (id: string) => void;
@@ -186,6 +199,13 @@ export function TimelineStrip({
     >
       <div className="relative h-full">
         {/* the ruled scale: hour labels, a baseline, a tick every 15 minutes */}
+        <motion.div
+          aria-hidden
+          className="absolute inset-0"
+          initial={enter ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.35, delay: 0.28 }}
+        >
         <div className="absolute inset-x-0 border-t border-border-strong" style={{ top: RULE_Y }} aria-hidden />
         {QUARTERS.map((q) => {
           const hourTick = q % 4 === 0;
@@ -213,6 +233,7 @@ export function TimelineStrip({
             </div>
           );
         })}
+        </motion.div>
 
         {shown.map((c, i) =>
           real ? (
@@ -228,6 +249,7 @@ export function TimelineStrip({
               onOpenChange={(o) => setOpenId(o ? c.id : openId === c.id ? null : openId)}
               onSkip={onSkipClass}
               onRestore={onRestoreClass}
+              enter={enter}
             />
           ) : (
             <div key={c.id} className="absolute" style={{ left: g.pct(c.start), width: g.width(c.start, c.end), top: BLOCK_Y, height: 52 }} aria-hidden={!hasTimetable || undefined}>
@@ -268,9 +290,15 @@ export function TimelineStrip({
             animate={{ left: `${nowFrac * 100}%` }}
             transition={allowed ? slide : { duration: 0 }}
           >
-            <span className="tabular absolute left-0 top-0 -translate-x-1/2 whitespace-nowrap rounded-chip px-1.5 py-0.5 text-[11px] font-medium leading-none" style={{ background: "var(--urgency-now)", color: "var(--bg)" }}>
+            <motion.span
+              className="tabular absolute left-0 top-0 -translate-x-1/2 whitespace-nowrap rounded-chip px-1.5 py-0.5 text-[11px] font-medium leading-none"
+              style={{ background: "var(--urgency-now)", color: "var(--bg)" }}
+              initial={enter ? { opacity: 0, y: -8 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...springs.snappy, delay: 0.5 }}
+            >
               Now {formatClock(now)}
-            </span>
+            </motion.span>
             <span className="absolute -translate-x-1/2 bg-[var(--urgency-now)]" style={{ top: 18, bottom: 0, width: 1 }} />
           </motion.div>
         )}

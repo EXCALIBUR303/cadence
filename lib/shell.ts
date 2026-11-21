@@ -29,6 +29,9 @@ type ShellState = {
   /** The deadline being edited from Today's Ledger (the same dialog the Schedule tab uses). */
   editDeadlineId: string | null;
   setEditDeadline: (id: string | null) => void;
+  /** The keyboard shortcuts sheet (`?`). */
+  shortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
   /** Backup & storage dialog. */
   backupOpen: boolean;
   setBackupOpen: (open: boolean) => void;
@@ -46,6 +49,8 @@ export const useShell = create<ShellState>((set) => ({
   setQuickAdd: (quickAdd) => set({ quickAdd }),
   editDeadlineId: null,
   setEditDeadline: (editDeadlineId) => set({ editDeadlineId }),
+  shortcutsOpen: false,
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   backupOpen: false,
   setBackupOpen: (backupOpen) => set({ backupOpen }),
 }));

@@ -72,7 +72,9 @@ function RegisterRow({
   open,
   onOpenChange,
   flight,
+  enter,
 }: {
+  enter: boolean;
   s: DeckSubject;
   index: number;
   now: number;
@@ -91,7 +93,9 @@ function RegisterRow({
   return (
     <motion.li
       layout="position"
-      transition={settle}
+      initial={enter ? { opacity: 0, y: 8 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={enter ? { ...settle, opacity: { duration: 0.35, delay: 0.36 + Math.min(index, 8) * 0.04 }, y: { ...settle, delay: 0.36 + Math.min(index, 8) * 0.04 } } : settle}
       className="group/row relative"
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" && !open) onOpenChange(true);
@@ -147,9 +151,9 @@ function RegisterRow({
             <motion.div
               className="h-full origin-left"
               style={{ background: color }}
-              initial={false}
+              initial={enter ? { scaleX: 0 } : false}
               animate={{ scaleX: s.coverage ?? 0 }}
-              transition={ink}
+              transition={enter ? { ...ink, delay: 0.5 + Math.min(index, 8) * 0.04 } : ink}
             />
           </div>
         </motion.div>
@@ -234,7 +238,7 @@ const addRow =
  * One row open at a time. `flight` (onboarding only) staggers the flight and switches the
  * page-morph off, since nothing is navigating.
  */
-export function SubjectDeck({ subjects, now, flight = false }: { subjects: DeckSubject[]; now: number; flight?: boolean }) {
+export function SubjectDeck({ subjects, now, flight = false, enter = false }: { subjects: DeckSubject[]; now: number; flight?: boolean; enter?: boolean }) {
   const headingId = useId(); // hidden copies of a route can coexist in the DOM (Activity)
   const [openId, setOpenId] = useState<string | null>(null);
   const addSubject = () => useShell.getState().setQuickAdd("subject");
@@ -255,7 +259,7 @@ export function SubjectDeck({ subjects, now, flight = false }: { subjects: DeckS
       ) : (
         <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {subjects.map((s, i) => (
-            <RegisterRow key={s.id} s={s} index={i} now={now} flight={flight} open={openId === s.id} onOpenChange={(o) => setOpenId(o ? s.id : openId === s.id ? null : openId)} />
+            <RegisterRow key={s.id} s={s} index={i} now={now} flight={flight} enter={enter} open={openId === s.id} onOpenChange={(o) => setOpenId(o ? s.id : openId === s.id ? null : openId)} />
           ))}
           <li>
             <button type="button" onClick={addSubject} className={addRow}>

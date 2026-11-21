@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
+import { tweens } from "@/lib/motion";
 import { useSubjectFocusProps } from "@/lib/today/focus";
 import { formatClock } from "@/lib/schedule/format";
 import type { StripClass } from "@/lib/today/model";
@@ -35,7 +37,12 @@ function ArcButton({
   onSkip,
   onRestore,
   interactive,
+  enter,
+  order,
 }: {
+  enter: boolean;
+  /** position among today's arcs, for the draw-in stagger */
+  order: number;
   c: StripClass;
   frac: (ms: number) => number;
   now: number;
@@ -52,6 +59,8 @@ function ArcButton({
   const past = !skipped && c.end <= now;
   const current = !skipped && c.start <= now && now < c.end;
   const d = arc(f0, f1);
+  // entrance: the arc is drawn on (not for dashed, skipped arcs: those just fade up)
+  const draw = enter && !skipped ? { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { ...tweens.ink, delay: 0.2 + order * 0.04 } } : enter ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: 0.2 + order * 0.04 } } : {};
   const arcStyle = {
     fill: "none",
     stroke: c.color,
@@ -64,8 +73,9 @@ function ArcButton({
     <g data-subject={c.subjectId} style={{ "--tint": c.color } as React.CSSProperties} className="transition-opacity duration-150" {...focus}>
       {interactive ? (
         <ClassPopover cls={c} open={open} onOpenChange={onOpenChange} onSkip={onSkip} onRestore={onRestore}>
-          <path
+          <motion.path
             d={d}
+            {...draw}
             role="button"
             tabIndex={0}
             aria-label={`${c.title}, ${formatClock(c.start)} to ${formatClock(c.end)}${skipped ? ", skipped" : ""}`}
@@ -74,11 +84,11 @@ function ArcButton({
           />
         </ClassPopover>
       ) : (
-        <path d={d} aria-hidden {...arcStyle} />
+        <motion.path d={d} aria-hidden {...draw} {...arcStyle} />
       )}
       {current && (
         // the part of this class already gone, in full colour
-        <path d={arc(f0, Math.min(Math.max(frac(now), f0), f1))} fill="none" stroke={c.color} strokeWidth={14} strokeLinecap="butt" pointerEvents="none" />
+        <motion.path d={arc(f0, Math.min(Math.max(frac(now), f0), f1))} fill="none" stroke={c.color} strokeWidth={14} strokeLinecap="butt" pointerEvents="none" initial={enter ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} />
       )}
     </g>
   );
@@ -99,6 +109,7 @@ export function DayDial({
   onSkip,
   onRestore,
   interactive = true,
+  enter = false,
   className = "",
 }: {
   now: number;
@@ -109,6 +120,8 @@ export function DayDial({
   onRestore: (exceptionId: string) => void;
   /** false in onboarding's hand-off: the same picture, no popovers */
   interactive?: boolean;
+  /** play the entrance: the rule draws, the arcs follow in time order, the sun appears last */
+  enter?: boolean;
   className?: string;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -125,7 +138,7 @@ export function DayDial({
     <figure className={className} aria-label="Today as a dial">
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full overflow-visible" role="group">
         {/* the day's rule, hour ticks every hour (longer every four), labels at 08 · 12 · 16 · 20 */}
-        <path d={arc(0, 1)} fill="none" stroke="var(--border-strong)" strokeWidth={1} />
+        <motion.path d={arc(0, 1)} fill="none" stroke="var(--border-strong)" strokeWidth={1} initial={enter ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ ...tweens.ink, delay: 0.12 }} />
         {Array.from({ length: DAY_END_H - DAY_START_H + 1 }, (_, i) => {
           const f = i / (DAY_END_H - DAY_START_H);
           const long = i % 4 === 0;
@@ -147,9 +160,11 @@ export function DayDial({
         {!hasTimetable && <path d={arc(0.04, 0.96)} fill="none" stroke="var(--border-strong)" strokeWidth={14} strokeDasharray="1 7" strokeLinecap="round" opacity={0.7} />}
 
         {hasTimetable &&
-          classes.map((c) => (
+          classes.map((c, i) => (
             <ArcButton
               key={c.id}
+              enter={enter}
+              order={i}
               c={c}
               frac={frac}
               now={now}
@@ -175,10 +190,10 @@ export function DayDial({
             })}
 
         {nowIn && (
-          <g aria-hidden>
+          <motion.g aria-hidden initial={enter ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.3 }}>
             <circle cx={sx} cy={sy} r={9} fill="var(--bg)" stroke="var(--urgency-near)" strokeWidth={1.5} />
             <circle cx={sx} cy={sy} r={4.5} fill="var(--urgency-near)" />
-          </g>
+          </motion.g>
         )}
 
         {/* the middle of the dial: what's next */}

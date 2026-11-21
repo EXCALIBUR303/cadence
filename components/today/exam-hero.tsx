@@ -76,11 +76,14 @@ export function ExamHero({
   index,
   onIndexChange,
   now,
+  enter = false,
 }: {
   exams: RailExam[];
   index: number;
   onIndexChange: (i: number) => void;
   now: number;
+  /** play the entrance: countdown digits roll up from 00, the unit ticks fill in */
+  enter?: boolean;
 }) {
   const allowed = useMotionAllowed();
   const settle = useTransition("settle");
@@ -154,11 +157,11 @@ export function ExamHero({
             </div>
 
             <div style={imminent ? { color: "var(--urgency-now)" } : undefined}>
-              <ExamCountdown at={exam.at} now={now} size="lg" />
+              <ExamCountdown at={exam.at} now={now} size="lg" enter={enter} />
             </div>
 
             <div className="flex min-w-0 flex-col gap-3">
-              {exam.units.length > 0 ? <UnitTicks exam={exam} /> : <div className="py-2"><CoverageBar revised={c.revised} total={c.total} color={exam.color} /></div>}
+              {exam.units.length > 0 ? <UnitTicks exam={exam} enter={enter} /> : <div className="py-2"><CoverageBar revised={c.revised} total={c.total} color={exam.color} /></div>}
               <p className="text-xs text-text-muted">
                 {exam.units.length > 0 ? (
                   <>

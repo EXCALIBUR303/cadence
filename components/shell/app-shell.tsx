@@ -13,6 +13,8 @@ import { useTransition } from "@/lib/use-transition";
 import { BackupDialog } from "./backup-dialog";
 import { CommandPalette } from "./command-palette";
 import { QuickAddHost } from "./quick-add-host";
+import { Shortcuts } from "./shortcuts";
+import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
 import { CheckIcon, NavScheduleIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon, StarIcon, UserIcon } from "./icons";
 
@@ -124,6 +126,10 @@ function Settings() {
           <Dropdown.Item className={menuItem} onSelect={() => useShell.getState().setBackupOpen(true)}>
             Back up & storage…
           </Dropdown.Item>
+          <Dropdown.Item className={menuItem} onSelect={() => useShell.getState().setShortcutsOpen(true)}>
+            Keyboard shortcuts
+            <kbd className="tabular text-xs text-text-faint">?</kbd>
+          </Dropdown.Item>
           {process.env.NODE_ENV !== "production" && (
             <>
               <Dropdown.Separator className="my-1.5 h-px bg-border" />
@@ -198,6 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <SearchIcon />
             </button>
+            <ThemeToggle />
             <QuickAdd />
             <Settings />
           </div>
@@ -224,6 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <QuickAddHost />
       <BackupDialog />
+      <Shortcuts />
     </ReminderProvider>
   );
 }

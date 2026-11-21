@@ -1,0 +1,112 @@
+"use client";
+
+import * as Dialog from "@radix-ui/react-dialog";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { isChromeHidden, useShell } from "@/lib/shell";
+import { isPlainKey, isTypingTarget, nextChord } from "@/lib/shortcuts";
+import { usePathname } from "next/navigation";
+
+const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: string }[] }[] = [
+  {
+    title: "Anywhere",
+    rows: [
+      { keys: ["⌘", "K"], what: "Search or jump" },
+      { keys: ["G", "T"], then: true, what: "Go to Today" },
+      { keys: ["G", "S"], then: true, what: "Go to Subjects" },
+      { keys: ["G", "C"], then: true, what: "Go to Schedule" },
+      { keys: ["?"], what: "Show this sheet" },
+    ],
+  },
+  {
+    title: "On Today",
+    rows: [
+      { keys: ["D"], what: "Timeline: day view" },
+      { keys: ["W"], what: "Timeline: week view" },
+      { keys: ["←", "→"], what: "Step through exams, or move between classes" },
+      { keys: ["Esc"], what: "Close a popover, or fold a subject row" },
+    ],
+  },
+];
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="tabular rounded-chip border border-border-strong bg-surface-2 px-1.5 py-0.5 text-xs text-text">{children}</kbd>;
+}
+
+/**
+ * Global single-key shortcuts and their cheat sheet. The keys never fire while typing
+ * (fields, the notes editor), with a modifier held, or while a dialog is open; and not
+ * on /onboarding, where there is nothing to jump to yet.
+ */
+export function Shortcuts() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const revealed = useShell((s) => s.chromeRevealed);
+  const open = useShell((s) => s.shortcutsOpen);
+  const setOpen = useShell((s) => s.setShortcutsOpen);
+  const armed = useRef<number | null>(null);
+  const live = !isChromeHidden(pathname, revealed);
+
+  useEffect(() => {
+    if (!live) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Shift" || e.repeat) return;
+      if (!(isPlainKey(e) || e.key === "?") || isTypingTarget(e.target)) return;
+      // a dialog (palette, quick add, backup…) owns the keyboard while it is open
+      if (document.querySelector('[role="dialog"][data-state="open"]') && !useShell.getState().shortcutsOpen) return;
+      const r = nextChord(armed.current, e.key, Date.now());
+      armed.current = r.armedAt;
+      if (r.help) {
+        e.preventDefault();
+        useShell.getState().setShortcutsOpen(!useShell.getState().shortcutsOpen);
+      } else if (r.go && !useShell.getState().shortcutsOpen) {
+        e.preventDefault();
+        router.push(r.go);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [live, router]);
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45" />
+        <Dialog.Content
+          aria-describedby="shortcuts-desc"
+          style={{ outline: "none" }} /* the dialog frame is focused on open; a ring around the whole sheet is noise */
+          className="popover-content fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 outline-none"
+        >
+          <Dialog.Title className="font-display text-3xl leading-tight" style={{ fontWeight: 450 }}>
+            Keyboard shortcuts
+          </Dialog.Title>
+          <Dialog.Description id="shortcuts-desc" className="mt-1 text-sm text-text-muted">
+            Single keys work when you aren&rsquo;t typing in a field.
+          </Dialog.Description>
+          <div className="mt-5 flex flex-col gap-5">
+            {GROUPS.map((g) => (
+              <section key={g.title} aria-label={g.title}>
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint">{g.title}</h3>
+                <dl className="mt-2 flex flex-col divide-y divide-border">
+                  {g.rows.map((r) => (
+                    <div key={r.what} className="flex items-center justify-between gap-4 py-2 text-sm">
+                      <dd className="text-text-muted">{r.what}</dd>
+                      <dt className="flex shrink-0 items-center gap-1.5">
+                        {r.keys.map((k, i) => (
+                          <span key={k} className="flex items-center gap-1.5">
+                            {i > 0 && <span className="text-xs text-text-faint">{r.then ? "then" : "+"}</span>}
+                            <Kbd>{k}</Kbd>
+                          </span>
+                        ))}
+                      </dt>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
