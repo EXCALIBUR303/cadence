@@ -271,7 +271,7 @@ function TimerButton({
         type="button"
         onClick={actions.start}
         className="tabular inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-border px-3 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
-        aria-label="Start a 25 minute focus block"
+        aria-label={`${formatTimer(ms)}, start a focus block`}
       >
         <span className="size-1.5 rounded-pill bg-text-faint" aria-hidden />
         {formatTimer(ms)}

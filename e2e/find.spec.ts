@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { seedFreshSemester, uploadFirstPdf } from "./helpers";
 
 /**
@@ -6,6 +7,7 @@ import { seedFreshSemester, uploadFirstPdf } from "./helpers";
  * line on page 12 drawn as two text items with no space between them ("Maxwell's de" + "mon
  * sorts molecules"), so "demon sorts" can only be found by joining two spans.
  */
+const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const PAGES = 60;
 // "Carnot efficiency ..." is prose line 4 of 8, cycled over 18 lines a page: 135 times in 60 pages
 const CARNOT = 135;
@@ -115,3 +117,25 @@ test.describe("phone", () => {
     expect(await page.locator(".study-root").evaluate((el) => el.scrollLeft)).toBe(0);
   });
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`axe: no WCAG A/AA violations with the search open and matches showing (${theme})`, async ({ page }) => {
+    await seedFreshSemester(page);
+    await page.evaluate((t) => localStorage.setItem("cadence:prefs", JSON.stringify({ theme: t, mode: t, reducedMotion: true })), theme);
+    const card = await uploadFirstPdf(page, "A11y find", 12);
+    await card.click();
+    await page.waitForURL(/\/study\//);
+    await expect(page.locator(".pdf-page canvas").first()).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press("ControlOrMeta+f");
+    await field(page).fill("entropy");
+    await expect(count(page)).toHaveAttribute("data-done", "true");
+    await expect(page.locator(".pdf-find-hit").first()).toBeVisible();
+    await page.evaluate(axeSource);
+    const violations = await page.evaluate(async () => {
+      // @ts-expect-error injected above
+      const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+      return r.violations.map((v: { id: string; nodes: { html: string }[] }) => `${v.id}: ${v.nodes[0]?.html.slice(0, 160)}`);
+    });
+    expect(violations).toEqual([]);
+  });
+}
