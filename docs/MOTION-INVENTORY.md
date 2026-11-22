@@ -119,6 +119,15 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Drawer slides in from the right edge on `panel`, out at 70% (opacity rides along; reduced motion: 120 ms fade) | Motion, `surfaceMotion.drawer` in `lib/surfaces.ts`; no transform at rest (`transformTemplate`) | `notes-drawer.tsx` |
 | Leaving PDF only removes the drawer at once, no exit | `AnimatePresence` unmounted with the layout | `study-screen.tsx` |
 
+### PDF search (V2 stage 7)
+| Animation | How | File |
+|---|---|---|
+| The bar opens out of the magnifier (phones: the ⋯ button): a clip-path reveal from the button's edges on `panel`, closing back into it at 70%; nothing around it moves. Reduced motion: 180 ms fade | `useAnimate` + `usePresence` | `pdf-find-bar.tsx` |
+| A 2 px line along the bar's bottom edge while pages are still being read, driven only by real progress (`tweens.scan` glides between reports) | Motion `scaleX` | `pdf-find-bar.tsx` |
+| "3 of 41" rolls | `RollingNumber` | `pdf-find-bar.tsx` |
+| Matches fade in (160 ms) as each page's results arrive; the current match is stronger and gets one ring, scale 1.15 → 1 in 220 ms, replayed on every move; closing fades them all out in 150 ms. Reduced motion: no fade-in, no ring travel | CSS keyframes `pdf-find-in` / `pdf-find-ring`, `.pdf-find[data-fading]` | `globals.css`, `pdf-page.tsx` |
+| Enter / Shift+Enter scroll smoothly to a match within three screens, jump when further or with reduced motion | `scrollTo({ behavior })` | `pdf-viewer.tsx` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

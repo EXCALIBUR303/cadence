@@ -1,13 +1,16 @@
 "use client";
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Exam, Material, Subject } from "@/lib/db/types";
 import { formatTimer, remainingMs, type FocusTimer } from "@/lib/study/focus-timer";
 import type { StudyLayout } from "@/lib/study/layout";
 import { formatExamUntil } from "@/lib/schedule/format";
 import { useTransition } from "@/lib/use-transition";
 import { NOTES_DRAWER_ID } from "./notes-drawer";
+import { FIND_BAR_ID, PdfFindBar, SearchIcon, type FindGeometry } from "./pdf-find-bar";
+import type { FindStatus } from "./use-pdf-find";
 import { PulseDot } from "./study-presence";
 
 const iconBtn =
@@ -36,6 +39,13 @@ export interface TopBarProps {
   /** PDF-only layout: the notes drawer's state and its toggle (⌘J) */
   drawerOpen: boolean;
   onDrawer: () => void;
+  /** ⌘F: whether the search bar is open, its status, and its controls */
+  findOpen: boolean;
+  findStatus: FindStatus;
+  findFocus: number;
+  onFind: (open: boolean) => void;
+  onFindQuery: (q: string) => void;
+  onFindStep: (dir: 1 | -1) => void;
   onZoom: (dir: 1 | -1) => void;
   onZoomReset: () => void;
   onDim: (v: boolean) => void;
@@ -60,6 +70,37 @@ export function StudyTopBar(p: TopBarProps) {
   ];
   const shown = p.narrow ? layouts.filter((l) => l.id !== "split") : layouts;
 
+  // ---- the search bar grows out of the magnifier: to its left on a wide bar (the controls on
+  // the right stay usable), across the whole bar when there isn't room for a usable field
+  const bar = useRef<HTMLDivElement>(null);
+  const magnifier = useRef<HTMLButtonElement>(null);
+  // phones: no room for a magnifier next to the title, so Find lives in the ⋯ menu and the bar
+  // grows out of that button. It opens once the menu has closed, so the field keeps the focus.
+  const options = useRef<HTMLButtonElement>(null);
+  const findFromMenu = useRef(false);
+  const [geometry, setGeometry] = useState<FindGeometry | null>(null);
+  useLayoutEffect(() => {
+    // measured before paint when it opens, and again if the window resizes while it is open.
+    // Cleared on close: the closing bar keeps the props it last rendered with, and a reopening
+    // never starts from a stale place.
+    const measure = () => {
+      let g: FindGeometry | null = null;
+      const b = bar.current?.getBoundingClientRect();
+      const m = (magnifier.current ?? options.current)?.getBoundingClientRect();
+      if (p.findOpen && b && m) {
+        const from = { left: m.left - b.left, right: m.right - b.left };
+        const room = from.right - 52; // keep the back button clear
+        g = room >= 320 ? { left: from.right - Math.min(440, room), width: Math.min(440, room), from } : { left: 8, width: b.width - 16, from };
+      }
+      setGeometry(g);
+    };
+    measure();
+    if (!p.findOpen || !bar.current) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(bar.current);
+    return () => ro.disconnect();
+  }, [p.findOpen, p.narrow]);
+
   return (
     <motion.header
       initial={false}
@@ -75,7 +116,7 @@ export function StudyTopBar(p: TopBarProps) {
       style={{ filter: "saturate(0.3)" }}
       aria-hidden={!p.visible || undefined}
     >
-      <div className="flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-3">
+      <div ref={bar} className="relative flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-3">
         <button type="button" onClick={p.onBack} className={iconBtn} aria-label={`Back to ${p.subject.name}`}>
           <span aria-hidden>‹</span>
         </button>
@@ -95,6 +136,21 @@ export function StudyTopBar(p: TopBarProps) {
         <span className="tabular hidden shrink-0 text-xs text-text-muted sm:inline" aria-live="off">
           p.{p.page} / {p.pageCount || "…"}
         </span>
+
+        {p.layout !== "notes" && !p.narrow && (
+          <button
+            ref={magnifier}
+            type="button"
+            onClick={() => p.onFind(!p.findOpen)}
+            aria-expanded={p.findOpen}
+            aria-controls={p.findOpen ? FIND_BAR_ID : undefined}
+            aria-label="Find in PDF (⌘F)"
+            title="Find in PDF — ⌘F"
+            className={`${iconBtn} shrink-0`}
+          >
+            <SearchIcon />
+          </button>
+        )}
 
         <div role="group" aria-label="Layout" className="flex shrink-0 items-center rounded-pill border border-border p-0.5">
           {shown.map((l) => (
@@ -132,11 +188,29 @@ export function StudyTopBar(p: TopBarProps) {
         <TimerButton timer={p.timer} now={p.timerNow} actions={p.onTimer} />
 
         <Dropdown.Root onOpenChange={p.onHold}>
-          <Dropdown.Trigger className={iconBtn} aria-label="Study options">
+          <Dropdown.Trigger ref={options} className={iconBtn} aria-label="Study options">
             <span aria-hidden>⋯</span>
           </Dropdown.Trigger>
           <Dropdown.Portal>
-            <Dropdown.Content align="end" sideOffset={8} className={menu}>
+            <Dropdown.Content
+              align="end"
+              sideOffset={8}
+              className={menu}
+              onCloseAutoFocus={(e) => {
+                if (!findFromMenu.current) return;
+                findFromMenu.current = false;
+                e.preventDefault();
+                p.onFind(true);
+              }}
+            >
+              {p.narrow && p.layout !== "notes" && (
+                <>
+                  <Dropdown.Item className={menuItem} onSelect={() => (findFromMenu.current = true)}>
+                    Find in PDF
+                  </Dropdown.Item>
+                  <Dropdown.Separator className="my-1.5 h-px bg-border" />
+                </>
+              )}
               <Dropdown.Item className={menuItem} onSelect={() => p.onRevised(p.material.revisionState !== "revised")}>
                 {p.material.revisionState === "revised" ? "Mark not revised" : "Mark as revised"}
                 {p.material.revisionState === "revised" && <span className="text-xs text-text-faint">revised</span>}
@@ -162,6 +236,20 @@ export function StudyTopBar(p: TopBarProps) {
         </Dropdown.Root>
 
         <PulseDot onOpenChange={p.onHold} />
+
+        <AnimatePresence>
+          {p.findOpen && geometry && (
+            <PdfFindBar
+              key="find"
+              geometry={geometry}
+              status={p.findStatus}
+              focusSignal={p.findFocus}
+              onQuery={p.onFindQuery}
+              onStep={p.onFindStep}
+              onClose={() => p.onFind(false)}
+            />
+          )}
+        </AnimatePresence>
       </div>
     </motion.header>
   );

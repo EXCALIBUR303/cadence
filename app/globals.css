@@ -591,6 +591,58 @@ html[data-motion="reduced"] .pdf-canvas-in {
 [data-color="hl-pink"] { background: oklch(0.82 0.13 0 / 0.5); }
 .hl-swatch[data-color] { opacity: 1; filter: saturate(1.4); }
 
+/* the ⌘F bar is itself the field: the focus cue is its border, not a box inside it (the bar's
+   clip-path would cut an outline drawn outside it anyway) */
+.find-bar input:focus-visible {
+  outline: none;
+}
+.find-bar:has(input:focus-visible) {
+  border-color: var(--accent);
+}
+
+/* ⌘F matches (PLAN_V2_MOTION §4): boxes over the text layer's glyphs, multiplied into the page.
+   A page's matches fade in as its results arrive; the current one is stronger and gets one ring
+   that settles in; closing the search fades them all out. Feedback only, never a loop. */
+.pdf-find {
+  z-index: 1;
+  transition: opacity 150ms linear;
+}
+.pdf-find[data-fading] {
+  opacity: 0;
+}
+.pdf-find-hit {
+  position: absolute;
+  border-radius: 2px;
+  background: oklch(0.86 0.13 85 / 0.6);
+  mix-blend-mode: multiply;
+  animation: pdf-find-in 160ms linear both;
+}
+.pdf-find-hit[data-current] {
+  background: oklch(0.74 0.17 55 / 0.7);
+}
+.pdf-find-ring {
+  position: absolute;
+  margin: -3px;
+  padding: 3px;
+  box-sizing: content-box;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px oklch(0.55 0.19 45);
+  animation: pdf-find-ring 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes pdf-find-in {
+  from { opacity: 0; }
+}
+@keyframes pdf-find-ring {
+  from { transform: scale(1.15); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+html[data-motion="reduced"] :is(.pdf-find-hit, .pdf-find-ring) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pdf-find-hit, .pdf-find-ring) { animation: none; }
+}
+
 /* resizable divider: a wider invisible hit area around the 1px line */
 .study-divider {
   cursor: col-resize;

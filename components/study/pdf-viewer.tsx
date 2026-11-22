@@ -17,13 +17,18 @@ import {
   type PageSize,
 } from "@/lib/study/pages";
 import { openPdf, readPageSizes, type OpenPdf } from "@/lib/study/pdf-document";
+import type { PageMatch } from "@/lib/study/pdf-search";
+import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { PdfPage } from "./pdf-page";
+import { usePdfFind, type FindQuery, type FindStatus } from "./use-pdf-find";
 
 export interface PdfViewerHandle {
   /** Jump to a page (1-based), optionally `y` points into it. Instant, with a brief outline on the page. */
   scrollToPage: (page: number, y?: number) => void;
   /** Focus the scroll area so PageUp/PageDown/arrows work. */
   focus: () => void;
+  /** ⌘F: move to the next (1) or previous (-1) match, wrapping. */
+  findStep: (dir: 1 | -1) => void;
 }
 
 export interface PdfSelection {
@@ -49,6 +54,9 @@ type Popover =
 export function PdfViewer({
   ref,
   blob,
+  cacheKey,
+  find,
+  onFindStatus,
   initialPage,
   zoom,
   padTop,
@@ -65,6 +73,11 @@ export function PdfViewer({
 }: {
   ref?: React.Ref<PdfViewerHandle>;
   blob: Blob;
+  /** the material's id: page text read for ⌘F is kept in memory under it */
+  cacheKey: string;
+  /** the open ⌘F search, if any */
+  find: FindQuery | null;
+  onFindStatus: (status: FindStatus) => void;
   initialPage: number;
   zoom: number;
   /** space reserved under the (auto-hiding) top bar */
@@ -92,9 +105,9 @@ export function PdfViewer({
   const [dpr, setDpr] = useState(1);
 
   // latest callbacks without re-subscribing listeners
-  const cb = useRef({ onReady, onError, onPageChange, onPagesSeen, onScrollActivity });
+  const cb = useRef({ onReady, onError, onPageChange, onPagesSeen, onScrollActivity, onFindStatus });
   useEffect(() => {
-    cb.current = { onReady, onError, onPageChange, onPagesSeen, onScrollActivity };
+    cb.current = { onReady, onError, onPageChange, onPagesSeen, onScrollActivity, onFindStatus };
   });
 
   // ---- open the document
@@ -222,6 +235,33 @@ export function PdfViewer({
     };
   }, []);
 
+  // ---- ⌘F: matches per page, the current one, and its status for the bar
+  const finder = usePdfFind(pdf?.doc ?? null, cacheKey, find);
+  const { total, index, read, pageCount: findPages, done } = finder.status;
+  useEffect(() => {
+    cb.current.onFindStatus({ total, index, read, pageCount: findPages, done });
+  }, [total, index, read, findPages, done]);
+
+  // bring the current match into view: smoothly when it is near, at once when it is far
+  const motionOk = useMotionAllowed();
+  const activePage = finder.active?.page ?? 0;
+  const activeN = finder.active?.n ?? -1;
+  const activeTop = activePage ? (finder.byPage.get(activePage)?.[activeN]?.top ?? 0) : 0;
+  const closing = !!find?.closing;
+  useEffect(() => {
+    const el = scroller.current;
+    const l = layoutRef.current;
+    if (!el || !l || !activePage || closing) return;
+    const i = activePage - 1;
+    const y = l.tops[i] + activeTop * l.scales[i];
+    const viewTop = el.scrollTop + padTop;
+    const viewBottom = el.scrollTop + el.clientHeight - 48;
+    if (y >= viewTop && y + 24 <= viewBottom) return; // already in view: don't move the page
+    const target = Math.max(0, y - padTop - el.clientHeight * 0.3);
+    const near = Math.abs(target - el.scrollTop) < el.clientHeight * 3;
+    el.scrollTo({ top: target, behavior: near && motionOk ? "smooth" : "auto" });
+  }, [activePage, activeN, activeTop, finder.ring, closing, padTop, motionOk]);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -237,8 +277,11 @@ export function PdfViewer({
       focus() {
         scroller.current?.focus({ preventScroll: true });
       },
+      findStep(dir) {
+        finder.step(dir);
+      },
     }),
-    [padTop],
+    [padTop, finder],
   );
 
   // ---- selection → highlight / send-to-notes toolbar; click on a highlight → its menu
@@ -330,6 +373,10 @@ export function PdfViewer({
                 dpr={dpr}
                 highlights={highlightsByPage.get(p) ?? EMPTY}
                 flash={flash.page === p ? flash.n : 0}
+                finds={finder.byPage.get(p) ?? NO_FINDS}
+                findCurrent={activePage === p ? activeN : -1}
+                findRing={finder.ring}
+                findFading={closing}
               />
             ))}
           </div>
@@ -408,3 +455,4 @@ export function PdfViewer({
 }
 
 const EMPTY: Highlight[] = [];
+const NO_FINDS: PageMatch[] = [];

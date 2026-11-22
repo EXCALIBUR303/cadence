@@ -30,6 +30,7 @@ import { useFocusTimer } from "@/lib/study/use-focus-timer";
 import { NotesDrawer } from "./notes-drawer";
 import { NotesEditor, type NotesHandle } from "./notes-editor";
 import { PdfViewer, type PdfSelection, type PdfViewerHandle } from "./pdf-viewer";
+import type { FindQuery, FindStatus } from "./use-pdf-find";
 import { StudyNudge } from "./study-presence";
 import { StudyTopBar } from "./study-top-bar";
 
@@ -40,6 +41,9 @@ const SAVE_NOTES_MS = 500;
 const SAVE_PAGE_MS = 800;
 const SESSION_AFTER_MS = 3000;
 const CHECKPOINT_MS = 30_000;
+/** how long the matches take to fade once the search closes (matches .pdf-find in globals.css) */
+const FIND_FADE_MS = 160;
+const NO_FIND: FindStatus = { total: 0, index: 0, read: 0, pageCount: 0, done: false };
 
 type Loaded = { blob: Blob | null; note: Note | null };
 
@@ -317,10 +321,32 @@ function Study({
     else g.setLayout({ pdf: 0, notes: 100 });
   }, [layout, prefs.split]);
 
+  // ---- ⌘F: search this PDF. The bar lives in the top bar, the matching in the viewer.
+  const [find, setFind] = useState<FindQuery | null>(null);
+  const [findStatus, setFindStatus] = useState<FindStatus>(NO_FIND);
+  const [findFocus, setFindFocus] = useState(0);
+  const findOpen = find !== null && !find.closing && layout !== "notes";
+  const fadeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(fadeTimer.current), []);
+  const openFind = useCallback(() => {
+    showBar();
+    if (findOpen) return setFindFocus((n) => n + 1);
+    clearTimeout(fadeTimer.current);
+    setFind({ query: "", from: pageRef.current, session: Date.now() });
+  }, [findOpen, showBar]);
+  const closeFind = useCallback((focusPdf = true) => {
+    setFind((f) => (f ? { ...f, closing: true } : f));
+    clearTimeout(fadeTimer.current);
+    fadeTimer.current = setTimeout(() => setFind(null), FIND_FADE_MS);
+    if (focusPdf) viewer.current?.focus();
+  }, []);
+  const onFindQuery = useCallback((query: string) => setFind((f) => (f && !f.closing ? { ...f, query } : f)), []);
+  const findStep = useCallback((dir: 1 | -1) => viewer.current?.findStep(dir), []);
+
   const onLayoutChanged = (l: Layout, meta: { isUserInteraction: boolean }) => {
     if (!meta.isUserInteraction || layout !== "split") return;
     const pdf = l.pdf ?? SPLIT_DEFAULT;
-    if (pdf < 5) return savePrefs({ layout: "notes" });
+    if (pdf < 5) return (setFind(null), savePrefs({ layout: "notes" }));
     if (pdf > 95) return savePrefs({ layout: "pdf" });
     const snapped = snapSplit(pdf);
     if (Math.abs(snapped - pdf) > 0.05) group.current?.setLayout({ pdf: snapped, notes: 100 - snapped });
@@ -330,6 +356,7 @@ function Study({
   const setLayout = useCallback(
     (l: StudyLayout) => {
       savePrefs({ layout: l });
+      if (l === "notes") setFind(null); // no PDF to search
       if (l === "notes") withNotes((h) => h.focus());
       else requestAnimationFrame(() => viewer.current?.focus());
     },
@@ -352,7 +379,7 @@ function Study({
     else withNotes((h) => h.focus());
   }, [closeDrawer, drawerOpen, layout, openDrawer, withNotes]);
 
-  // ---- keyboard: ⌘\ cycles layouts, ⌘J notes, ⌘± zoom; any key brings the bar back
+  // ---- keyboard: ⌘\ cycles layouts, ⌘J notes, ⌘F find, ⌘± zoom; any key brings the bar back
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       showBar();
@@ -365,6 +392,17 @@ function Study({
       } else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "j") {
         e.preventDefault();
         toggleNotes();
+      } else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+        if (layout === "notes") return; // no PDF on screen: the browser's own find, over the notes
+        e.preventDefault();
+        openFind();
+      } else if (mod && !e.altKey && e.key.toLowerCase() === "g" && findOpen) {
+        e.preventDefault();
+        findStep(e.shiftKey ? -1 : 1);
+      } else if (e.key === "Escape" && findOpen && !e.defaultPrevented) {
+        // from the PDF (or nowhere in particular); Esc inside the notes stays the notes'
+        const t = e.target instanceof Element ? e.target : null;
+        if (!t || t === document.body || t.closest(".pdf-scroller")) closeFind();
       } else if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         savePrefs({ zoom: stepZoom(prefs.zoom, 1) });
@@ -375,7 +413,7 @@ function Study({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [layout, narrow, prefs.zoom, savePrefs, setLayout, showBar, toggleNotes]);
+  }, [closeFind, findOpen, findStep, layout, narrow, openFind, prefs.zoom, savePrefs, setLayout, showBar, toggleNotes]);
 
   // ---- PDF ↔ notes
   const jumpTo = useCallback(
@@ -462,7 +500,7 @@ function Study({
   return (
     <Shell>
       <StudyTopBar
-        visible={barVisible}
+        visible={barVisible || findOpen}
         subject={subject}
         material={material}
         exam={exam}
@@ -480,6 +518,12 @@ function Study({
         onLayout={setLayout}
         drawerOpen={host === "drawer"}
         onDrawer={toggleNotes}
+        findOpen={findOpen}
+        findStatus={findStatus}
+        findFocus={findFocus}
+        onFind={(o) => (o ? openFind() : closeFind())}
+        onFindQuery={onFindQuery}
+        onFindStep={findStep}
         onZoom={(d) => savePrefs({ zoom: stepZoom(prefs.zoom, d) })}
         onZoomReset={() => savePrefs({ zoom: 1 })}
         onDim={setDim}
@@ -513,6 +557,9 @@ function Study({
             <PdfViewer
               ref={viewer}
               blob={blob}
+              cacheKey={material.id}
+              find={layout === "notes" ? null : find}
+              onFindStatus={setFindStatus}
               initialPage={startPage}
               zoom={prefs.zoom}
               padTop={BAR_H + 16}

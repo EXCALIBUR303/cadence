@@ -13,12 +13,21 @@ const PROSE = [
  * Builds a small valid multi-page PDF (Helvetica text) in memory — used by dev tools
  * and tests so uploads can be exercised without files on disk. Not for production data.
  * `prose` adds a block of selectable body text per page (Study Mode demos).
+ * `marks` adds extra lines near the foot of chosen pages (1-based); a line given as several
+ * pieces is drawn as one line whose pieces alternate fonts, so pdf.js keeps them as separate
+ * text items (and the text layer as separate spans) with no space between them.
  */
-export function makeSamplePdf(opts: { title: string; pages: number; prose?: boolean }): Uint8Array {
+export function makeSamplePdf(opts: {
+  title: string;
+  pages: number;
+  prose?: boolean;
+  marks?: Record<number, Array<string | string[]>>;
+}): Uint8Array {
   const { pages } = opts;
   // Offsets are computed from string lengths, which only equals byte length for ASCII,
   // so non-ASCII is transliterated (dashes → "-", anything else → "?").
-  const title = opts.title.replace(/[\u2010-\u2015]/g, "-").replace(/[^\x20-\x7e]/g, "?");
+  const ascii = (s: string) => s.replace(/[\u2010-\u2015]/g, "-").replace(/[^\x20-\x7e]/g, "?");
+  const title = ascii(opts.title);
   const esc = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`);
   const objects: string[] = [];
   // 1 catalog, 2 pages, 3 font, then per page: content, page
@@ -37,15 +46,24 @@ export function makeSamplePdf(opts: { title: string; pages: number; prose?: bool
       (opts.prose
         ? "\n" +
           Array.from({ length: 18 }, (_, l) => `BT /F1 12 Tf 72 ${480 - l * 22} Td (${esc(PROSE[(i + l) % PROSE.length])}) Tj ET`).join("\n")
-        : "");
+        : "") +
+      (opts.marks?.[i + 1] ?? [])
+        .map((line, l) => {
+          const pieces = (Array.isArray(line) ? line : [line]).map((s, k) => `/F${(k % 2) + 1} 12 Tf (${esc(ascii(s))}) Tj`);
+          return `\nBT 72 ${84 - l * 18} Td ${pieces.join(" ")} ET`;
+        })
+        .join("");
     pageObjs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     pageObjs.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentNo} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentNo} 0 R /Resources << /Font << /F1 3 0 R /F2 ${
+        4 + pages * 2
+      } 0 R >> >> >>`,
     );
   }
   objects.push(`<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages} >>`);
   objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   objects.push(...pageObjs);
+  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>");
 
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];
