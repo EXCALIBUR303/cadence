@@ -113,6 +113,12 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | "/" and "@" menus grow out of the caret (160 ms in) | CSS `.surface-pop` (the same as every popover); none with reduced motion | `notes-editor.tsx`, `globals.css` |
 | Opening an anchor: the usual Study entry (page dims, Study fades up) and the page outline when it lands | existing route move + `pdf-page.tsx` flash | `study-screen.tsx` |
 
+### Notes drawer (V2 stage 6)
+| Animation | How | File |
+|---|---|---|
+| Drawer slides in from the right edge on `panel`, out at 70% (opacity rides along; reduced motion: 120 ms fade) | Motion, `surfaceMotion.drawer` in `lib/surfaces.ts`; no transform at rest (`transformTemplate`) | `notes-drawer.tsx` |
+| Leaving PDF only removes the drawer at once, no exit | `AnimatePresence` unmounted with the layout | `study-screen.tsx` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

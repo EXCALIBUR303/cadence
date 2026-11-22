@@ -14,7 +14,7 @@ import { useMotionAllowed } from "@/lib/use-motion-allowed";
  * Exits run at 70% of the entrance and ease in. Reduced motion: nothing travels or scales,
  * everything is a 120 ms fade.
  */
-export type SurfaceKind = "dialog" | "sheet";
+export type SurfaceKind = "dialog" | "sheet" | "drawer";
 
 type MotionProps = { initial: TargetAndTransition; animate: TargetAndTransition; exit: TargetAndTransition; transition: Transition };
 
@@ -38,6 +38,13 @@ export const surfaceMotion: Record<SurfaceKind | "scrim", MotionProps> = {
     initial: { opacity: 0, y: "100%" },
     animate: { opacity: 1, y: 0 },
     exit: { opacity: 0, y: "100%", transition: exitAfter(PANEL_MS) },
+    transition: { ...springs.panel, opacity: { duration: 0.12, ease: "linear" } },
+  },
+  // the Study notes drawer: in from the right edge, its own axis (PLAN_V2_MOTION §4 "Drawer: opens on panel")
+  drawer: {
+    initial: { opacity: 0, x: "100%" },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: "100%", transition: exitAfter(PANEL_MS) },
     transition: { ...springs.panel, opacity: { duration: 0.12, ease: "linear" } },
   },
 };

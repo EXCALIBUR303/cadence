@@ -12,7 +12,7 @@ import {
   tick,
 } from "@/lib/study/focus-timer";
 import { mergeRects, toPdfRects } from "@/lib/study/highlights";
-import { DEFAULT_STUDY_PREFS, nextLayout, parseStudyPrefs, snapSplit, stepZoom } from "@/lib/study/layout";
+import { DEFAULT_STUDY_PREFS, DRAWER_DEFAULT, DRAWER_MAX, DRAWER_MIN, clampDrawer, editorHost, nextLayout, parseStudyPrefs, snapSplit, stepZoom } from "@/lib/study/layout";
 import {
   PAGE_GAP,
   anchorAt,
@@ -47,8 +47,26 @@ describe("split snapping", () => {
   it("parses stored prefs defensively", () => {
     expect(parseStudyPrefs(null)).toEqual(DEFAULT_STUDY_PREFS);
     expect(parseStudyPrefs("{nope")).toEqual(DEFAULT_STUDY_PREFS);
-    expect(parseStudyPrefs(JSON.stringify({ split: 50, layout: "notes", zoom: 1.3 }))).toEqual({ split: 50, layout: "notes", zoom: 1.3 });
+    // prefs stored before stage 6 have no drawer width: they get the default
+    expect(parseStudyPrefs(JSON.stringify({ split: 50, layout: "notes", zoom: 1.3 }))).toEqual({ split: 50, layout: "notes", zoom: 1.3, drawer: DRAWER_DEFAULT });
     expect(parseStudyPrefs(JSON.stringify({ split: 3, layout: "wide", zoom: 40 }))).toEqual(DEFAULT_STUDY_PREFS);
+    expect(parseStudyPrefs(JSON.stringify({ split: 60, layout: "pdf", zoom: 1, drawer: 512 })).drawer).toBe(512);
+    expect(parseStudyPrefs(JSON.stringify({ drawer: 5000 })).drawer).toBe(DRAWER_MAX);
+    expect(parseStudyPrefs(JSON.stringify({ drawer: "wide" })).drawer).toBe(DRAWER_DEFAULT);
+  });
+  it("clamps the drawer to its range and to 60% of the window", () => {
+    expect(clampDrawer(100)).toBe(DRAWER_MIN);
+    expect(clampDrawer(9999)).toBe(DRAWER_MAX);
+    expect(clampDrawer(500.4)).toBe(500);
+    expect(clampDrawer(700, 1000)).toBe(600); // 60% of a 1000 px window
+    expect(clampDrawer(700, 400)).toBe(DRAWER_MIN); // a tiny window still gets a usable drawer
+  });
+  it("keeps one notes editor: pane in split and notes only, drawer (or nowhere) in PDF only", () => {
+    expect(editorHost("split", false)).toBe("panel");
+    expect(editorHost("split", true)).toBe("panel"); // a stale open flag never makes a second one
+    expect(editorHost("notes", true)).toBe("panel");
+    expect(editorHost("pdf", true)).toBe("drawer");
+    expect(editorHost("pdf", false)).toBeNull();
   });
   it("steps zoom along the grid, off-grid values join it", () => {
     expect(stepZoom(1, 1)).toBe(1.15);

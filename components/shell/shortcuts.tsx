@@ -30,6 +30,14 @@ const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: str
       { keys: ["Esc"], what: "Close a popover, or fold a subject row" },
     ],
   },
+  {
+    title: "In Study Mode",
+    rows: [
+      { keys: ["⌘", "\\"], what: "Split, PDF only, Notes only" },
+      { keys: ["⌘", "J"], what: "Notes drawer beside the PDF (in split: hop between PDF and notes)" },
+      { keys: ["⌘", "+"], what: "Zoom in (⌘− zooms out)" },
+    ],
+  },
 ];
 
 function Kbd({ children }: { children: React.ReactNode }) {

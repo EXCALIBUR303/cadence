@@ -39,9 +39,37 @@ export interface StudyPrefs {
   layout: StudyLayout;
   /** user zoom on top of fit-width (1 = fit width) */
   zoom: number;
+  /** width of the notes drawer in PDF-only layout, in px (PLAN_V2 §3.4) */
+  drawer: number;
 }
 
-export const DEFAULT_STUDY_PREFS: StudyPrefs = { split: SPLIT_DEFAULT, layout: "split", zoom: 1 };
+/* ------------------------------------------------------------ notes drawer */
+
+export const DRAWER_DEFAULT = 440;
+export const DRAWER_MIN = 320;
+export const DRAWER_MAX = 720;
+/** keyboard step for the drawer's resize handle */
+export const DRAWER_STEP = 24;
+/** the drawer never covers more of the window than this, so some PDF always shows */
+const DRAWER_MAX_SHARE = 0.6;
+
+/** A drawer width that fits the window: within [MIN, MAX] and at most 60% of `viewport`. */
+export function clampDrawer(width: number, viewport = Infinity): number {
+  const cap = Math.max(DRAWER_MIN, Math.min(DRAWER_MAX, Math.floor(viewport * DRAWER_MAX_SHARE)));
+  return Math.round(Math.min(cap, Math.max(DRAWER_MIN, width)));
+}
+
+/**
+ * Where the one notes editor lives (PLAN_V2 §3.4: never two instances). Split and Notes only
+ * show it in the notes pane; PDF only shows it in the drawer while that is open, and nowhere
+ * otherwise.
+ */
+export function editorHost(layout: StudyLayout, drawerOpen: boolean): "panel" | "drawer" | null {
+  if (layout !== "pdf") return "panel";
+  return drawerOpen ? "drawer" : null;
+}
+
+export const DEFAULT_STUDY_PREFS: StudyPrefs = { split: SPLIT_DEFAULT, layout: "split", zoom: 1, drawer: DRAWER_DEFAULT };
 export const ZOOM_STEPS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2] as const;
 
 export function stepZoom(zoom: number, dir: 1 | -1): number {
@@ -62,7 +90,9 @@ export function parseStudyPrefs(raw: string | null | undefined): StudyPrefs {
     const split = typeof v.split === "number" && v.split >= SPLIT_MIN && v.split <= SPLIT_MAX ? v.split : SPLIT_DEFAULT;
     const layout = v.layout && CYCLE.includes(v.layout) ? v.layout : "split";
     const zoom = typeof v.zoom === "number" && v.zoom >= ZOOM_STEPS[0] && v.zoom <= ZOOM_STEPS[ZOOM_STEPS.length - 1] ? v.zoom : 1;
-    return { split, layout, zoom };
+    // prefs saved before stage 6 have no drawer width
+    const drawer = typeof v.drawer === "number" && Number.isFinite(v.drawer) ? clampDrawer(v.drawer) : DRAWER_DEFAULT;
+    return { split, layout, zoom, drawer };
   } catch {
     return DEFAULT_STUDY_PREFS;
   }

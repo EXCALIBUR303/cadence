@@ -7,6 +7,7 @@ import { formatTimer, remainingMs, type FocusTimer } from "@/lib/study/focus-tim
 import type { StudyLayout } from "@/lib/study/layout";
 import { formatExamUntil } from "@/lib/schedule/format";
 import { useTransition } from "@/lib/use-transition";
+import { NOTES_DRAWER_ID } from "./notes-drawer";
 import { PulseDot } from "./study-presence";
 
 const iconBtn =
@@ -32,6 +33,9 @@ export interface TopBarProps {
   timerNow: number;
   onBack: () => void;
   onLayout: (l: StudyLayout) => void;
+  /** PDF-only layout: the notes drawer's state and its toggle (⌘J) */
+  drawerOpen: boolean;
+  onDrawer: () => void;
   onZoom: (dir: 1 | -1) => void;
   onZoomReset: () => void;
   onDim: (v: boolean) => void;
@@ -109,6 +113,21 @@ export function StudyTopBar(p: TopBarProps) {
             </button>
           ))}
         </div>
+
+        {/* phones have "Notes only" instead: a drawer there would cover all but a sliver anyway */}
+        {p.layout === "pdf" && !p.narrow && (
+          <button
+            type="button"
+            onClick={p.onDrawer}
+            aria-expanded={p.drawerOpen}
+            aria-controls={p.drawerOpen ? NOTES_DRAWER_ID : undefined}
+            aria-label="Notes drawer (⌘J)"
+            title={`${p.drawerOpen ? "Close" : "Open"} notes — ⌘J`}
+            className={`${iconBtn} shrink-0 ${p.drawerOpen ? "bg-surface-2 text-text" : ""}`}
+          >
+            <DrawerIcon />
+          </button>
+        )}
 
         <TimerButton timer={p.timer} now={p.timerNow} actions={p.onTimer} />
 
@@ -216,6 +235,14 @@ function PdfIcon() {
     <svg {...svg}>
       <rect x="3.5" y="2" width="9" height="12" rx="1.5" />
       <path d="M6 5.5h4M6 8h4M6 10.5h2.5" />
+    </svg>
+  );
+}
+function DrawerIcon() {
+  return (
+    <svg {...svg}>
+      <rect x="2" y="3" width="12" height="10" rx="2" />
+      <path d="M9.5 3v10M11.25 6h1.25M11.25 8.5h1.25" />
     </svg>
   );
 }

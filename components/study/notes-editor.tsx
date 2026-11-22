@@ -13,6 +13,8 @@ export interface NotesHandle {
   /** Insert ↗p.N at the cursor; with `pdf`, an anchor to that PDF ("↗ Lecture 4 · p.N"). */
   insertAnchor: (page: number, pdf?: { materialId: string; title: string }) => void;
   focus: () => void;
+  /** false until the Tiptap editor exists; calls before then do nothing */
+  ready: boolean;
 }
 
 type MathEdit = { kind: "inline" | "block"; pos: number; latex: string; x: number; y: number };
@@ -45,6 +47,9 @@ export function NotesEditor({
   footer,
   pdfs,
   label = "Notes",
+  initialSelection,
+  onSelection,
+  onReady,
 }: {
   ref?: React.Ref<NotesHandle>;
   initialDoc: JSONContent | null;
@@ -57,14 +62,20 @@ export function NotesEditor({
   pdfs?: AnchorPdf[];
   /** the editor's accessible name */
   label?: string;
+  /** where the cursor goes when this editor is created (a remount keeps the student's place) */
+  initialSelection?: number;
+  onSelection?: (pos: number) => void;
+  /** the editor exists: the handle's methods work from now on */
+  onReady?: () => void;
 }) {
   const [slash, setSlash] = useState<{ state: SlashMenuState; index: number } | null>(null);
   const [pdfMenu, setPdfMenu] = useState<{ state: PdfMenuState; index: number } | null>(null);
   const [math, setMath] = useState<MathEdit | null>(null);
-  const cb = useRef({ onChange, onAnchor, getPage, getPageCount, pdfs });
+  const cb = useRef({ onChange, onAnchor, getPage, getPageCount, pdfs, onSelection, onReady });
   useEffect(() => {
-    cb.current = { onChange, onAnchor, getPage, getPageCount, pdfs };
+    cb.current = { onChange, onAnchor, getPage, getPageCount, pdfs, onSelection, onReady };
   });
+  const [startAt] = useState(initialSelection);
   const [crossPdf] = useState(() => pdfs !== undefined);
   const editorRef = useRef<Editor | null>(null);
 
@@ -152,11 +163,19 @@ export function NotesEditor({
         return true;
       },
     },
+    onCreate: ({ editor: ed }) => {
+      // put the cursor back where it was before a remount (split ⇄ drawer), without focusing
+      if (startAt === undefined) return;
+      const pos = Math.min(Math.max(1, startAt), ed.state.doc.content.size);
+      ed.commands.setTextSelection(pos);
+    },
     onUpdate: ({ editor: ed }) => cb.current.onChange(ed.getJSON()),
+    onSelectionUpdate: ({ editor: ed }) => cb.current.onSelection?.(ed.state.selection.head),
   });
 
   useEffect(() => {
     editorRef.current = editor;
+    if (editor) cb.current.onReady?.();
   }, [editor]);
 
   useImperativeHandle(
@@ -190,8 +209,9 @@ export function NotesEditor({
         editor?.chain().focus().insertPageAnchor({ page, materialId: pdf?.materialId, title: pdf?.title }).run();
       },
       focus() {
-        editor?.commands.focus();
+        editor?.chain().focus().scrollIntoView().run();
       },
+      ready: !!editor,
     }),
     [editor],
   );

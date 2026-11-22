@@ -4,6 +4,7 @@ import type { JSONContent } from "@tiptap/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { Group, Panel, Separator, type GroupImperativeHandle, type Layout, type PanelImperativeHandle } from "react-resizable-panels";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import type { Highlight, Material, Note } from "@/lib/db/types";
@@ -15,6 +16,7 @@ import type { HighlightColor } from "@/lib/study/highlights";
 import {
   DEFAULT_STUDY_PREFS,
   SPLIT_DEFAULT,
+  editorHost,
   nextLayout,
   parseStudyPrefs,
   snapSplit,
@@ -25,6 +27,7 @@ import {
 } from "@/lib/study/layout";
 import { useStudyEntry, useStudyReturn } from "@/lib/study/return";
 import { useFocusTimer } from "@/lib/study/use-focus-timer";
+import { NotesDrawer } from "./notes-drawer";
 import { NotesEditor, type NotesHandle } from "./notes-editor";
 import { PdfViewer, type PdfSelection, type PdfViewerHandle } from "./pdf-viewer";
 import { StudyNudge } from "./study-presence";
@@ -226,6 +229,28 @@ function Study({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one session per visit
   }, [repos, material.id]);
 
+  // ---- the one notes editor. It lives in the notes pane (split, notes only) or in the drawer
+  // (PDF only), never both (PLAN_V2 §3.4). Moving it remounts it from the latest document and
+  // cursor, kept here; calls made while it is being created wait for it.
+  const [latest] = useState(() => new LatestNotes((note?.doc as JSONContent | undefined) ?? null));
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const host = editorHost(layout, drawerOpen);
+  const notes = useRef<NotesHandle | null>(null);
+  const notesQueue = useRef<Array<(h: NotesHandle) => void>>([]);
+  const withNotes = useCallback((fn: (h: NotesHandle) => void) => {
+    const h = notes.current;
+    if (h?.ready) fn(h);
+    else notesQueue.current.push(fn);
+  }, []);
+  const onNotesReady = useCallback(() => {
+    const h = notes.current;
+    if (!h?.ready) return;
+    for (const fn of notesQueue.current.splice(0)) fn(h);
+  }, []);
+  useEffect(() => {
+    if (host === null) notesQueue.current = []; // nothing will mount to take them
+  }, [host]);
+
   // ---- notes autosave (debounced; flushed on leave)
   const pendingDoc = useRef<JSONContent | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -238,11 +263,12 @@ function Study({
   }, [repos, material.subjectId, material.id]);
   const onNotesChange = useCallback(
     (doc: JSONContent) => {
+      latest.setDoc(doc);
       pendingDoc.current = doc;
       clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(flushNotes, SAVE_NOTES_MS);
     },
-    [flushNotes],
+    [flushNotes, latest],
   );
   useEffect(() => {
     window.addEventListener("pagehide", flushNotes);
@@ -281,7 +307,7 @@ function Study({
   const group = useRef<GroupImperativeHandle | null>(null);
   const pdfPanel = useRef<PanelImperativeHandle | null>(null);
   const notesPanel = useRef<PanelImperativeHandle | null>(null);
-  const notes = useRef<NotesHandle | null>(null);
+  const notesPane = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const g = group.current;
@@ -304,12 +330,29 @@ function Study({
   const setLayout = useCallback(
     (l: StudyLayout) => {
       savePrefs({ layout: l });
-      requestAnimationFrame(() => (l === "notes" ? notes.current?.focus() : viewer.current?.focus()));
+      if (l === "notes") withNotes((h) => h.focus());
+      else requestAnimationFrame(() => viewer.current?.focus());
     },
-    [savePrefs],
+    [savePrefs, withNotes],
   );
 
-  // ---- keyboard: ⌘\ cycles layouts, ⌘± zoom; any key brings the bar back
+  // ---- the notes drawer (PDF only). Focus goes into the notes on open and back to the PDF on close.
+  const openDrawer = useCallback(() => {
+    setDrawerOpen(true);
+    withNotes((h) => h.focus());
+  }, [withNotes]);
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    viewer.current?.focus();
+  }, []);
+  const toggleNotes = useCallback(() => {
+    if (layout === "pdf") return drawerOpen ? closeDrawer() : openDrawer();
+    // split: ⌘J hops between the two panes; notes only: back into the notes
+    if (layout === "split" && notesPane.current?.contains(document.activeElement)) viewer.current?.focus();
+    else withNotes((h) => h.focus());
+  }, [closeDrawer, drawerOpen, layout, openDrawer, withNotes]);
+
+  // ---- keyboard: ⌘\ cycles layouts, ⌘J notes, ⌘± zoom; any key brings the bar back
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       showBar();
@@ -319,6 +362,9 @@ function Study({
         let next = nextLayout(layout);
         if (narrow && next === "split") next = nextLayout(next);
         setLayout(next);
+      } else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        toggleNotes();
       } else if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         savePrefs({ zoom: stepZoom(prefs.zoom, 1) });
@@ -329,12 +375,14 @@ function Study({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [layout, narrow, prefs.zoom, savePrefs, setLayout, showBar]);
+  }, [layout, narrow, prefs.zoom, savePrefs, setLayout, showBar, toggleNotes]);
 
   // ---- PDF ↔ notes
   const jumpTo = useCallback(
     (p: number, y?: number) => {
       if (layout === "notes") savePrefs({ layout: narrow ? "pdf" : "split" });
+      // on a phone the drawer covers the page it is pointing at
+      if (layout === "pdf" && narrow) setDrawerOpen(false);
       requestAnimationFrame(() => viewer.current?.scrollToPage(p, y));
     },
     [layout, narrow, savePrefs],
@@ -357,10 +405,15 @@ function Study({
     async (sel: PdfSelection, existing?: Highlight) => {
       const h = existing ?? (await addHighlight("hl-yellow", sel));
       const y = Math.min(...h.rects.map((r) => r.y));
-      if (layout === "pdf") savePrefs({ layout: narrow ? "notes" : "split" });
-      requestAnimationFrame(() => notes.current?.appendQuote(sel.text, sel.page, y));
+      // PDF only stays PDF only on a wide screen: the quote lands in the drawer. A phone switches
+      // to Notes only, as before (the drawer would cover the PDF there anyway).
+      if (layout === "pdf") {
+        if (narrow) savePrefs({ layout: "notes" });
+        else setDrawerOpen(true);
+      }
+      withNotes((n) => n.appendQuote(sel.text, sel.page, y));
     },
-    [addHighlight, layout, narrow, savePrefs],
+    [addHighlight, layout, narrow, savePrefs, withNotes],
   );
 
   const exam = useMemo(
@@ -375,9 +428,36 @@ function Study({
   const revised = material.revisionState === "revised";
   const setRevised = (v: boolean) => void repos.materials.setRevision(material.id, v ? "revised" : "in_progress");
 
-  const initialDoc = (note?.doc as JSONContent | undefined) ?? null;
   const getPage = useCallback(() => pageRef.current, []);
   const getPageCount = useCallback(() => pageCountRef.current, []);
+
+  const footer = (
+    <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm">
+      <span className="text-text-muted">{revised ? "You marked this as revised." : "Done with this material?"}</span>
+      <button
+        type="button"
+        onClick={() => setRevised(!revised)}
+        className={`rounded-pill px-4 py-2 text-sm transition-colors ${
+          revised ? "border border-border text-text-muted hover:bg-surface-2" : "bg-accent text-accent-fg"
+        }`}
+      >
+        {revised ? "Mark not revised" : "Mark as revised"}
+      </button>
+    </div>
+  );
+  const editor = host && (
+    <SeededNotes
+      key={host}
+      ref={notes}
+      latest={latest}
+      getPage={getPage}
+      getPageCount={getPageCount}
+      onChange={onNotesChange}
+      onAnchor={onAnchor}
+      onReady={onNotesReady}
+      footer={footer}
+    />
+  );
 
   return (
     <Shell>
@@ -398,6 +478,8 @@ function Study({
         timerNow={timer.now}
         onBack={() => onExit(fromRef.current)}
         onLayout={setLayout}
+        drawerOpen={host === "drawer"}
+        onDrawer={toggleNotes}
         onZoom={(d) => savePrefs({ zoom: stepZoom(prefs.zoom, d) })}
         onZoomReset={() => savePrefs({ zoom: 1 })}
         onDim={setDim}
@@ -466,40 +548,76 @@ function Study({
 
         <Panel id="notes" panelRef={notesPanel} minSize="25%" collapsible collapsedSize="0%" className="relative h-full">
           {layout !== "pdf" && <StudyNudge placement="notes" top={BAR_H + 12} />}
-          <div className="h-full overflow-y-auto" style={{ overscrollBehavior: "contain" }}>
+          <div ref={notesPane} className="h-full overflow-y-auto" style={{ overscrollBehavior: "contain" }}>
             <div className="mx-auto max-w-2xl px-6 pb-24 sm:px-10" style={{ paddingTop: BAR_H + 24 }}>
-              <NotesEditor
-                ref={notes}
-                initialDoc={initialDoc}
-                getPage={getPage}
-                getPageCount={getPageCount}
-                onChange={onNotesChange}
-                onAnchor={onAnchor}
-                footer={
-                  <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm">
-                    <span className="text-text-muted">{revised ? "You marked this as revised." : "Done with this material?"}</span>
-                    <button
-                      type="button"
-                      onClick={() => setRevised(!revised)}
-                      className={`rounded-pill px-4 py-2 text-sm transition-colors ${
-                        revised ? "border border-border text-text-muted hover:bg-surface-2" : "bg-accent text-accent-fg"
-                      }`}
-                    >
-                      {revised ? "Mark not revised" : "Mark as revised"}
-                    </button>
-                  </div>
-                }
-              />
+              {host === "panel" && editor}
             </div>
           </div>
         </Panel>
       </Group>
-      {layout === "pdf" && <StudyNudge placement="edge" top={BAR_H + 12} />}
+      {layout === "pdf" && !drawerOpen && <StudyNudge placement="edge" top={BAR_H + 12} />}
+      {/* Leaving PDF only unmounts this whole presence at once (no exit slide), so the drawer's
+          editor is gone before the pane's one mounts: there are never two. */}
+      {layout === "pdf" && (
+        <AnimatePresence>
+          {drawerOpen && (
+            <NotesDrawer
+              key="drawer"
+              width={prefs.drawer}
+              narrow={narrow}
+              top={BAR_H}
+              page={page}
+              onClose={closeDrawer}
+              onResize={(w) => savePrefs({ drawer: w })}
+            >
+              <StudyNudge placement="notes" top={BAR_H + 12} />
+              {host === "drawer" && editor}
+            </NotesDrawer>
+          )}
+        </AnimatePresence>
+      )}
     </Shell>
   );
 }
 
 const EMPTY_HL: Highlight[] = [];
+
+/**
+ * The notes as they are right now, and where the cursor is. A class instance (like the
+ * editor's EditorBridge) so it can be updated from the editor's callbacks without a re-render.
+ */
+class LatestNotes {
+  private doc: JSONContent | null;
+  private cursor: number | undefined;
+  constructor(doc: JSONContent | null) {
+    this.doc = doc;
+  }
+  setDoc(doc: JSONContent) {
+    this.doc = doc;
+  }
+  setCursor(pos: number) {
+    this.cursor = pos;
+  }
+  read() {
+    return { doc: this.doc, cursor: this.cursor };
+  }
+}
+
+/** NotesEditor seeded from LatestNotes when it mounts: each move between pane and drawer picks up where the last one stopped. */
+function SeededNotes({
+  latest,
+  ...props
+}: Omit<React.ComponentProps<typeof NotesEditor>, "initialDoc" | "initialSelection" | "onSelection"> & { latest: LatestNotes }) {
+  const [seed] = useState(() => latest.read());
+  return (
+    <NotesEditor
+      {...props}
+      initialDoc={seed.doc}
+      initialSelection={seed.cursor}
+      onSelection={(pos) => latest.setCursor(pos)}
+    />
+  );
+}
 
 /**
  * Full-window container over the app shell. While it is up, <html data-study> turns the desk
@@ -516,7 +634,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <div className="study-root fixed inset-0 z-40 overflow-hidden bg-bg" style={{ borderRadius: 0 }}>
+    // overflow-clip, not hidden: a hidden box can still be scrolled by script, and the editor's
+    // scrollIntoView did that while the notes drawer was sliding in, shifting the whole screen
+    <div className="study-root fixed inset-0 z-40 overflow-clip bg-bg" style={{ borderRadius: 0 }}>
       {children}
     </div>
   );
