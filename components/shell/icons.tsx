@@ -52,6 +52,14 @@ export const ArrowIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+/** A page with lines: the subject notes page. */
+export const NotesIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M7 3.5h7.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5" />
+    <path d="M14 3.5V8h5M9.5 12.5h6M9.5 16h4" />
+  </svg>
+);
+
 /* Navigation + theme glyphs (same 24px stroke family as above) */
 export const NavTodayIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>

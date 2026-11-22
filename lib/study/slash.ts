@@ -39,12 +39,24 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: "divider", title: "Divider", hint: "---", keywords: ["hr", "rule", "line", "separator"] },
 ];
 
+/**
+ * On the subject notes page there is no "current page": the anchor command links a page of
+ * any PDF in the subject instead, through the "@" menu.
+ */
+const CROSS_PDF_ANCHOR: SlashItem = {
+  id: "anchor",
+  title: "Link a PDF page",
+  hint: "Pick a PDF · or type @",
+  keywords: ["page", "link", "anchor", "pdf", "ref", "mention"],
+};
+
 /** Prefix match on the title first, then keyword/substring matches. */
-export function filterSlash(query: string): SlashItem[] {
+export function filterSlash(query: string, opts: { crossPdf?: boolean } = {}): SlashItem[] {
+  const items = opts.crossPdf ? SLASH_ITEMS.map((i) => (i.id === "anchor" ? CROSS_PDF_ANCHOR : i)) : SLASH_ITEMS;
   const q = query.trim().toLowerCase();
-  if (!q) return SLASH_ITEMS;
-  const starts = SLASH_ITEMS.filter((i) => i.title.toLowerCase().startsWith(q));
-  const rest = SLASH_ITEMS.filter(
+  if (!q) return items;
+  const starts = items.filter((i) => i.title.toLowerCase().startsWith(q));
+  const rest = items.filter(
     (i) => !starts.includes(i) && (i.title.toLowerCase().includes(q) || i.keywords.some((k) => k.startsWith(q))),
   );
   return [...starts, ...rest];

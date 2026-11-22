@@ -1,6 +1,8 @@
 /** Route helpers so links stay consistent as Steps 6–7 fill the pages in. */
 export const subjectHref = (subjectId: string) => `/subjects/${subjectId}`;
 export const studyHref = (subjectId: string, materialId: string) => `/subjects/${subjectId}/study/${materialId}`;
+/** The subject's own notes: one free document per subject (PLAN_V2 §3.4). */
+export const subjectNotesHref = (subjectId: string) => `/subjects/${subjectId}/notes`;
 
 /** Same name on a subject's Today row, its Subjects grid card and its page header: React morphs one into the next. */
 export const subjectTransitionName = (id: string) => `subject-${id}`;

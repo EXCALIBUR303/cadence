@@ -3,24 +3,37 @@
 import "katex/dist/katex.min.css";
 import { EditorContent, useEditor, type Editor, type JSONContent, type Range } from "@tiptap/react";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
-import { quoteText } from "@/lib/study/anchors";
+import { anchorOptions, quoteText, type AnchorOption, type AnchorPdf } from "@/lib/study/anchors";
 import type { SlashId, SlashItem } from "@/lib/study/slash";
-import { EditorBridge, buildExtensions, type SlashMenuState } from "./notes-extensions";
+import { EditorBridge, buildExtensions, type MenuState, type PdfMenuState, type SlashMenuState } from "./notes-extensions";
 
 export interface NotesHandle {
   /** Append a quote with its page anchor at the end of the notes and scroll it into view. */
   appendQuote: (text: string, page: number, y?: number) => void;
-  /** Insert ↗p.N at the cursor. */
-  insertAnchor: (page: number) => void;
+  /** Insert ↗p.N at the cursor; with `pdf`, an anchor to that PDF ("↗ Lecture 4 · p.N"). */
+  insertAnchor: (page: number, pdf?: { materialId: string; title: string }) => void;
   focus: () => void;
 }
 
 type MathEdit = { kind: "inline" | "block"; pos: number; latex: string; x: number; y: number };
 
+/** An anchor was activated. `materialId` is set for an anchor to another PDF. */
+export type OnAnchor = (page: number, y: number | undefined, materialId: string | undefined) => void;
+
+type AnchorNode = { type: { name: string }; attrs: Record<string, unknown> };
+
+function fireAnchor(onAnchor: OnAnchor, attrs: Record<string, unknown>) {
+  const id = typeof attrs.materialId === "string" && attrs.materialId ? attrs.materialId : undefined;
+  onAnchor(Number(attrs.page) || 1, typeof attrs.y === "number" ? attrs.y : undefined, id);
+}
+
 /**
  * The notes pane's editor (Tiptap). Not Notion: no block handles, no page tree — a
  * calm document with headings, lists, checklists, quotes, code, KaTeX math and page
  * anchors. "/" opens the command menu; "@p " drops the current page in.
+ *
+ * With `pdfs` (the subject notes page) there is no current page: "@" opens a menu of the
+ * subject's PDFs instead, and anchors point at "PDF title · p.N".
  */
 export function NotesEditor({
   ref,
@@ -30,22 +43,29 @@ export function NotesEditor({
   onChange,
   onAnchor,
   footer,
+  pdfs,
+  label = "Notes",
 }: {
   ref?: React.Ref<NotesHandle>;
   initialDoc: JSONContent | null;
   getPage: () => number;
   getPageCount: () => number;
   onChange: (doc: JSONContent) => void;
-  onAnchor: (page: number, y?: number) => void;
+  onAnchor: OnAnchor;
   footer?: React.ReactNode;
+  /** the subject's PDFs: turns on "@" cross-PDF anchors. Read when the editor is created. */
+  pdfs?: AnchorPdf[];
+  /** the editor's accessible name */
+  label?: string;
 }) {
-  const [slash, setSlash] = useState<SlashMenuState | null>(null);
-  const [slashIndex, setSlashIndex] = useState(0);
+  const [slash, setSlash] = useState<{ state: SlashMenuState; index: number } | null>(null);
+  const [pdfMenu, setPdfMenu] = useState<{ state: PdfMenuState; index: number } | null>(null);
   const [math, setMath] = useState<MathEdit | null>(null);
-  const cb = useRef({ onChange, onAnchor, getPage, getPageCount });
+  const cb = useRef({ onChange, onAnchor, getPage, getPageCount, pdfs });
   useEffect(() => {
-    cb.current = { onChange, onAnchor, getPage, getPageCount };
+    cb.current = { onChange, onAnchor, getPage, getPageCount, pdfs };
   });
+  const [crossPdf] = useState(() => pdfs !== undefined);
   const editorRef = useRef<Editor | null>(null);
 
   const openMath = (kind: MathEdit["kind"], pos: number, latex: string) => {
@@ -67,7 +87,8 @@ export function NotesEditor({
       quote: () => chain.toggleBlockquote().run(),
       code: () => chain.toggleCodeBlock().run(),
       divider: () => chain.setHorizontalRule().run(),
-      anchor: () => chain.insertPageAnchor({ page: cb.current.getPage() }).run(),
+      // on the subject notes page this opens the "@" menu (there is no current page)
+      anchor: () => (crossPdf ? chain.insertContent("@").run() : chain.insertPageAnchor({ page: cb.current.getPage() }).run()),
       math: () => {
         chain.insertInlineMath({ latex: "x^2", pos: range.from }).run();
         openMath("inline", range.from, "x^2");
@@ -87,17 +108,22 @@ export function NotesEditor({
   };
 
   const [bridge] = useState(() => new EditorBridge());
-  const [extensions] = useState(() => buildExtensions(bridge));
+  const [extensions] = useState(() => buildExtensions(bridge, { crossPdf }));
   useEffect(() => {
     bridge.update({
       getPage: () => cb.current.getPage(),
       getPageCount: () => cb.current.getPageCount(),
+      // known PDFs answer with their live title; an unknown id on the notes page is a deleted PDF
+      getTitle: (id) => {
+        const list = cb.current.pdfs;
+        if (!list) return undefined;
+        return list.find((p) => p.id === id)?.title ?? null;
+      },
+      anchorOptions: (query) => anchorOptions(cb.current.pdfs ?? [], query),
       openMath,
       runSlash,
-      renderSlash: (state, index) => {
-        setSlash(state);
-        setSlashIndex(index);
-      },
+      renderSlash: (state, index) => setSlash(state ? { state, index } : null),
+      renderPdf: (state, index) => setPdfMenu(state ? { state, index } : null),
     });
   });
 
@@ -108,21 +134,21 @@ export function NotesEditor({
     editorProps: {
       attributes: {
         class: "notes-prose min-h-[50vh] outline-none",
-        "aria-label": "Notes",
+        "aria-label": label,
         role: "textbox",
         "aria-multiline": "true",
       },
       handleClickOn: (_view, _pos, node) => {
         if (node.type.name !== "pageAnchor") return false;
-        cb.current.onAnchor(node.attrs.page as number, (node.attrs.y as number | null) ?? undefined);
+        fireAnchor(cb.current.onAnchor, node.attrs);
         return true;
       },
       handleKeyDown: (view, event) => {
         if (event.key !== "Enter" && event.key !== " ") return false;
         const { selection } = view.state;
-        const node = "node" in selection ? (selection as { node?: { type: { name: string }; attrs: Record<string, unknown> } }).node : undefined;
+        const node = "node" in selection ? (selection as { node?: AnchorNode }).node : undefined;
         if (node?.type.name !== "pageAnchor") return false;
-        cb.current.onAnchor(node.attrs.page as number, (node.attrs.y as number | null) ?? undefined);
+        fireAnchor(cb.current.onAnchor, node.attrs);
         return true;
       },
     },
@@ -160,8 +186,8 @@ export function NotesEditor({
           .scrollIntoView()
           .run();
       },
-      insertAnchor(page) {
-        editor?.chain().focus().insertPageAnchor({ page }).run();
+      insertAnchor(page, pdf) {
+        editor?.chain().focus().insertPageAnchor({ page, materialId: pdf?.materialId, title: pdf?.title }).run();
       },
       focus() {
         editor?.commands.focus();
@@ -176,7 +202,7 @@ export function NotesEditor({
     if (!el || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     const y = el.getAttribute("data-y");
-    cb.current.onAnchor(Number(el.dataset.pageAnchor), y === null ? undefined : Number(y));
+    cb.current.onAnchor(Number(el.dataset.pageAnchor), y === null ? undefined : Number(y), el.dataset.materialId || undefined);
   };
 
   return (
@@ -184,31 +210,28 @@ export function NotesEditor({
       <EditorContent editor={editor} />
       {footer}
 
-      {slash && slash.rect && slash.items.length > 0 && (
-        <div
-          role="listbox"
-          aria-label="Insert"
-          className="fixed z-40 max-h-80 w-64 overflow-y-auto rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3"
-          style={{ left: slash.rect.left, top: slash.rect.bottom + 6 }}
-          onPointerDown={(e) => e.preventDefault()}
-        >
-          {slash.items.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              role="option"
-              aria-selected={i === slashIndex}
-              onClick={() => slash.command(item)}
-              onPointerMove={() => i !== slashIndex && bridge.hoverSlash(i)}
-              className={`flex w-full items-baseline justify-between gap-3 rounded-chip px-3 py-2 text-left text-sm ${
-                i === slashIndex ? "bg-surface-2 text-text" : "text-text-muted"
-              }`}
-            >
+      {slash && (
+        <SuggestMenu
+          menu={slash}
+          label="Insert"
+          onHover={bridge.slash.hover}
+          row={(item) => (
+            <>
               <span>{item.title}</span>
               <span className="truncate text-xs text-text-faint">{item.hint}</span>
-            </button>
-          ))}
-        </div>
+            </>
+          )}
+        />
+      )}
+      {pdfMenu && (
+        <SuggestMenu
+          menu={pdfMenu}
+          label="Link a PDF page"
+          wide
+          onHover={bridge.pdf.hover}
+          footer="Narrow it down: “@lec p12” is page 12 of a PDF named Lecture…"
+          row={(o) => <PdfRow option={o} />}
+        />
       )}
 
       {math && editor && (
@@ -231,6 +254,68 @@ export function NotesEditor({
         />
       )}
     </div>
+  );
+}
+
+/** The "/" and "@" menus: fixed under the caret, keyboard-driven by the bridge, mouse-hoverable. */
+function SuggestMenu<T extends { id?: string; materialId?: string }>({
+  menu,
+  label,
+  row,
+  onHover,
+  footer,
+  wide,
+}: {
+  menu: { state: MenuState<T>; index: number };
+  label: string;
+  row: (item: T) => React.ReactNode;
+  onHover: (i: number) => void;
+  footer?: string;
+  wide?: boolean;
+}) {
+  const { state, index } = menu;
+  if (!state.rect || state.items.length === 0) return null;
+  const width = wide ? 320 : 256;
+  return (
+    <div
+      role="listbox"
+      aria-label={label}
+      data-state="open" /* surface-pop: grows out of the caret like every other popover */
+      className="surface-pop fixed z-40 flex max-h-80 flex-col rounded-card border border-border-strong bg-surface-3 shadow-elev-3"
+      style={{ left: Math.max(8, Math.min(state.rect.left, window.innerWidth - width - 8)), top: state.rect.bottom + 6, width, transformOrigin: "0 0" }}
+      onPointerDown={(e) => e.preventDefault()}
+    >
+      <div className="overflow-y-auto p-1.5">
+        {state.items.map((item, i) => (
+          <button
+            key={item.id ?? item.materialId ?? i}
+            type="button"
+            role="option"
+            aria-selected={i === index}
+            onClick={() => state.command(item)}
+            onPointerMove={() => i !== index && onHover(i)}
+            className={`flex w-full items-baseline justify-between gap-3 rounded-chip px-3 py-2 text-left text-sm ${
+              i === index ? "bg-surface-2 text-text" : "text-text-muted"
+            }`}
+          >
+            {row(item)}
+          </button>
+        ))}
+      </div>
+      {footer && <p className="border-t border-border px-3 py-2 text-xs text-text-faint">{footer}</p>}
+    </div>
+  );
+}
+
+function PdfRow({ option }: { option: AnchorOption }) {
+  return (
+    <>
+      <span className="min-w-0 truncate">{option.title}</span>
+      <span className="tabular shrink-0 font-mono text-xs text-text-faint">
+        p.{option.page}
+        <span className="opacity-70"> / {option.pageCount}</span>
+      </span>
+    </>
   );
 }
 

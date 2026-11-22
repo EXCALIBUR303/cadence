@@ -729,6 +729,32 @@ html[data-motion="reduced"] .pdf-canvas-in {
 .notes-prose .page-anchor:hover {
   border-color: var(--accent);
 }
+/* "↗ Lecture 4 · p.12": a long title is cut, the page number never is (the title attribute has it all) */
+.notes-prose .page-anchor.is-pdf,
+.notes-prose .page-anchor.is-missing {
+  max-width: min(24em, 100%);
+}
+/* ProseMirror sets white-space: normal on atom nodes; the chip must stay on one line */
+.notes-prose .page-anchor-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-prose .page-anchor-page {
+  flex-shrink: 0;
+  white-space: pre; /* keeps the space before "·", which a flex item would otherwise drop */
+}
+/* the PDF was deleted: still readable, clearly not a link */
+.notes-prose .page-anchor.is-missing {
+  color: var(--text-faint);
+  background: transparent;
+  border-style: dashed;
+  cursor: default;
+}
+.notes-prose .page-anchor.is-missing:hover {
+  border-color: var(--border-strong);
+}
 .notes-prose .page-anchor.ProseMirror-selectednode,
 .notes-prose .page-anchor:focus-visible {
   outline: 2px solid var(--accent);

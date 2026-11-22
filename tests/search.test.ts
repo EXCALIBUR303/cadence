@@ -44,15 +44,32 @@ describe("text helpers", () => {
 });
 
 describe("search", () => {
-  it("builds one entry per subject, material and non-empty note", () => {
-    expect(index.map((e) => e.id).sort()).toEqual(["m:m1", "m:m2", "n:n1", "n:n2", "s:s1", "s:s2"]);
+  it("builds one entry per subject, material, non-empty PDF note and subject notes page", () => {
+    // s1 has no subject note yet: its notes page is still findable (sn:s1)
+    expect(index.map((e) => e.id).sort()).toEqual(["m:m1", "m:m2", "n:n1", "n:n2", "s:s1", "s:s2", "sn:s1"]);
     expect(index.find((e) => e.id === "m:m1")?.subtitle).toBe("Thermodynamics · Unit 4");
     expect(index.find((e) => e.id === "m:m1")?.href).toBe("/subjects/s1/study/m1");
-    expect(index.find((e) => e.id === "n:n2")?.href).toBe("/subjects/s2");
+    expect(index.find((e) => e.id === "n:n2")?.href).toBe("/subjects/s2/notes");
+    expect(index.find((e) => e.id === "sn:s1")).toMatchObject({ title: "Notes: Thermodynamics", href: "/subjects/s1/notes" });
   });
-  it("skips empty notes and orphans", () => {
-    const i = buildSearchIndex({ subjects, groups, materials, notes: [note("x", "s1", undefined, { type: "doc", content: [] }), note("y", "gone", undefined, { type: "doc", content: [para(t("hi"))] }), note("z", "s1", "missing", { type: "doc", content: [para(t("hi"))] })] });
-    expect(i.filter((e) => e.kind === "note")).toHaveLength(0);
+  it("skips empty PDF notes and orphans; every subject keeps exactly one notes page", () => {
+    const i = buildSearchIndex({
+      subjects,
+      groups,
+      materials,
+      notes: [
+        note("x", "s1", undefined, { type: "doc", content: [] }),
+        note("y", "gone", undefined, { type: "doc", content: [para(t("hi"))] }),
+        note("z", "s1", "missing", { type: "doc", content: [para(t("hi"))] }),
+        note("w", "s1", "m1", { type: "doc", content: [] }),
+      ],
+    });
+    expect(i.filter((e) => e.kind === "note").map((e) => e.id).sort()).toEqual(["n:x", "sn:s2"]);
+    expect(i.find((e) => e.id === "n:x")?.text).toBeUndefined();
+  });
+  it("finds a subject's notes page by name, empty or not", () => {
+    expect(searchEntries(index, "notes thermo")[0].entry.id).toBe("sn:s1");
+    expect(searchEntries(index, "notes data")[0].entry.id).toBe("n:n2");
   });
   it("ranks title matches above note-body matches, subjects first", () => {
     const hits = searchEntries(index, "entropy");

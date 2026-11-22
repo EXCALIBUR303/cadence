@@ -5,6 +5,9 @@ import Link from "next/link";
 import { CheckIcon } from "@/components/shell/icons";
 import type { Deadline, Exam, MaterialGroup } from "@/lib/db/types";
 import { getRepositories } from "@/lib/repositories";
+import { useLiveQuery } from "@/lib/repositories/react";
+import { subjectNotesHref } from "@/lib/routes";
+import { docToText } from "@/lib/search/text";
 import { syllabusSummary } from "@/lib/subjects/stats";
 import { deadlineLabel } from "@/lib/today/model";
 
@@ -74,11 +77,13 @@ function SyllabusPicker({ exam, groups }: { exam: Exam; groups: MaterialGroup[] 
 }
 
 export function SubjectSide({
+  subjectId,
   exams,
   deadlines,
   groups,
   now,
 }: {
+  subjectId: string;
   exams: Exam[];
   deadlines: Deadline[];
   groups: MaterialGroup[];
@@ -134,10 +139,27 @@ export function SubjectSide({
         <h2 id="side-notes" className={`${heading} px-3`}>
           Subject notes
         </h2>
-        <p className="rounded-card border border-dashed border-border-strong px-4 py-5 text-sm text-text-muted">
-          Each PDF has its own notes in Study Mode. A free-form page for the whole subject comes later.
-        </p>
+        <NotesPreview subjectId={subjectId} />
       </section>
     </aside>
+  );
+}
+
+/** The first lines of the subject's own notes, as a way in (PLAN_V2 §3.4). */
+function NotesPreview({ subjectId }: { subjectId: string }) {
+  const note = useLiveQuery((r) => r.notes.forSubject(subjectId), [subjectId]);
+  const text = note ? docToText(note.doc) : "";
+  return (
+    <Link
+      href={subjectNotesHref(subjectId)}
+      className="group flex flex-col gap-1.5 rounded-card border border-border bg-surface-1 px-4 py-4 text-sm transition-colors hover:border-border-strong"
+    >
+      {text ? (
+        <span className="line-clamp-3 text-text-muted">{text}</span>
+      ) : (
+        <span className="text-text-muted">One page for the whole subject. Each PDF keeps its own notes in Study Mode.</span>
+      )}
+      <span className="text-accent group-hover:underline group-hover:underline-offset-2">{text ? "Open notes →" : "Start writing →"}</span>
+    </Link>
   );
 }

@@ -105,6 +105,14 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Divider, layout switch (⌘\) | `react-resizable-panels`, no Motion | `study-screen.tsx` |
 | *No ambient motion, no Border Beam, no breathing.* | rule | n/a |
 
+### Subject notes page (V2 stage 5)
+| Animation | How | File |
+|---|---|---|
+| Subject title morphs from the subject page header into the notes page heading | React `<ViewTransition>` shared name `subjectTitleName` | `subject-notes-screen.tsx` |
+| "PDFs in this subject" rows arrive with the list stagger | `StaggerList` / `StaggerItem` | `subject-notes-screen.tsx` |
+| "/" and "@" menus grow out of the caret (160 ms in) | CSS `.surface-pop` (the same as every popover); none with reduced motion | `notes-editor.tsx`, `globals.css` |
+| Opening an anchor: the usual Study entry (page dims, Study fades up) and the page outline when it lands | existing route move + `pdf-page.tsx` flash | `study-screen.tsx` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

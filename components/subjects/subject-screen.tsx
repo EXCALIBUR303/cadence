@@ -6,9 +6,10 @@ import { useParams, useRouter } from "next/navigation";
 import { ViewTransition, useMemo } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { NotesIcon } from "@/components/shell/icons";
 import { GlyphRing } from "@/components/today/subject-deck";
 import { getRepositories } from "@/lib/repositories";
-import { subjectChipName, subjectTitleName, subjectTransitionName } from "@/lib/routes";
+import { subjectChipName, subjectNotesHref, subjectTitleName, subjectTransitionName } from "@/lib/routes";
 import { formatExamUntil } from "@/lib/schedule/format";
 import { materialStats } from "@/lib/subjects/stats";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
@@ -109,12 +110,19 @@ export function SubjectScreen() {
               {nextClass && <span>Next class {format(nextClass.start, "EEE HH:mm")}</span>}
             </p>
           </div>
+          <Link
+            href={subjectNotesHref(subject.id)}
+            className="relative inline-flex shrink-0 items-center gap-2 rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <NotesIcon width={16} height={16} />
+            Subject notes
+          </Link>
         </header>
       </ViewTransition>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <MaterialsBoard subject={subject} groups={groups} materials={materials} />
-        <SubjectSide exams={exams} deadlines={deadlines} groups={groups} now={now} />
+        <SubjectSide subjectId={subject.id} exams={exams} deadlines={deadlines} groups={groups} now={now} />
       </div>
 
       <section className="flex flex-col gap-3 border-t border-border pt-6" aria-labelledby="danger">

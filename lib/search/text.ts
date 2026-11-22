@@ -15,14 +15,15 @@ export function normalizeText(s: string): string {
 interface DocNode {
   type?: string;
   text?: string;
-  attrs?: { page?: unknown; latex?: unknown };
+  attrs?: { page?: unknown; latex?: unknown; title?: unknown };
   content?: DocNode[];
 }
 
 const BLOCKS = new Set(["paragraph", "heading", "blockquote", "listItem", "taskItem", "codeBlock", "bulletList", "orderedList", "taskList", "horizontalRule", "blockMath"]);
 
 /**
- * The searchable text of a Tiptap JSON document: text nodes, page anchors as "p.37",
+ * The searchable text of a Tiptap JSON document: text nodes, page anchors as "p.37" (or
+ * "Lecture 4 p.37" for one that points at another PDF),
  * math as its LaTeX, with a space between blocks so words never run together.
  */
 export function docToText(doc: unknown): string {
@@ -30,7 +31,11 @@ export function docToText(doc: unknown): string {
   const walk = (node: DocNode | undefined) => {
     if (!node || typeof node !== "object") return;
     if (typeof node.text === "string") out.push(node.text);
-    else if (node.type === "pageAnchor" && typeof node.attrs?.page === "number") out.push(` p.${node.attrs.page} `);
+    else if (node.type === "pageAnchor" && typeof node.attrs?.page === "number") {
+      // a cross-PDF anchor reads as its PDF's title, so "lecture 4" finds the note that points at it
+      const title = typeof node.attrs.title === "string" && node.attrs.title ? `${node.attrs.title} ` : "";
+      out.push(` ${title}p.${node.attrs.page} `);
+    }
     else if ((node.type === "inlineMath" || node.type === "blockMath") && typeof node.attrs?.latex === "string") out.push(` ${node.attrs.latex} `);
     node.content?.forEach(walk);
     if (node.type && BLOCKS.has(node.type)) out.push(" ");

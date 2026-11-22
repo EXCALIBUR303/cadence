@@ -1,5 +1,5 @@
 import type { Material, MaterialGroup, Note, Subject, SubjectColor } from "@/lib/db/types";
-import { studyHref, subjectHref } from "@/lib/routes";
+import { studyHref, subjectHref, subjectNotesHref } from "@/lib/routes";
 import { docToText, makeSnippet, normalizeText, type Snippet } from "./text";
 
 export type SearchKind = "subject" | "material" | "note";
@@ -56,24 +56,21 @@ export function buildSearchIndex({ subjects, groups, materials, notes }: SearchS
     const g = m.groupId ? groupById.get(m.groupId) : undefined;
     out.push(entry({ id: `m:${m.id}`, kind: "material", title: m.title, subtitle: [s.name, g?.name].filter(Boolean).join(" · "), href: studyHref(s.id, m.id), color: s.color }));
   }
+  // every subject has a notes page, written in or not, so "notes thermo" always lands there
+  const freeNote = new Map(notes.filter((n) => !n.materialId).map((n) => [n.subjectId, n]));
+  for (const s of subjects) {
+    const n = freeNote.get(s.id);
+    const text = n ? docToText(n.doc) : "";
+    out.push(entry({ id: n ? `n:${n.id}` : `sn:${s.id}`, kind: "note", title: `Notes: ${s.name}`, subtitle: s.name, text: text || undefined, href: subjectNotesHref(s.id), color: s.color }));
+  }
   for (const n of notes) {
+    if (!n.materialId) continue;
     const s = subjectById.get(n.subjectId);
-    if (!s) continue;
+    const m = materialById.get(n.materialId);
+    if (!s || !m) continue;
     const text = docToText(n.doc);
     if (!text) continue;
-    const m = n.materialId ? materialById.get(n.materialId) : undefined;
-    if (n.materialId && !m) continue;
-    out.push(
-      entry({
-        id: `n:${n.id}`,
-        kind: "note",
-        title: m ? `Notes: ${m.title}` : `Notes: ${s.name}`,
-        subtitle: s.name,
-        text,
-        href: m ? studyHref(s.id, m.id) : subjectHref(s.id),
-        color: s.color,
-      }),
-    );
+    out.push(entry({ id: `n:${n.id}`, kind: "note", title: `Notes: ${m.title}`, subtitle: s.name, text, href: studyHref(s.id, m.id), color: s.color }));
   }
   return out;
 }

@@ -10,7 +10,7 @@ import type { Highlight, Material, Note } from "@/lib/db/types";
 import { usePrefs } from "@/lib/prefs";
 import { getRepositories } from "@/lib/repositories";
 import { useLiveQuery } from "@/lib/repositories/react";
-import { subjectHref } from "@/lib/routes";
+import { studyHref, subjectHref } from "@/lib/routes";
 import type { HighlightColor } from "@/lib/study/highlights";
 import {
   DEFAULT_STUDY_PREFS,
@@ -23,7 +23,7 @@ import {
   type StudyLayout,
   type StudyPrefs,
 } from "@/lib/study/layout";
-import { useStudyReturn } from "@/lib/study/return";
+import { useStudyEntry, useStudyReturn } from "@/lib/study/return";
 import { useFocusTimer } from "@/lib/study/use-focus-timer";
 import { NotesEditor, type NotesHandle } from "./notes-editor";
 import { PdfViewer, type PdfSelection, type PdfViewerHandle } from "./pdf-viewer";
@@ -90,9 +90,13 @@ export function StudyScreen() {
       blob={loaded.blob}
       note={loaded.note}
       highlights={highlights}
-      onExit={() => {
+      onExit={(from) => {
         useStudyReturn.getState().set(material.id);
-        router.push(subjectHref(subjectId));
+        router.push(from ?? subjectHref(subjectId));
+      }}
+      onOpenOther={(otherId, p, y) => {
+        useStudyEntry.getState().open({ materialId: otherId, page: p, y });
+        router.push(studyHref(subjectId, otherId));
       }}
     />
   );
@@ -104,12 +108,15 @@ function Study({
   note,
   highlights,
   onExit,
+  onOpenOther,
 }: {
   material: Material;
   blob: Blob;
   note: Note | null;
   highlights: Highlight[];
-  onExit: () => void;
+  /** `from`: where this visit came from (the subject notes page), if not the subject page */
+  onExit: (from?: string) => void;
+  onOpenOther: (materialId: string, page: number, y?: number) => void;
 }) {
   const feed = useReminderFeed();
   const { now } = feed;
@@ -152,8 +159,23 @@ function Study({
   }, []);
   const layout: StudyLayout = narrow && prefs.layout === "split" ? "pdf" : prefs.layout;
 
+  // ---- opened at a page from elsewhere (a cross-PDF anchor)? Read here, taken in the effect below.
+  const [startPage] = useState(() => {
+    const e = useStudyEntry.getState().entry;
+    return e?.materialId === material.id ? e.page : material.lastPage || 1;
+  });
+  const fromRef = useRef<string | undefined>(undefined);
+  const viewer = useRef<PdfViewerHandle | null>(null);
+  useEffect(() => {
+    // runs on mount and again whenever Next shows this kept-alive route: a new entry scrolls the
+    // PDF there; none means this visit came from the subject page, so Back goes there
+    const e = useStudyEntry.getState().take(material.id);
+    fromRef.current = e?.from;
+    if (e) requestAnimationFrame(() => viewer.current?.scrollToPage(e.page, e.y));
+  }, [material.id]);
+
   // ---- page tracking, last-page memory, session log
-  const [page, setPage] = useState(material.lastPage || 1);
+  const [page, setPage] = useState(startPage);
   const [pageCount, setPageCount] = useState(material.pageCount);
   const pageRef = useRef(page);
   const pageCountRef = useRef(pageCount);
@@ -259,7 +281,6 @@ function Study({
   const group = useRef<GroupImperativeHandle | null>(null);
   const pdfPanel = useRef<PanelImperativeHandle | null>(null);
   const notesPanel = useRef<PanelImperativeHandle | null>(null);
-  const viewer = useRef<PdfViewerHandle | null>(null);
   const notes = useRef<NotesHandle | null>(null);
 
   useEffect(() => {
@@ -318,6 +339,13 @@ function Study({
     },
     [layout, narrow, savePrefs],
   );
+  const onAnchor = useCallback(
+    (p: number, y: number | undefined, otherId: string | undefined) => {
+      if (otherId && otherId !== material.id) onOpenOther(otherId, p, y);
+      else jumpTo(p, y);
+    },
+    [jumpTo, material.id, onOpenOther],
+  );
 
   const addHighlight = useCallback(
     (color: HighlightColor, sel: PdfSelection) =>
@@ -368,7 +396,7 @@ function Study({
         dim={dim}
         timer={timer.timer}
         timerNow={timer.now}
-        onBack={onExit}
+        onBack={() => onExit(fromRef.current)}
         onLayout={setLayout}
         onZoom={(d) => savePrefs({ zoom: stepZoom(prefs.zoom, d) })}
         onZoomReset={() => savePrefs({ zoom: 1 })}
@@ -403,7 +431,7 @@ function Study({
             <PdfViewer
               ref={viewer}
               blob={blob}
-              initialPage={material.lastPage || 1}
+              initialPage={startPage}
               zoom={prefs.zoom}
               padTop={BAR_H + 16}
               highlights={highlights}
@@ -446,7 +474,7 @@ function Study({
                 getPage={getPage}
                 getPageCount={getPageCount}
                 onChange={onNotesChange}
-                onAnchor={jumpTo}
+                onAnchor={onAnchor}
                 footer={
                   <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm">
                     <span className="text-text-muted">{revised ? "You marked this as revised." : "Done with this material?"}</span>
