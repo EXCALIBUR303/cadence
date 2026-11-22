@@ -12,7 +12,11 @@ import { Zip, ZipDeflate, ZipPassThrough, strFromU8, strToU8, unzipSync } from "
  */
 
 export const BACKUP_APP = "cadence";
-export const BACKUP_VERSION = 1;
+/**
+ * 2 (stage 7b): adds the `pageText` table. A version-1 file still restores: its missing table
+ * restores empty and the PDFs' text is read again in the background.
+ */
+export const BACKUP_VERSION = 2;
 
 export interface BackupManifest {
   app: typeof BACKUP_APP;

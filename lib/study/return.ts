@@ -18,6 +18,10 @@ export interface StudyEntry {
   y?: number;
   /** where "Back" goes instead of the subject page */
   from?: string;
+  /** a ⌘K hit inside the PDF: open ⌘F with this, so the match on `page` is the one shown */
+  find?: string;
+  /** the PDF's title, when the caller knows it: the loading screen shows it where it will be */
+  title?: string;
 }
 
 /**

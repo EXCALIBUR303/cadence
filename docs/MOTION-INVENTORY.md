@@ -128,6 +128,13 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Matches fade in (160 ms) as each page's results arrive; the current match is stronger and gets one ring, scale 1.15 → 1 in 220 ms, replayed on every move; closing fades them all out in 150 ms. Reduced motion: no fade-in, no ring travel | CSS keyframes `pdf-find-in` / `pdf-find-ring`, `.pdf-find[data-fading]` | `globals.css`, `pdf-page.tsx` |
 | Enter / Shift+Enter scroll smoothly to a match within three screens, jump when further or with reduced motion | `scrollTo({ behavior })` | `pdf-viewer.tsx` |
 
+### ⌘K over PDF text (V2 stage 7b)
+| Animation | How | File |
+|---|---|---|
+| "In your PDFs" rows join the palette's existing choreography (the sliding selection pill) | `layoutId="cmdk-highlight"` | `command-palette.tsx` |
+| Choosing a hit: the row's title flies into Study's top bar while the page changes; the palette hides in the same frame | React `<ViewTransition share="morph-text">`, named `studyTitleName(id)` on the selected row, on the top bar and on its loading twin | `command-palette.tsx`, `study-top-bar.tsx` |
+| The page opens on the hit, which gets the ⌘F ring (scale 1.15 → 1, 220 ms) | the stage 7 find, opened with the hit's words | `study-screen.tsx` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

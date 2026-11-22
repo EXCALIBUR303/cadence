@@ -21,8 +21,13 @@ export function pageTexts(key: string): Map<number, PageText> {
   return pages;
 }
 
-/** Read one page's text items with their tops (points from the top of the page). */
+/** Read one page's text, folded and mapped for ⌘F. */
 export async function readPageText(doc: PDFDocumentProxy, page: number): Promise<PageText> {
+  return buildPageText(page, await readPageItems(doc, page));
+}
+
+/** One page's text items with their tops (points from the top of the page). */
+export async function readPageItems(doc: PDFDocumentProxy, page: number): Promise<TextItemLite[]> {
   const p = await doc.getPage(page);
   const [content, vp] = [await p.getTextContent(), p.getViewport({ scale: 1 })];
   const items: TextItemLite[] = [];
@@ -32,15 +37,15 @@ export async function readPageText(doc: PDFDocumentProxy, page: number): Promise
     const [, baseline] = vp.convertToViewportPoint(e, f);
     items.push({ str: it.str, hasEOL: it.hasEOL, top: Math.max(0, baseline - Math.hypot(c, d)) });
   }
-  return buildPageText(page, items);
+  return items;
 }
 
 type Idle = (cb: () => void) => number;
-const idle: Idle =
+export const idle: Idle =
   typeof window !== "undefined" && "requestIdleCallback" in window
     ? (cb) => window.requestIdleCallback(cb, { timeout: 120 })
     : (cb) => window.setTimeout(cb, 16);
-const cancelIdle = (id: number) => {
+export const cancelIdle = (id: number) => {
   if (typeof window !== "undefined" && "cancelIdleCallback" in window) window.cancelIdleCallback(id);
   else clearTimeout(id);
 };

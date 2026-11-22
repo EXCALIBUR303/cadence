@@ -25,6 +25,8 @@ export interface FindGeometry {
  */
 export function PdfFindBar({
   geometry,
+  initialQuery,
+  session,
   status,
   focusSignal,
   onQuery,
@@ -32,6 +34,10 @@ export function PdfFindBar({
   onClose,
 }: {
   geometry: FindGeometry;
+  /** already searching for this when it opens (a ⌘K hit in this PDF) */
+  initialQuery: string;
+  /** a new search handed in while the bar is open (⌘K over this PDF) replaces what's typed */
+  session: number;
   status: FindStatus;
   /** bumps when ⌘F is pressed while the bar is already open: focus and select the field again */
   focusSignal: number;
@@ -63,8 +69,14 @@ export function PdfFindBar({
   // the field updates the search a moment after typing stops; Enter sends what's typed at once
   // The count always describes the query the viewer has (`sent`), not the one still being typed,
   // so it never flashes "No matches" for a word that hasn't been searched yet.
-  const [value, setValue] = useState("");
-  const [sent, setSent] = useState("");
+  const [value, setValue] = useState(initialQuery);
+  const [sent, setSent] = useState(initialQuery);
+  const [shownSession, setShownSession] = useState(session);
+  if (session !== shownSession) {
+    setShownSession(session);
+    setValue(initialQuery);
+    setSent(initialQuery);
+  }
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const send = (q: string) => {
     clearTimeout(timer.current);

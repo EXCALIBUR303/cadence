@@ -51,11 +51,12 @@ export interface Snippet {
 }
 
 /**
- * A short excerpt around the first place any query token occurs in `text`, split so the
+ * A short excerpt around the first place any query token occurs in `text` (`lead` characters
+ * before it, `radius` after), split so the
  * UI can highlight `match`. Works on the original text (case/accents kept for display)
  * by searching a same-length lower-cased copy.
  */
-export function makeSnippet(text: string, tokens: string[], radius = 36): Snippet | undefined {
+export function makeSnippet(text: string, tokens: string[], radius = 36, lead = radius): Snippet | undefined {
   if (!text || tokens.length === 0) return undefined;
   const hay = text.toLowerCase();
   let at = -1;
@@ -68,7 +69,7 @@ export function makeSnippet(text: string, tokens: string[], radius = 36): Snippe
     }
   }
   if (at === -1) return undefined;
-  let start = Math.max(0, at - radius);
+  let start = Math.max(0, at - lead);
   let end = Math.min(text.length, at + len + radius);
   // start/end on word edges, so the excerpt doesn't open or close mid-word
   if (start > 0) {

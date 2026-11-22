@@ -3,11 +3,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Fragment, ViewTransition, useEffect, useMemo, useState } from "react";
 import { getRepositories } from "@/lib/repositories";
-import { studyHref } from "@/lib/routes";
-import { buildSearchIndex, searchEntries, type SearchEntry, type SearchHit } from "@/lib/search";
+import { studyHref, studyTitleName } from "@/lib/routes";
+import { buildSearchIndex, searchEntries, searchPages, type SearchEntry, type SearchHit } from "@/lib/search";
+import { useStudyEntry } from "@/lib/study/return";
 import { normalizeText } from "@/lib/search/text";
 import { usePrefs } from "@/lib/prefs";
 import { NAV, useShell, type QuickAddKind } from "@/lib/shell";
@@ -26,7 +27,7 @@ interface Action {
   run: () => void;
 }
 
-const KIND_LABEL: Record<SearchEntry["kind"], string> = { subject: "Subject", material: "PDF", note: "Notes" };
+const KIND_LABEL: Record<SearchEntry["kind"], string> = { subject: "Subject", material: "PDF", note: "Notes", page: "Page" };
 const HEADINGS =
   "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-text-faint";
 
@@ -77,6 +78,23 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState<SearchEntry[]>([]);
   const [resume, setResume] = useState<{ title: string; subjectName: string; href: string } | null>(null);
+  // A PDF hit flies its title into Study's top bar (PLAN_V2_MOTION §4). The palette stays open
+  // through that navigation, and everything about the flight hangs off the path: the commit that
+  // shows Study is the one that changes it, so the row drops its name in the very update that
+  // mounts Study's title with it (that's what React pairs) and the palette hides in it too.
+  const pathname = usePathname();
+  const [openedAt, setOpenedAt] = useState(pathname);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpenedAt(pathname);
+  }
+  const away = open && pathname !== openedAt;
+  useEffect(() => {
+    if (!away) return;
+    const id = setTimeout(() => setOpen(false), 0); // landed: close it for real
+    return () => clearTimeout(id);
+  }, [away, setOpen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -120,6 +138,19 @@ export function CommandPalette() {
   const go = (href: string) => {
     close();
     router.push(href);
+  };
+  /**
+   * Open Study on a page hit, with ⌘F looking for the words. The palette stays mounted for this
+   * one navigation but hides, and the chosen row's title drops its name in the same transition
+   * that mounts Study's title with it, so React flies one into the other. Already on that PDF:
+   * no flight (the name would be on screen twice), Study just jumps.
+   */
+  const openPage = (h: SearchHit) => {
+    const { materialId, page } = h.entry;
+    if (!materialId || !page) return;
+    useStudyEntry.getState().open({ materialId, page, find: h.find, title: h.entry.title });
+    if (pathname === h.entry.href) return close();
+    router.push(h.entry.href);
   };
   const quick = (k: QuickAddKind) => () => {
     close();
@@ -172,10 +203,11 @@ export function CommandPalette() {
 
   const tokens = useMemo(() => normalizeText(query).split(" ").filter(Boolean), [query]);
   const hits = useMemo<SearchHit[]>(() => searchEntries(index, query, 8), [index, query]);
+  const pageHits = useMemo<SearchHit[]>(() => searchPages(index, query), [index, query]);
   const shownActions = tokens.length === 0 ? actions : actions.filter((a) => tokens.every((t) => normalizeText(`${a.label} ${a.keywords ?? ""} ${a.group}`).includes(t)));
   const actionGroups = Array.from(new Set(shownActions.map((a) => a.group)));
   const hitGroups = (["subject", "material", "note"] as const).filter((k) => hits.some((h) => h.entry.kind === k));
-  const empty = hits.length === 0 && shownActions.length === 0;
+  const empty = hits.length === 0 && pageHits.length === 0 && shownActions.length === 0;
 
   const row = "relative flex cursor-pointer items-center justify-between gap-4 rounded-card px-3 py-2.5 text-sm text-text-muted data-[selected=true]:text-text";
   const selectedBg = (id: string) =>
@@ -204,7 +236,8 @@ export function CommandPalette() {
                   <motion.div
                     className="w-full max-w-xl overflow-hidden rounded-panel border border-border-strong bg-surface-2 shadow-elev-3"
                     {...surface.panel}
-                    style={{ transformOrigin: "50% 0%" }} /* top-anchored: it grows down from its top edge */
+                    /* top-anchored: it grows down from its top edge. Hidden (not closed) during a PDF hit's flight. */
+                    style={{ transformOrigin: "50% 0%", visibility: away ? "hidden" : undefined }}
                   >
                     <Dialog.Title className="sr-only">Command palette</Dialog.Title>
                     <Command value={value} onValueChange={setValue} shouldFilter={false} loop label="Command palette" className="flex flex-col">
@@ -255,6 +288,47 @@ export function CommandPalette() {
                               ))}
                           </Command.Group>
                         ))}
+
+                        {pageHits.length > 0 && (
+                          <Command.Group heading="In your PDFs" className={HEADINGS}>
+                            {pageHits.map((h) => {
+                              const fly = value === h.entry.id && !away && pathname !== h.entry.href;
+                              return (
+                                <Command.Item key={h.entry.id} value={h.entry.id} onSelect={() => openPage(h)} className={row}>
+                                  {selectedBg(h.entry.id)}
+                                  <span className="relative flex min-w-0 items-start gap-3">
+                                    <span className="mt-1.5 size-2 shrink-0 rounded-pill" style={{ background: h.entry.color ? `var(--${h.entry.color})` : "var(--text-faint)" }} aria-hidden />
+                                    <span className="min-w-0">
+                                      <span className="flex min-w-0">
+                                        {/* Only the selected row carries the name (one PDF can have two hits here). Choosing it
+                                            unmounts the named wrapper in the navigation's transition: that's what pairs it
+                                            with Study's title (a name merely changing wouldn't). */}
+                                        {fly ? (
+                                          <ViewTransition name={studyTitleName(h.entry.materialId!)} share="morph-text" default="none">
+                                            <span className="min-w-0 truncate text-text">{h.entry.title}</span>
+                                          </ViewTransition>
+                                        ) : (
+                                          <span className="min-w-0 truncate text-text">{h.entry.title}</span>
+                                        )}
+                                      </span>
+                                      {h.snippet && (
+                                        <span className="block truncate text-xs text-text-muted">
+                                          {h.snippet.before}
+                                          <mark className="rounded-sm bg-transparent font-medium text-accent">{h.snippet.match}</mark>
+                                          {h.snippet.after}
+                                        </span>
+                                      )}
+                                    </span>
+                                  </span>
+                                  <span className="relative flex shrink-0 items-center gap-1.5 text-xs text-text-faint">
+                                    <span className="tabular rounded-chip border border-border px-1.5 py-0.5 text-text-muted">p. {h.entry.page}</span>
+                                    <ArrowIcon width={14} height={14} />
+                                  </span>
+                                </Command.Item>
+                              );
+                            })}
+                          </Command.Group>
+                        )}
 
                         {actionGroups.map((g) => (
                           <Command.Group key={g} heading={g} className={HEADINGS}>

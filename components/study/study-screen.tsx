@@ -25,14 +25,14 @@ import {
   type StudyLayout,
   type StudyPrefs,
 } from "@/lib/study/layout";
-import { useStudyEntry, useStudyReturn } from "@/lib/study/return";
+import { useStudyEntry, useStudyReturn, type StudyEntry } from "@/lib/study/return";
 import { useFocusTimer } from "@/lib/study/use-focus-timer";
 import { NotesDrawer } from "./notes-drawer";
 import { NotesEditor, type NotesHandle } from "./notes-editor";
 import { PdfViewer, type PdfSelection, type PdfViewerHandle } from "./pdf-viewer";
 import type { FindQuery, FindStatus } from "./use-pdf-find";
 import { StudyNudge } from "./study-presence";
-import { StudyTopBar } from "./study-top-bar";
+import { StudyTopBar, StudyTopBarLoading } from "./study-top-bar";
 
 
 const BAR_H = 56;
@@ -74,7 +74,16 @@ export function StudyScreen() {
   }, [materialId]);
 
   if (material === undefined || loaded === null || !feed.ready) {
-    return <Shell><div className="skeleton m-6 h-[70vh]" aria-busy="true" aria-label="Opening study mode" /></Shell>;
+    // a visit that knows its title (a ⌘K hit) shows it at once, where the real bar will have it
+    const pending = useStudyEntry.getState().entry;
+    const known = pending?.materialId === materialId && pending.title ? pending.title : null;
+    const s = feed.subjects[subjectId];
+    return (
+      <Shell>
+        {known && <StudyTopBarLoading color={s ? `var(--${s.color})` : "var(--text-faint)"} subjectName={s?.name} title={known} materialId={materialId} />}
+        <div className="skeleton m-6 h-[70vh]" aria-busy="true" aria-label="Opening study mode" />
+      </Shell>
+    );
   }
   if (!material || !subject || material.subjectId !== subjectId) {
     return (
@@ -166,20 +175,40 @@ function Study({
   }, []);
   const layout: StudyLayout = narrow && prefs.layout === "split" ? "pdf" : prefs.layout;
 
-  // ---- opened at a page from elsewhere (a cross-PDF anchor)? Read here, taken in the effect below.
-  const [startPage] = useState(() => {
+  // ---- opened at a page from elsewhere (a cross-PDF anchor, a ⌘K hit)? Read here, taken in the effect below.
+  const [firstEntry] = useState(() => {
     const e = useStudyEntry.getState().entry;
-    return e?.materialId === material.id ? e.page : material.lastPage || 1;
+    return e?.materialId === material.id ? e : null;
   });
+  const startPage = firstEntry?.page ?? (material.lastPage || 1);
   const fromRef = useRef<string | undefined>(undefined);
   const viewer = useRef<PdfViewerHandle | null>(null);
+  // ⌘F's search, if open. A ⌘K hit inside this PDF opens it already looking for the hit's words.
+  const [find, setFind] = useState<FindQuery | null>(() => (firstEntry?.find ? { query: firstEntry.find, from: firstEntry.page, session: 1 } : null));
+  const applyEntry = useCallback(
+    (e: StudyEntry) => {
+      // the entry this Study opened with is already in place (start page, search): nothing to redo
+      if (e === firstEntry) return;
+      requestAnimationFrame(() => {
+        viewer.current?.scrollToPage(e.page, e.y);
+        if (e.find) setFind({ query: e.find, from: e.page, session: Date.now() });
+      });
+    },
+    [firstEntry],
+  );
   useEffect(() => {
     // runs on mount and again whenever Next shows this kept-alive route: a new entry scrolls the
     // PDF there; none means this visit came from the subject page, so Back goes there
     const e = useStudyEntry.getState().take(material.id);
     fromRef.current = e?.from;
-    if (e) requestAnimationFrame(() => viewer.current?.scrollToPage(e.page, e.y));
-  }, [material.id]);
+    if (e) applyEntry(e);
+    // and while it's on screen: ⌘K over this same PDF hands over an entry without navigating
+    return useStudyEntry.subscribe((s) => {
+      if (s.entry?.materialId !== material.id) return;
+      const next = useStudyEntry.getState().take(material.id);
+      if (next) applyEntry(next);
+    });
+  }, [material.id, applyEntry]);
 
   // ---- page tracking, last-page memory, session log
   const [page, setPage] = useState(startPage);
@@ -322,7 +351,6 @@ function Study({
   }, [layout, prefs.split]);
 
   // ---- ⌘F: search this PDF. The bar lives in the top bar, the matching in the viewer.
-  const [find, setFind] = useState<FindQuery | null>(null);
   const [findStatus, setFindStatus] = useState<FindStatus>(NO_FIND);
   const [findFocus, setFindFocus] = useState(0);
   const findOpen = find !== null && !find.closing && layout !== "notes";
@@ -519,6 +547,8 @@ function Study({
         drawerOpen={host === "drawer"}
         onDrawer={toggleNotes}
         findOpen={findOpen}
+        findQuery={find?.query ?? ""}
+        findSession={find?.session ?? 0}
         findStatus={findStatus}
         findFocus={findFocus}
         onFind={(o) => (o ? openFind() : closeFind())}

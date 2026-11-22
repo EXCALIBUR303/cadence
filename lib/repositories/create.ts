@@ -12,6 +12,7 @@ import type {
   Material,
   MaterialGroup,
   Note,
+  PageText,
   Reminder,
   ReminderChannel,
   ReminderSourceType,
@@ -305,9 +306,10 @@ export function createRepositories(db: CadenceDB) {
     async remove(id: ID): Promise<void> {
       await db.transaction(
         "rw",
-        [db.materials, db.blobs, db.notes, db.highlights, db.studySessions],
+        [db.materials, db.blobs, db.notes, db.highlights, db.studySessions, db.pageText],
         async () => {
           await db.blobs.bulkDelete([id, `thumb:${id}`]);
+          await db.pageText.where("materialId").equals(id).delete();
           await db.notes.where("materialId").equals(id).delete();
           await db.highlights.where("materialId").equals(id).delete();
           await db.studySessions.where("materialId").equals(id).delete();
@@ -600,17 +602,46 @@ export function createRepositories(db: CadenceDB) {
     remove: (id: ID) => db.reminders.delete(id),
   };
 
+  // -------------------------------------------------------------- page text
+  /** The text of each PDF page, for ⌘K (schema v2). See `PageText`. */
+  const pageText = {
+    /** Store some pages of a PDF (re-storing a page replaces it). */
+    async put(materialId: ID, pages: Array<{ page: number; text: string }>): Promise<void> {
+      if (pages.length === 0) return;
+      // the PDF may have been deleted while it was being read: don't leave orphan rows
+      await db.transaction("rw", [db.materials, db.pageText], async () => {
+        if (!(await db.materials.get(materialId))) return;
+        await db.pageText.bulkPut(pages.map((p): PageText => ({ id: `${materialId}:${p.page}`, materialId, page: p.page, text: p.text })));
+      });
+    },
+    /** Pages of this PDF already stored. */
+    async pagesFor(materialId: ID): Promise<number[]> {
+      return (await db.pageText.where("materialId").equals(materialId).toArray()).map((r) => r.page);
+    },
+    /** PDFs that still have pages without stored text, oldest first: what the backfill works through. */
+    async pending(): Promise<Material[]> {
+      const pdfs = (await db.materials.toArray()).filter((m) => m.kind === "pdf" && m.blobRef);
+      const out: Material[] = [];
+      for (const m of pdfs) {
+        const n = await db.pageText.where("materialId").equals(m.id).count();
+        if (n < Math.max(1, m.pageCount)) out.push(m);
+      }
+      return sortBy(out, (m) => m.createdAt);
+    },
+  };
+
   // ----------------------------------------------------------------- search
   const search = {
     /** Everything ⌘K searches, in one read (taken when the palette opens, not live). */
     async snapshot() {
-      const [subjects, groups, materials, notes] = await Promise.all([
+      const [subjects, groups, materials, notes, pages] = await Promise.all([
         db.subjects.filter((s) => !s.archived).toArray(),
         db.materialGroups.toArray(),
         db.materials.toArray(),
         db.notes.toArray(),
+        db.pageText.filter((p) => p.text !== "").toArray(),
       ]);
-      return { subjects, groups, materials, notes };
+      return { subjects, groups, materials, notes, pages };
     },
   };
 
@@ -672,6 +703,7 @@ export function createRepositories(db: CadenceDB) {
     exams,
     deadlines,
     reminders,
+    pageText,
     search,
     backup,
     /**

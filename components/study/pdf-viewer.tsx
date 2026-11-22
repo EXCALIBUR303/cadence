@@ -248,6 +248,8 @@ export function PdfViewer({
   const activeN = finder.active?.n ?? -1;
   const activeTop = activePage ? (finder.byPage.get(activePage)?.[activeN]?.top ?? 0) : 0;
   const closing = !!find?.closing;
+  // a match can be chosen before the column is laid out (a ⌘K hit opening the PDF): wait for it
+  const ready = layout !== null && pdf !== null;
   useEffect(() => {
     const el = scroller.current;
     const l = layoutRef.current;
@@ -260,7 +262,7 @@ export function PdfViewer({
     const target = Math.max(0, y - padTop - el.clientHeight * 0.3);
     const near = Math.abs(target - el.scrollTop) < el.clientHeight * 3;
     el.scrollTo({ top: target, behavior: near && motionOk ? "smooth" : "auto" });
-  }, [activePage, activeN, activeTop, finder.ring, closing, padTop, motionOk]);
+  }, [activePage, activeN, activeTop, finder.ring, closing, padTop, motionOk, ready]);
 
   useImperativeHandle(
     ref,

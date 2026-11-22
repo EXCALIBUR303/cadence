@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getRepositories } from "@/lib/repositories";
 import { checkFile, hasPdfHeader, titleFromFilename } from "@/lib/materials/ingest";
+import { indexPdfText } from "@/lib/materials/page-text";
 import { PdfReadError, readPdf } from "@/lib/materials/pdf";
 
 export interface PendingUpload {
@@ -56,6 +57,7 @@ export function useUploads(subjectId: string) {
           file,
         );
         if (info.thumbnail) await repos.materials.setThumbnail(material.id, info.thumbnail);
+        void indexPdfText(material.id); // its text, for ⌘K: in the background, the card is ready now
         setFresh((f) => new Set(f).add(material.id));
         const t = setTimeout(() => {
           timers.current.delete(t);

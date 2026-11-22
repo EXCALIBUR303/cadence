@@ -116,6 +116,22 @@ export function buildPageText(page: number, items: TextItemLite[]): PageText {
   };
 }
 
+/**
+ * A page's text as people read it (case and accents kept), joined by the same rules as
+ * `buildPageText`: items run together, a line end is a space unless it follows a word-ending
+ * hyphen (which is dropped), and runs of whitespace become one space. This is what ⌘K stores.
+ */
+export function plainPageText(items: TextItemLite[]): string {
+  let out = "";
+  for (const it of items) {
+    out += it.str.replace(/\s+/gu, " ");
+    if (!it.hasEOL) continue;
+    if (/\p{L}-$/u.test(out)) out = out.slice(0, -1);
+    else out += " ";
+  }
+  return out.replace(/ {2,}/g, " ").trim();
+}
+
 /** Every non-overlapping match of an already folded query on a page, in reading order. */
 export function findInPage(pt: PageText, folded: string): PageMatch[] {
   if (!folded) return [];

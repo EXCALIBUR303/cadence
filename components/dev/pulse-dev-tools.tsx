@@ -5,6 +5,7 @@ import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { useClock } from "@/lib/clock";
 import { addAlarmIn, addClassIn, addDeadlineIn, addExamIn, clearAll, ensureDemoBase, noonToday, seedStudyDemo, seedTodayDemo, type TodayDemoOptions } from "@/lib/dev/demo";
 import { makeSamplePdf } from "@/lib/dev/sample-pdf";
+import { indexPdfText } from "@/lib/materials/page-text";
 import { readPdf } from "@/lib/materials/pdf";
 import { studyHref } from "@/lib/routes";
 import { useRouter } from "next/navigation";
@@ -106,6 +107,7 @@ export function PulseDevTools() {
             const ids = await seedStudyDemo(repos(), now(), pdf);
             const info = await readPdf(new Blob([pdf as BlobPart], { type: "application/pdf" }));
             if (info.thumbnail) await repos().materials.setThumbnail(ids.materialId, info.thumbnail);
+            void indexPdfText(ids.materialId); // for ⌘K, in the background
             router.push(studyHref(ids.subjectId, ids.materialId));
           })}
         >

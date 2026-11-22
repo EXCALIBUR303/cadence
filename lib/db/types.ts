@@ -120,6 +120,22 @@ export interface Note {
   updatedAt: EpochMs;
 }
 
+/**
+ * The text of one PDF page, for ⌘K (schema v2). Derived from the PDF itself, so it can always
+ * be rebuilt: written when a PDF is added, backfilled in idle time for PDFs added before v2 or
+ * restored from a v1 backup. A page with no text (a scan) is stored empty, so "every page has
+ * a row" means the PDF is done.
+ */
+export interface PageText {
+  /** `${materialId}:${page}` */
+  id: string;
+  materialId: ID;
+  /** 1-based */
+  page: number;
+  /** the page's words in reading order, spaces collapsed, line-end hyphens joined */
+  text: string;
+}
+
 export interface HighlightRect {
   x: number;
   y: number;

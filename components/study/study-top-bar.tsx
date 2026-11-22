@@ -2,10 +2,11 @@
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { ViewTransition, useLayoutEffect, useRef, useState } from "react";
 import type { Exam, Material, Subject } from "@/lib/db/types";
 import { formatTimer, remainingMs, type FocusTimer } from "@/lib/study/focus-timer";
 import type { StudyLayout } from "@/lib/study/layout";
+import { studyTitleName } from "@/lib/routes";
 import { formatExamUntil } from "@/lib/schedule/format";
 import { useTransition } from "@/lib/use-transition";
 import { NOTES_DRAWER_ID } from "./notes-drawer";
@@ -41,6 +42,9 @@ export interface TopBarProps {
   onDrawer: () => void;
   /** ⌘F: whether the search bar is open, its status, and its controls */
   findOpen: boolean;
+  /** what the search holds when the bar opens (a ⌘K hit opens it already filled), and which opening this is */
+  findQuery: string;
+  findSession: number;
   findStatus: FindStatus;
   findFocus: number;
   onFind: (open: boolean) => void;
@@ -121,11 +125,7 @@ export function StudyTopBar(p: TopBarProps) {
           <span aria-hidden>‹</span>
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="size-2 shrink-0 rounded-pill" style={{ background: color }} aria-hidden />
-          <p className="min-w-0 truncate text-sm">
-            <span className="hidden text-text-muted sm:inline">{p.subject.name} · </span>
-            <span className="font-medium">{p.material.title}</span>
-          </p>
+          <TitleLine color={color} subjectName={p.subject.name} title={p.material.title} materialId={p.material.id} />
           {p.exam && (
             <span className="hidden shrink-0 rounded-pill border border-border px-2.5 py-0.5 text-xs text-text-muted lg:inline">
               {p.exam.title} · {formatExamUntil(p.exam.startsAt, p.now)}
@@ -241,6 +241,8 @@ export function StudyTopBar(p: TopBarProps) {
           {p.findOpen && geometry && (
             <PdfFindBar
               key="find"
+              initialQuery={p.findQuery}
+              session={p.findSession}
               geometry={geometry}
               status={p.findStatus}
               focusSignal={p.findFocus}
@@ -252,6 +254,42 @@ export function StudyTopBar(p: TopBarProps) {
         </AnimatePresence>
       </div>
     </motion.header>
+  );
+}
+
+/** The subject dot and "Subject · Title", shared with the loading bar so the two line up exactly. */
+function TitleLine({ color, subjectName, title, materialId }: { color: string; subjectName?: string; title: string; materialId: string }) {
+  return (
+    <>
+      <span className="size-2 shrink-0 rounded-pill" style={{ background: color }} aria-hidden />
+      <p className="min-w-0 truncate text-sm">
+        {subjectName && <span className="hidden text-text-muted sm:inline">{subjectName} · </span>}
+        {/* a ⌘K hit inside this PDF flies its title here (command-palette.tsx) */}
+        <ViewTransition name={studyTitleName(materialId)} share="morph-text" default="none">
+          <span className="font-medium">{title}</span>
+        </ViewTransition>
+      </p>
+    </>
+  );
+}
+
+/**
+ * The top bar's left half while Study is still loading, for a visit that knows its title in
+ * advance (a ⌘K hit). The navigation's commit only has the loading screen in it, so the title
+ * the hit flies into has to be there already; the real bar then takes its place pixel for pixel.
+ */
+export function StudyTopBarLoading({ color, subjectName, title, materialId }: { color: string; subjectName?: string; title: string; materialId: string }) {
+  return (
+    <header className="absolute inset-x-0 top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md" style={{ filter: "saturate(0.3)" }}>
+      <div className="relative flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-3">
+        <span className={iconBtn} aria-hidden>
+          ‹
+        </span>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <TitleLine color={color} subjectName={subjectName} title={title} materialId={materialId} />
+        </div>
+      </div>
+    </header>
   );
 }
 

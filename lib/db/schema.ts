@@ -7,6 +7,7 @@ import type {
   Material,
   MaterialGroup,
   Note,
+  PageText,
   Reminder,
   Semester,
   SlotException,
@@ -36,6 +37,7 @@ export class CadenceDB extends Dexie {
   exams!: EntityTable<Exam, "id">;
   deadlines!: EntityTable<Deadline, "id">;
   reminders!: EntityTable<Reminder, "id">;
+  pageText!: EntityTable<PageText, "id">;
 
   constructor(name = "cadence") {
     // Dexie 4 shares query results between live queries. Two live queries that run an
@@ -59,6 +61,11 @@ export class CadenceDB extends Dexie {
       exams: "id, subjectId, startsAt, status",
       deadlines: "id, subjectId, dueAt, done",
       reminders: "id, sourceId, [sourceType+sourceId]",
+    });
+    // v2 (stage 7b): the text of every PDF page, for ⌘K. Nothing else changes, and nothing in
+    // v1 data needs rewriting: the new table starts empty and is filled in the background.
+    this.version(2).stores({
+      pageText: "id, materialId, page",
     });
   }
 }
