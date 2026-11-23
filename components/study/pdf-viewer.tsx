@@ -1,8 +1,10 @@
 "use client";
 
+import { AnimatePresence, animate } from "motion/react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Highlight, HighlightRect } from "@/lib/db/types";
 import { PdfReadError } from "@/lib/materials/pdf";
+import { PANEL_MS, springs } from "@/lib/motion";
 import { HIGHLIGHT_COLORS, HIGHLIGHT_LABEL, toPdfRects, type HighlightColor } from "@/lib/study/highlights";
 import {
   anchorAt,
@@ -18,8 +20,10 @@ import {
 } from "@/lib/study/pages";
 import { openPdf, readPageSizes, type OpenPdf } from "@/lib/study/pdf-document";
 import type { PageMatch } from "@/lib/study/pdf-search";
+import { RAIL_W } from "@/lib/study/rail";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { PdfPage } from "./pdf-page";
+import { ThumbRail } from "./thumb-rail";
 import { usePdfFind, type FindQuery, type FindStatus } from "./use-pdf-find";
 
 export interface PdfViewerHandle {
@@ -57,6 +61,9 @@ export function PdfViewer({
   cacheKey,
   find,
   onFindStatus,
+  rail,
+  railOverlay,
+  onRailJumped,
   initialPage,
   zoom,
   padTop,
@@ -78,6 +85,12 @@ export function PdfViewer({
   /** the open ⌘F search, if any */
   find: FindQuery | null;
   onFindStatus: (status: FindStatus) => void;
+  /** the thumbnail rail is open */
+  rail: boolean;
+  /** phones: the rail covers the PDF's left edge instead of moving it over */
+  railOverlay: boolean;
+  /** a thumbnail was chosen (phones close the rail then) */
+  onRailJumped: () => void;
   initialPage: number;
   zoom: number;
   /** space reserved under the (auto-hiding) top bar */
@@ -97,8 +110,20 @@ export function PdfViewer({
   const scroller = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<OpenPdf | null>(null);
   const [sizes, setSizes] = useState<PageSize[] | null>(null);
-  const [width, setWidth] = useState(0);
-  const [settledWidth, setSettledWidth] = useState(0);
+  // the pane's width as measured; the column is that minus the gutters and, while the rail is
+  // open beside it, the rail
+  const [pane, setPane] = useState(0);
+  const [settledPane, setSettledPane] = useState(0);
+  const inset = rail && !railOverlay ? RAIL_W : 0;
+  // canvases redraw for the new width only once the rail's slide is over
+  const [settledInset, setSettledInset] = useState(inset);
+  useEffect(() => {
+    const id = setTimeout(() => setSettledInset(inset), PANEL_MS + SETTLE_MS);
+    return () => clearTimeout(id);
+  }, [inset]);
+  const columnFor = (w: number, gap: number) => (w > 0 ? Math.min(MAX_COLUMN, w - PAD_X * 2 - gap) : 0);
+  const width = columnFor(pane, inset);
+  const settledWidth = columnFor(settledPane, settledInset);
   const [win, setWin] = useState({ from: 1, to: 0 });
   const [flash, setFlash] = useState<{ page: number; n: number }>({ page: 0, n: 0 });
   const [popover, setPopover] = useState<Popover | null>(null);
@@ -141,13 +166,13 @@ export function PdfViewer({
     const ro = new ResizeObserver(([entry]) => {
       // a collapsed pane (Notes only) keeps its last layout, so the reader's place survives
       if (entry.contentRect.width < 160) return;
-      const w = Math.min(MAX_COLUMN, entry.contentRect.width - PAD_X * 2);
-      setWidth(w);
+      const w = entry.contentRect.width;
+      setPane(w);
       setDpr(canvasScale(window.devicePixelRatio));
       clearTimeout(settle);
       // first measurement renders at once; later ones wait for the resize to settle
-      setSettledWidth((prev) => (prev === 0 ? w : prev));
-      settle = setTimeout(() => setSettledWidth(w), SETTLE_MS);
+      setSettledPane((prev) => (prev === 0 ? w : prev));
+      settle = setTimeout(() => setSettledPane(w), SETTLE_MS);
     });
     ro.observe(el);
     return () => {
@@ -168,6 +193,8 @@ export function PdfViewer({
   // ---- scroll: one rAF per frame, state only when the window or page actually changes
   const layoutRef = useRef<ColumnLayout | null>(null);
   const lastPage = useRef(0);
+  // the reading page, as state, for the rail's outline
+  const [reading, setReading] = useState(initialPage);
   const seen = useRef(new Set<number>());
   const frame = useRef(0);
   const measure = () => {
@@ -181,6 +208,7 @@ export function PdfViewer({
     const page = currentPage(l, top, h);
     if (page !== lastPage.current) {
       lastPage.current = page;
+      setReading(page);
       cb.current.onPageChange(page);
     }
     const vis = visiblePages(l, top, h);
@@ -196,6 +224,9 @@ export function PdfViewer({
 
   // ---- keep the reader's place when the layout changes; jump to the last page the first time
   const prevLayout = useRef<ColumnLayout | null>(null);
+  const prevInset = useRef(inset);
+  const content = useRef<HTMLDivElement>(null);
+  const motionOk = useMotionAllowed();
   const placed = useRef(false);
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -205,9 +236,24 @@ export function PdfViewer({
       placed.current = true;
       el.scrollTop = scrollTopFor(layout, initialPage, 0, padTop);
     } else if (prevLayout.current && prevLayout.current !== layout) {
-      const anchor = anchorAt(prevLayout.current, el.scrollTop + padTop);
+      const prev = prevLayout.current;
+      const oldTop = el.scrollTop;
+      const anchor = anchorAt(prev, oldTop + padTop);
       el.scrollTop = scrollTopForAnchor(layout, anchor) - padTop;
+      // The rail opened or closed: the column re-laid out once, at its new width. Play that as a
+      // transform (PLAN_V2_MOTION §4): start the new layout scaled and shifted to look exactly like
+      // the old one around the page being read, then spring it home. Not when the PDF is zoomed
+      // wider than the pane (its sideways scroll makes "where it was" ambiguous).
+      if (prevInset.current !== inset && motionOk && content.current && el.scrollWidth <= el.clientWidth + 1) {
+        const i = anchor.page - 1;
+        const dx = (prevInset.current - inset) / 2;
+        const dy = prev.tops[i] - oldTop - (layout.tops[i] - el.scrollTop);
+        const s = prev.widths[i] / layout.widths[i];
+        content.current.style.transformOrigin = `${(pane - inset) / 2}px ${layout.tops[i]}px`;
+        animate(content.current, { x: [dx, 0], y: [dy, 0], scale: [s, 1] }, springs.panel);
+      }
     }
+    prevInset.current = inset;
     prevLayout.current = layout;
     measure();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -243,7 +289,6 @@ export function PdfViewer({
   }, [total, index, read, findPages, done]);
 
   // bring the current match into view: smoothly when it is near, at once when it is far
-  const motionOk = useMotionAllowed();
   const activePage = finder.active?.page ?? 0;
   const activeN = finder.active?.n ?? -1;
   const activeTop = activePage ? (finder.byPage.get(activePage)?.[activeN]?.top ?? 0) : 0;
@@ -264,18 +309,20 @@ export function PdfViewer({
     el.scrollTo({ top: target, behavior: near && motionOk ? "smooth" : "auto" });
   }, [activePage, activeN, activeTop, finder.ring, closing, padTop, motionOk, ready]);
 
+  const scrollToPage = (page: number, y?: number) => {
+    const el = scroller.current;
+    const l = layoutRef.current;
+    if (!el || !l) return;
+    const i = Math.min(l.tops.length, Math.max(1, page)) - 1;
+    const offset = y !== undefined ? Math.max(0, y * l.scales[i] - 96) : 0;
+    el.scrollTop = scrollTopFor(l, i + 1, offset, padTop);
+    setFlash((f) => ({ page: i + 1, n: f.n + 1 }));
+  };
+
   useImperativeHandle(
     ref,
     () => ({
-      scrollToPage(page, y) {
-        const el = scroller.current;
-        const l = layoutRef.current;
-        if (!el || !l) return;
-        const i = Math.min(l.tops.length, Math.max(1, page)) - 1;
-        const offset = y !== undefined ? Math.max(0, y * l.scales[i] - 96) : 0;
-        el.scrollTop = scrollTopFor(l, i + 1, offset, padTop);
-        setFlash((f) => ({ page: i + 1, n: f.n + 1 }));
-      },
+      scrollToPage,
       focus() {
         scroller.current?.focus({ preventScroll: true });
       },
@@ -283,7 +330,7 @@ export function PdfViewer({
         finder.step(dir);
       },
     }),
-    [padTop, finder],
+    // no list: the handle reads this render's finder and layout (it is cheap to rebuild)
   );
 
   // ---- selection → highlight / send-to-notes toolbar; click on a highlight → its menu
@@ -360,7 +407,7 @@ export function PdfViewer({
         style={{ overscrollBehavior: "contain", scrollPaddingTop: padTop }}
       >
         {pdf && layout && sizes ? (
-          <div className="relative" style={{ height: layout.total, minWidth: layout.widths[0] + PAD_X * 2 }}>
+          <div ref={content} className="relative" style={{ height: layout.total, minWidth: layout.widths[0] + PAD_X * 2, marginLeft: inset }}>
             {pages.map((p) => (
               <PdfPage
                 key={p}
@@ -388,6 +435,23 @@ export function PdfViewer({
           </div>
         )}
       </div>
+
+      <AnimatePresence>
+        {rail && pdf && sizes && (
+          <ThumbRail
+            key="rail"
+            doc={pdf.doc}
+            cacheKey={cacheKey}
+            sizes={sizes}
+            page={reading}
+            padTop={padTop}
+            onJump={(p) => {
+              scrollToPage(p);
+              onRailJumped();
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {popover && (
         <div

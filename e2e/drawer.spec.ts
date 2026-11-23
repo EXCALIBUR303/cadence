@@ -53,6 +53,7 @@ test("⌘J opens the drawer in PDF only, typing there survives a switch to split
   await topBar(page, "Notes drawer (⌘J)");
   await expect(page.getByRole("button", { name: "Notes drawer (⌘J)" })).toHaveAttribute("aria-expanded", "true");
   await expect(notes(page)).toContainText("Carnot cycle, typed in the drawer");
+  await expect(notes(page)).toBeFocused(); // the editor mounts with the drawer: type once it has the keyboard
   await page.keyboard.type(" and continued");
 
   // switching to split moves the one editor into the pane: nothing is lost

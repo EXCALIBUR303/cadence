@@ -48,7 +48,10 @@ describe("split snapping", () => {
     expect(parseStudyPrefs(null)).toEqual(DEFAULT_STUDY_PREFS);
     expect(parseStudyPrefs("{nope")).toEqual(DEFAULT_STUDY_PREFS);
     // prefs stored before stage 6 have no drawer width: they get the default
-    expect(parseStudyPrefs(JSON.stringify({ split: 50, layout: "notes", zoom: 1.3 }))).toEqual({ split: 50, layout: "notes", zoom: 1.3, drawer: DRAWER_DEFAULT });
+    expect(parseStudyPrefs(JSON.stringify({ split: 50, layout: "notes", zoom: 1.3 }))).toEqual({ split: 50, layout: "notes", zoom: 1.3, drawer: DRAWER_DEFAULT, rail: false });
+    // the thumbnail rail (stage 8) is hidden unless it was explicitly left open
+    expect(parseStudyPrefs(JSON.stringify({ rail: true })).rail).toBe(true);
+    expect(parseStudyPrefs(JSON.stringify({ rail: "yes" })).rail).toBe(false);
     expect(parseStudyPrefs(JSON.stringify({ split: 3, layout: "wide", zoom: 40 }))).toEqual(DEFAULT_STUDY_PREFS);
     expect(parseStudyPrefs(JSON.stringify({ split: 60, layout: "pdf", zoom: 1, drawer: 512 })).drawer).toBe(512);
     expect(parseStudyPrefs(JSON.stringify({ drawer: 5000 })).drawer).toBe(DRAWER_MAX);

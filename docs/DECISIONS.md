@@ -305,3 +305,21 @@ Design brief and plan: `docs/redesign/` (DESIGN_DIRECTION, INTERACTION_ARCHITECT
 
   Only the selected row carries the name, since one PDF can have two hits, and nothing flies when the PDF is already open (the name would be on screen twice). The e2e asserts the `study-…-title` group animates.
 - **Search reads the table each time ⌘K opens,** like the rest of the index. Fine at today's sizes (a 100-page PDF is about 100 short rows). If many long PDFs make opening ⌘K slow, the index should be kept between openings.
+
+## V2 — Thumbnail rail (stage 8, 2026-11-23)
+
+- **A column of page thumbnails down the PDF's left edge,** toggled by a top-bar button or ⌥⌘T. It is hidden until asked for, then remembered per PDF with the other Study prefs (`StudyPrefs.rail`; prefs saved before this stage keep it hidden). On phones (< 768 px) it is in the ⋯ menu, like Find, because the top bar has no room. In Notes only, the shortcut switches to a layout with the PDF and opens it.
+- **⌥⌘T, not the plan's ⌘⇧T.** Browsers keep ⌘⇧T for "reopen closed tab" and never hand it to the page, so it would have been a dead shortcut. It is listed in the `?` sheet.
+- **Virtualised like the PDF column** (`lib/study/rail.ts`, unit-tested): each cell is the page at 112 px wide, keeping its proportions, plus its number. Only the cells on screen and four either side exist. Scrolling a 100-page rail measured p95 16.8 ms per frame with no long tasks (e2e frame sampling, the same method and thresholds as the Register sweep).
+- **Thumbnails are drawn in idle time** (`components/study/thumb-rail.tsx`, `lib/study/thumbnails.ts`): one page per idle slot, the cells on screen first and then outwards from the reading page. They are JPEG object URLs in memory only, for the last two PDFs, and released after that. A thumbnail fades in over a still placeholder. There is no shimmer, because Study Mode has no looping animation (rule 4).
+- **The current page:** one outline (a shared `layoutId`) glides from thumbnail to thumbnail as you read, and the rail scrolls to keep it in view. It does not scroll while you are scrolling the rail yourself (1.5 s hands-off). Click or Enter jumps the PDF to a page.
+- **Keyboard:** ↑/↓/Home/End move between pages, with one tab stop for the whole rail. A focus move renders its target cell synchronously first. Otherwise a far jump (End) unmounted the focused cell before the new one existed, focus fell back to the page, and the next keys were lost.
+- **The PDF moves aside with a transform, not a stretch** (PLAN_V2_MOTION §4):
+  - Beside the rail the column is narrower, so it re-lays out once at its new width.
+  - That re-layout is played back as a FLIP: the new layout starts scaled and shifted to look exactly like the old one around the page being read, then springs home on `panel`.
+  - Every page has the same width, so one scale factor fits them all. Measured frame by frame, the first frame is within 1 px of the old position and the reading line doesn't move.
+  - The canvases redraw at the new size only after the slide.
+  - The FLIP is skipped when the PDF is zoomed wider than its pane, and with reduced motion (then it just re-lays out).
+- **Phones:** the rail covers the PDF's left edge instead of moving it over (there's no room to give), and closes after a jump.
+- **Hover:** a thumbnail lifts to 1.03 (pointer devices only, not with reduced motion). Nothing else in Study moves on hover.
+- **Seen once while checking this stage (stage 6 code, not changed here):** in `drawer.spec`, typing the instant the drawer's top-bar button was clicked lost the first two keys and put the rest at the start of the notes. It passed on retry and in about eight other runs. The test now waits for the editor to have focus before typing, as a person would. Why the cursor landed at the start that once is not yet known.

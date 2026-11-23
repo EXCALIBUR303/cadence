@@ -407,7 +407,14 @@ function Study({
     else withNotes((h) => h.focus());
   }, [closeDrawer, drawerOpen, layout, openDrawer, withNotes]);
 
-  // ---- keyboard: ⌘\ cycles layouts, ⌘J notes, ⌘F find, ⌘± zoom; any key brings the bar back
+  // ---- the thumbnail rail, remembered per PDF. On a phone it covers the PDF's edge and closes after a jump.
+  const railOpen = prefs.rail && layout !== "notes";
+  const toggleRail = useCallback(() => {
+    if (layout === "notes") savePrefs({ layout: narrow ? "pdf" : "split", rail: true });
+    else savePrefs({ rail: !prefs.rail });
+  }, [layout, narrow, prefs.rail, savePrefs]);
+
+  // ---- keyboard: ⌘\ cycles layouts, ⌘J notes, ⌘F find, ⌥⌘T pages, ⌘± zoom; any key brings the bar back
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       showBar();
@@ -420,6 +427,10 @@ function Study({
       } else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "j") {
         e.preventDefault();
         toggleNotes();
+      } else if (mod && e.altKey && !e.shiftKey && e.code === "KeyT") {
+        // ⌥⌘T, not the plan's ⌘⇧T: browsers keep ⌘⇧T (reopen a closed tab) and never pass it to the page
+        e.preventDefault();
+        toggleRail();
       } else if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
         if (layout === "notes") return; // no PDF on screen: the browser's own find, over the notes
         e.preventDefault();
@@ -441,7 +452,7 @@ function Study({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeFind, findOpen, findStep, layout, narrow, openFind, prefs.zoom, savePrefs, setLayout, showBar, toggleNotes]);
+  }, [closeFind, findOpen, findStep, layout, narrow, openFind, prefs.zoom, savePrefs, setLayout, showBar, toggleNotes, toggleRail]);
 
   // ---- PDF ↔ notes
   const jumpTo = useCallback(
@@ -546,6 +557,8 @@ function Study({
         onLayout={setLayout}
         drawerOpen={host === "drawer"}
         onDrawer={toggleNotes}
+        railOpen={railOpen}
+        onRail={toggleRail}
         findOpen={findOpen}
         findQuery={find?.query ?? ""}
         findSession={find?.session ?? 0}
@@ -590,6 +603,11 @@ function Study({
               cacheKey={material.id}
               find={layout === "notes" ? null : find}
               onFindStatus={setFindStatus}
+              rail={railOpen}
+              railOverlay={narrow}
+              onRailJumped={() => {
+                if (narrow) savePrefs({ rail: false });
+              }}
               initialPage={startPage}
               zoom={prefs.zoom}
               padTop={BAR_H + 16}

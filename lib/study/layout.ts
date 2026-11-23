@@ -41,6 +41,8 @@ export interface StudyPrefs {
   zoom: number;
   /** width of the notes drawer in PDF-only layout, in px (PLAN_V2 §3.4) */
   drawer: number;
+  /** the thumbnail rail is open (PLAN_V2 §3.5): hidden until asked for, then remembered */
+  rail: boolean;
 }
 
 /* ------------------------------------------------------------ notes drawer */
@@ -69,7 +71,7 @@ export function editorHost(layout: StudyLayout, drawerOpen: boolean): "panel" | 
   return drawerOpen ? "drawer" : null;
 }
 
-export const DEFAULT_STUDY_PREFS: StudyPrefs = { split: SPLIT_DEFAULT, layout: "split", zoom: 1, drawer: DRAWER_DEFAULT };
+export const DEFAULT_STUDY_PREFS: StudyPrefs = { split: SPLIT_DEFAULT, layout: "split", zoom: 1, drawer: DRAWER_DEFAULT, rail: false };
 export const ZOOM_STEPS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2] as const;
 
 export function stepZoom(zoom: number, dir: 1 | -1): number {
@@ -92,7 +94,9 @@ export function parseStudyPrefs(raw: string | null | undefined): StudyPrefs {
     const zoom = typeof v.zoom === "number" && v.zoom >= ZOOM_STEPS[0] && v.zoom <= ZOOM_STEPS[ZOOM_STEPS.length - 1] ? v.zoom : 1;
     // prefs saved before stage 6 have no drawer width
     const drawer = typeof v.drawer === "number" && Number.isFinite(v.drawer) ? clampDrawer(v.drawer) : DRAWER_DEFAULT;
-    return { split, layout, zoom, drawer };
+    // prefs saved before stage 8 have no rail: it stays hidden
+    const rail = v.rail === true;
+    return { split, layout, zoom, drawer, rail };
   } catch {
     return DEFAULT_STUDY_PREFS;
   }

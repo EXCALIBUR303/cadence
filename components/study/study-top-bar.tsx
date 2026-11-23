@@ -11,6 +11,7 @@ import { formatExamUntil } from "@/lib/schedule/format";
 import { useTransition } from "@/lib/use-transition";
 import { NOTES_DRAWER_ID } from "./notes-drawer";
 import { FIND_BAR_ID, PdfFindBar, SearchIcon, type FindGeometry } from "./pdf-find-bar";
+import { THUMB_RAIL_ID } from "./thumb-rail";
 import type { FindStatus } from "./use-pdf-find";
 import { PulseDot } from "./study-presence";
 
@@ -40,6 +41,9 @@ export interface TopBarProps {
   /** PDF-only layout: the notes drawer's state and its toggle (⌘J) */
   drawerOpen: boolean;
   onDrawer: () => void;
+  /** the thumbnail rail (⌥⌘T) */
+  railOpen: boolean;
+  onRail: () => void;
   /** ⌘F: whether the search bar is open, its status, and its controls */
   findOpen: boolean;
   /** what the search holds when the bar opens (a ⌘K hit opens it already filled), and which opening this is */
@@ -139,6 +143,20 @@ export function StudyTopBar(p: TopBarProps) {
 
         {p.layout !== "notes" && !p.narrow && (
           <button
+            type="button"
+            onClick={p.onRail}
+            aria-expanded={p.railOpen}
+            aria-controls={p.railOpen ? THUMB_RAIL_ID : undefined}
+            aria-label="Page thumbnails (⌥⌘T)"
+            title={`${p.railOpen ? "Hide" : "Show"} page thumbnails — ⌥⌘T`}
+            className={`${iconBtn} shrink-0 ${p.railOpen ? "bg-surface-2 text-text" : ""}`}
+          >
+            <RailIcon />
+          </button>
+        )}
+
+        {p.layout !== "notes" && !p.narrow && (
+          <button
             ref={magnifier}
             type="button"
             onClick={() => p.onFind(!p.findOpen)}
@@ -207,6 +225,9 @@ export function StudyTopBar(p: TopBarProps) {
                 <>
                   <Dropdown.Item className={menuItem} onSelect={() => (findFromMenu.current = true)}>
                     Find in PDF
+                  </Dropdown.Item>
+                  <Dropdown.Item className={menuItem} onSelect={p.onRail}>
+                    {p.railOpen ? "Hide page thumbnails" : "Page thumbnails"}
                   </Dropdown.Item>
                   <Dropdown.Separator className="my-1.5 h-px bg-border" />
                 </>
@@ -361,6 +382,14 @@ function PdfIcon() {
     <svg {...svg}>
       <rect x="3.5" y="2" width="9" height="12" rx="1.5" />
       <path d="M6 5.5h4M6 8h4M6 10.5h2.5" />
+    </svg>
+  );
+}
+function RailIcon() {
+  return (
+    <svg {...svg}>
+      <rect x="2" y="3" width="12" height="10" rx="2" />
+      <path d="M6.5 3v10M3.75 5.5h1M3.75 8h1M3.75 10.5h1" />
     </svg>
   );
 }

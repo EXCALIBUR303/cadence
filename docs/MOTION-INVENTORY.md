@@ -135,6 +135,15 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Choosing a hit: the row's title flies into Study's top bar while the page changes; the palette hides in the same frame | React `<ViewTransition share="morph-text">`, named `studyTitleName(id)` on the selected row, on the top bar and on its loading twin | `command-palette.tsx`, `study-top-bar.tsx` |
 | The page opens on the hit, which gets the ⌘F ring (scale 1.15 → 1, 220 ms) | the stage 7 find, opened with the hit's words | `study-screen.tsx` |
 
+### Thumbnail rail (V2 stage 8)
+| Animation | How | File |
+|---|---|---|
+| The rail slides in from the left on `panel`, out at 70% (reduced motion: 120 ms fade) | `surfaceMotion.rail` (`useSurface("rail")`) | `thumb-rail.tsx`, `lib/surfaces.ts` |
+| The PDF column moves aside: re-laid out once, played back as a FLIP (scale + shift) on `panel`; skipped with reduced motion or when zoomed wider than the pane | Motion `animate()` on the column's content | `pdf-viewer.tsx` |
+| A thumbnail fades in (160 ms) over its still placeholder when drawn | CSS `.thumb-img img[data-loaded]` | `globals.css` |
+| The current-page outline glides between thumbnails as you read | `layoutId` + `layoutScroll` on the rail, `springs.settle` | `thumb-rail.tsx` |
+| Hover lifts a thumbnail to 1.03 (pointer devices, not with reduced motion) | CSS transform, 150 ms | `globals.css` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

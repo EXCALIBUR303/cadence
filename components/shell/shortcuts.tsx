@@ -37,6 +37,7 @@ const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: str
       { keys: ["⌘", "J"], what: "Notes drawer beside the PDF (in split: hop between PDF and notes)" },
       { keys: ["⌘", "F"], what: "Find in the PDF (Enter next, Shift+Enter previous, Esc closes)" },
       { keys: ["⌘", "G"], what: "Next match while searching (⌘⇧G previous)" },
+      { keys: ["⌥", "⌘", "T"], what: "Page thumbnails beside the PDF" },
       { keys: ["⌘", "+"], what: "Zoom in (⌘− zooms out)" },
     ],
   },

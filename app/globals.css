@@ -591,6 +591,36 @@ html[data-motion="reduced"] .pdf-canvas-in {
 [data-color="hl-pink"] { background: oklch(0.82 0.13 0 / 0.5); }
 .hl-swatch[data-color] { opacity: 1; filter: saturate(1.4); }
 
+/* Thumbnail rail (PLAN_V2_MOTION §4): a thumbnail fades in over its placeholder when drawn, and
+   only thumbnails lift a little on hover (never text). Study stays still otherwise (rule 4). */
+.thumb-img img {
+  opacity: 0;
+  transition: opacity 160ms linear;
+}
+.thumb-img img[data-loaded] {
+  opacity: 1;
+}
+.thumb-img {
+  transition: transform 150ms var(--ease-out-expo, ease-out);
+}
+@media (hover: hover) {
+  .thumb:hover .thumb-img {
+    transform: scale(1.03);
+  }
+}
+html[data-motion="reduced"] .thumb-img,
+html[data-motion="reduced"] .thumb-img img {
+  transition: none;
+}
+html[data-motion="reduced"] .thumb:hover .thumb-img {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb-img,
+  .thumb-img img { transition: none; }
+  .thumb:hover .thumb-img { transform: none; }
+}
+
 /* the ⌘F bar is itself the field: the focus cue is its border, not a box inside it (the bar's
    clip-path would cut an outline drawn outside it anyway) */
 .find-bar input:focus-visible {
