@@ -17,7 +17,10 @@ import { QuickAddHost } from "./quick-add-host";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
-import { CheckIcon, MoreIcon, NavScheduleIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon, StarIcon, UserIcon } from "./icons";
+import { CheckIcon, GearIcon, MoreIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
+import { Sidebar } from "./sidebar";
+import { Wordmark } from "./wordmark";
+import { useStudyLink } from "@/lib/study/use-study-link";
 
 const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon } as const;
 
@@ -26,12 +29,13 @@ const menu =
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
 
-function NavLinks({ className = "", stacked = false }: { className?: string; stacked?: boolean }) {
+/** The phone's bottom bar: three destinations and More (the sidebar's job on wider screens). */
+function Dock() {
   const pathname = usePathname();
   const spring = useTransition("snappy");
-  const id = useId(); // desktop + mobile navs both mount; keep their indicators separate
+  const id = useId();
   return (
-    <nav aria-label="Main" className={`flex items-center gap-1 ${className}`}>
+    <nav aria-label="Main" className="flex items-center justify-around gap-1">
       {NAV.map((n) => {
         const active = isActive(pathname, n.href);
         const Icon = NAV_ICON[n.href];
@@ -40,9 +44,7 @@ function NavLinks({ className = "", stacked = false }: { className?: string; sta
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={`relative flex items-center rounded-pill text-sm transition-colors ${
-              stacked ? "flex-col gap-0.5 px-5 py-1 text-xs" : "gap-2 px-3.5 py-1.5"
-            } ${active ? "text-text" : "text-text-muted hover:text-text"}`}
+            className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-pill px-5 py-1 text-xs transition-colors ${active ? "text-text" : "text-text-muted hover:text-text"}`}
           >
             {active && (
               <motion.span
@@ -52,11 +54,12 @@ function NavLinks({ className = "", stacked = false }: { className?: string; sta
                 transition={spring}
               />
             )}
-            <Icon width={stacked ? 20 : 16} height={stacked ? 20 : 16} />
-            <span className={stacked ? undefined : "sr-only lg:not-sr-only"}>{n.label}</span>
+            <Icon width={20} height={20} />
+            <span>{n.label}</span>
           </Link>
         );
       })}
+      <Settings more />
     </nav>
   );
 }
@@ -69,8 +72,10 @@ function QuickAdd() {
     { label: "Upload PDFs", kind: "upload" },
     { label: "Subject", kind: "subject" },
   ];
+  const open = useShell((s) => s.quickAddMenuOpen);
+  const setOpen = useShell((s) => s.setQuickAddMenuOpen);
   return (
-    <Dropdown.Root>
+    <Dropdown.Root open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger
         aria-label="Quick add"
         className="grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
@@ -127,23 +132,50 @@ function SunSettings() {
 }
 
 /**
- * Settings (≥ md), or on phones "More": the same menu with search on top, because the phone
- * header has room for one row only (wordmark · Pulse · + · More, ≤ 64 px).
+ * Settings: the gear in the sidebar's profile block (md and up), or on phones "More", the last
+ * item of the bottom bar: the same menu with Study and search on top, because the phone has no
+ * sidebar and no room in the top bar for them.
  */
-function Settings({ more = false, className = "" }: { more?: boolean; className?: string }) {
+function Settings({ more = false }: { more?: boolean }) {
   const { mode, setMode, reducedMotion, setReducedMotion } = usePrefs();
+  const study = useStudyLink();
   return (
     <Dropdown.Root>
       <Dropdown.Trigger
         aria-label={more ? "More" : "Settings"}
-        className={`grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text ${className}`}
+        className={
+          more
+            ? "relative flex min-h-11 flex-col items-center gap-0.5 rounded-pill px-5 py-1 text-xs text-text-muted transition-colors hover:text-text"
+            : "grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        }
       >
-        {more ? <MoreIcon /> : <UserIcon />}
+        {more ? (
+          <>
+            <MoreIcon width={20} height={20} />
+            <span>More</span>
+          </>
+        ) : (
+          <GearIcon />
+        )}
       </Dropdown.Trigger>
       <Dropdown.Portal>
-        <Dropdown.Content align="end" sideOffset={8} collisionPadding={12} className={menu}>
+        <Dropdown.Content
+          align={more ? "end" : "start"}
+          side={more ? "top" : "right"}
+          sideOffset={8}
+          collisionPadding={12}
+          className={menu}
+        >
           {more && (
             <>
+              <Dropdown.Item asChild className={menuItem}>
+                <Link href={study.href}>
+                  <span className="flex items-center gap-2.5">
+                    <NavStudyIcon width={15} height={15} />
+                    {study.resumable ? "Study" : "Study: open a PDF"}
+                  </span>
+                </Link>
+              </Dropdown.Item>
               <Dropdown.Item className={menuItem} onSelect={() => useShell.getState().setPaletteOpen(true)}>
                 <span className="flex items-center gap-2.5">
                   <SearchIcon width={15} height={15} />
@@ -199,8 +231,9 @@ function Settings({ more = false, className = "" }: { more?: boolean; className?
 }
 
 /**
- * Three destinations, a Pulse that's always present, ⌘K and Quick Add.
- * No sidebar tree (blueprint §A1). Below `md` the nav moves to a bottom bar.
+ * The shell (docs/v3/ARCHITECTURE.md §6.1): a dark sidebar on tablets and desktops, a top bar with
+ * the live Pulse, search, theme and Quick add, and below `md` a bottom bar. The top bar's wordmark
+ * is only for phones; wider screens have it in the sidebar.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const setPaletteOpen = useShell((s) => s.setPaletteOpen);
@@ -208,7 +241,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const revealed = useShell((s) => s.chromeRevealed);
   const hidden = isChromeHidden(pathname, revealed);
   const drop = useTransition("gentle");
-  // Header keeps its space while hidden, so the page below never shifts when it drops in.
+  // The top bar keeps its space while hidden, so the page below never shifts when it drops in.
   const chrome = {
     initial: false as const,
     animate: hidden ? { y: "-110%", opacity: 0 } : { y: "0%", opacity: 1 },
@@ -224,67 +257,69 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      {/* shell-header / shell-dock: named in globals.css so page transitions slide under them */}
-      <motion.header {...chrome} className="shell-header sticky top-0 z-30 border-b border-border bg-bg">
-        {/* One row at every width. Phones: wordmark · Pulse (fills the middle) · + · More. */}
-        <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
-          <div className="flex items-center gap-6">
-            <Link href="/today" className="flex items-baseline gap-1.5 font-display text-[1.3rem] leading-none tracking-tight min-[380px]:text-[1.45rem] md:text-[1.7rem]" style={{ fontWeight: 480 }}>
-              Cadence
-              <StarIcon width={11} height={11} className="relative -top-2 text-accent" />
-            </Link>
-            <NavLinks className="hidden md:flex" />
-          </div>
+      <div className="flex min-h-dvh flex-1">
+        <Sidebar
+          hidden={hidden}
+          settings={<Settings />}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* shell-header / shell-dock / shell-sidebar: named in globals.css so page transitions slide under them */}
+          <motion.header {...chrome} className="shell-header sticky top-0 z-30 border-b border-border bg-bg">
+            {/* One row at every width. Phones: wordmark · Pulse (fills the middle) · +. */}
+            <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
+              <div className="flex items-center gap-6">
+                <Wordmark className="text-[1.3rem] min-[380px]:text-[1.45rem] md:hidden" />
+              </div>
 
-          <div className="min-w-0">
-            <Pulse />
-          </div>
+              <div className="min-w-0">
+                <Pulse />
+              </div>
 
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="hidden h-9 items-center gap-2 whitespace-nowrap rounded-pill border border-border bg-surface-1 pl-3 pr-2 text-sm text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted lg:flex"
-            >
-              <SearchIcon width={15} height={15} />
-              Search or jump
-              <kbd className="tabular rounded-chip border border-border px-1.5 text-xs">⌘K</kbd>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Open command palette"
-              className="hidden size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted md:grid lg:hidden"
-            >
-              <SearchIcon />
-            </button>
-            <div className="hidden md:contents">
-              <ThemeToggle />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  className="hidden h-9 items-center gap-2 whitespace-nowrap rounded-pill border border-border bg-surface-1 pl-3 pr-2 text-sm text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted lg:flex"
+                >
+                  <SearchIcon width={15} height={15} />
+                  Search or jump
+                  <kbd className="tabular rounded-chip border border-border px-1.5 text-xs">⌘K</kbd>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  aria-label="Open command palette"
+                  className="hidden size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted md:grid lg:hidden"
+                >
+                  <SearchIcon />
+                </button>
+                <div className="hidden md:contents">
+                  <ThemeToggle />
+                </div>
+                <QuickAdd />
+              </div>
             </div>
-            <QuickAdd />
-            <Settings className="hidden md:grid" />
-            <Settings more className="md:hidden" />
-          </div>
-        </div>
-      </motion.header>
+          </motion.header>
 
-      {/* Full width and clipped sideways, so decoration that reaches past the column (the rings
-          behind Today's dial) is cut at the window edge, never adds sideways scroll. */}
-      <main id="main" className="w-full flex-1 overflow-x-clip">
-        <div className={`mx-auto w-full max-w-[1240px] px-4 pt-8 sm:px-8 ${isActive(pathname, "/today") ? "pb-28 md:pb-14" : "pb-8"}`}>{children}</div>
-      </main>
-      {!hidden && !isActive(pathname, "/today") && (
-        <footer className="mx-auto flex w-full max-w-[1240px] justify-start px-4 pb-28 sm:px-8 md:pb-10">
-          <StorageBadge />
-        </footer>
-      )}
+          {/* Full width and clipped sideways, so decoration that reaches past the column (the rings
+              behind Today's dial) is cut at the window edge, never adds sideways scroll. */}
+          <main id="main" className="w-full flex-1 overflow-x-clip">
+            <div className={`mx-auto w-full max-w-[1240px] px-4 pt-8 sm:px-8 ${isActive(pathname, "/today") ? "pb-28 md:pb-14" : "pb-8"}`}>{children}</div>
+          </main>
+          {!hidden && !isActive(pathname, "/today") && (
+            <footer className="mx-auto flex w-full max-w-[1240px] justify-start px-4 pb-28 sm:px-8 md:pb-10">
+              <StorageBadge />
+            </footer>
+          )}
+        </div>
+      </div>
 
       <motion.div
         {...chrome}
         animate={hidden ? { y: "110%", opacity: 0 } : { y: "0%", opacity: 1 }}
         className="shell-dock fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg px-4 py-2 md:hidden"
       >
-        <NavLinks className="justify-around" stacked />
+        <Dock />
       </motion.div>
 
       <CommandPalette />

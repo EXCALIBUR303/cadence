@@ -116,7 +116,7 @@ test("Study: subject notes, the notes drawer, ⌘F and the rail", async () => {
   await s.shot("48-study-thumbnail-rail");
   // the subject's own notes page
   await s.page.goto("/subjects");
-  await s.page.locator('a[href^="/subjects/"]').first().click();
+  await s.page.locator('main a[href^="/subjects/"]').first().click();
   await s.page.waitForURL(/\/subjects\/[^/]+$/);
   await s.page.getByRole("link", { name: "Subject notes" }).click();
   await expect(s.page.getByRole("textbox", { name: /^Notes for / })).toBeVisible();

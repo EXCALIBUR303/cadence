@@ -60,7 +60,7 @@ async function session(opts: { video?: boolean; width?: number; height?: number 
   /** Subjects → first subject → upload PDFs → wait for the cards. */
   const uploadPdfs = async (files: Array<ReturnType<typeof pdf>>) => {
     await go("/subjects", 800);
-    await page.locator('a[href^="/subjects/"]').first().click();
+    await page.locator('main a[href^="/subjects/"]').first().click();
     await page.waitForURL(/\/subjects\/[^/]+$/);
     await settle(600);
     await page.locator('input[type="file"]').first().setInputFiles(files);
@@ -346,7 +346,7 @@ test("recording: navigation chain", async () => {
   await s.go("/today", 1500);
   await page.getByRole("link", { name: "Subjects" }).first().click();
   await s.settle(1400);
-  await page.locator('a[href^="/subjects/"]').first().click();
+  await page.locator('main a[href^="/subjects/"]').first().click();
   await s.settle(1600);
   await page.getByRole("link", { name: "Open Unit 4 - Entropy" }).click();
   await page.waitForURL(/\/study\//);

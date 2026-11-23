@@ -18,6 +18,7 @@ const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: str
       { keys: ["G", "T"], then: true, what: "Go to Today" },
       { keys: ["G", "S"], then: true, what: "Go to Subjects" },
       { keys: ["G", "C"], then: true, what: "Go to Schedule" },
+      { keys: ["N"], what: "Quick add (deadline, exam, extra class, PDFs, subject)" },
       { keys: ["?"], what: "Show this sheet" },
     ],
   },
@@ -70,6 +71,12 @@ export function Shortcuts() {
       if (!(isPlainKey(e) || e.key === "?") || isTypingTarget(e.target)) return;
       // a dialog (palette, quick add, backup…) owns the keyboard while it is open
       if (document.querySelector('[role="dialog"][data-state="open"]') && !useShell.getState().shortcutsOpen) return;
+      if ((e.key === "n" || e.key === "N") && !useShell.getState().shortcutsOpen) {
+        armed.current = null;
+        e.preventDefault();
+        useShell.getState().setQuickAddMenuOpen(true);
+        return;
+      }
       const r = nextChord(armed.current, e.key, Date.now());
       armed.current = r.armedAt;
       if (r.help) {

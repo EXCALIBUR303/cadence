@@ -59,7 +59,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.goto("/subjects");
       await page.waitForTimeout(600);
       await audit(page, `subjects ${theme}`);
-      await page.locator('a[href^="/subjects/"]').first().click();
+      await page.locator('main a[href^="/subjects/"]').first().click();
       await page.waitForURL(/\/subjects\/[^/]+$/);
       await page.waitForTimeout(600);
       await audit(page, `subject page ${theme}`);

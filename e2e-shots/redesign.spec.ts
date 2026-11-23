@@ -91,7 +91,7 @@ for (const theme of THEMES) {
     await s.setTheme(theme);
     await s.go("/subjects", 1500);
     await s.shot(`subjects-${theme}`, true);
-    await s.page.locator('a[href^="/subjects/"]').first().click();
+    await s.page.locator('main a[href^="/subjects/"]').first().click();
     await s.page.waitForURL(/\/subjects\/[^/]+$/);
     await s.settle(1200);
     await s.shot(`subject-space-${theme}`, true);
@@ -111,7 +111,7 @@ for (const theme of THEMES) {
     await s.go("/today", 1800);
     await s.shot(`today-fresh-${theme}`, true);
     await s.go("/subjects", 800);
-    await s.page.locator('a[href^="/subjects/"]').first().click();
+    await s.page.locator('main a[href^="/subjects/"]').first().click();
     await s.page.waitForURL(/\/subjects\/[^/]+$/);
     await s.settle(600);
     await s.page.locator('input[type="file"]').first().setInputFiles(pdf("Unit 4 - Entropy", 12));

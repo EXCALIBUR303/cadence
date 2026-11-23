@@ -89,22 +89,23 @@ test("sweeping the pointer across the Register keeps frames inside 16.7 ms", asy
 
 test("Tab visits Today top to bottom, and every stop has a name", async ({ page }) => {
   await seedToday(page);
-  const stops: { name: string; top: number }[] = [];
+  const stops: { name: string; top: number; chrome: boolean }[] = [];
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press("Tab");
     const s = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const name = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? "";
-      return { name, top: Math.round(el.getBoundingClientRect().top + window.scrollY), tag: el.tagName };
+      // the sidebar and the top bar come first in the tab order and have their own order
+      return { name, top: Math.round(el.getBoundingClientRect().top + window.scrollY), tag: el.tagName, chrome: !!el.closest("aside, header") };
     });
     if (!s) continue;
     expect(s.name, `stop ${i} (${s.tag}) has no name`).not.toBe("");
-    stops.push({ name: s.name, top: s.top });
+    stops.push({ name: s.name, top: s.top, chrome: s.chrome });
   }
   console.log("TAB " + stops.map((s) => `${s.top}:${s.name.slice(0, 22)}`).join(" | "));
-  // after the header, the reading order never jumps back up the page by more than a row
-  const afterHeader = stops.filter((s) => s.top > 120);
+  // after the sidebar and the top bar, the reading order never jumps back up the page by more than a row
+  const afterHeader = stops.filter((s) => !s.chrome && s.top > 120);
   for (let i = 1; i < afterHeader.length; i++) expect(afterHeader[i].top, `${afterHeader[i].name} comes after ${afterHeader[i - 1].name}`).toBeGreaterThanOrEqual(afterHeader[i - 1].top - 130);
 });
 

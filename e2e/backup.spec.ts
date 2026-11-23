@@ -32,7 +32,7 @@ test("export a backup, lose the data, and restore it", async ({ page }) => {
   await page.getByRole("button", { name: "Wipe all data" }).click();
   await expect(page.getByText("Wiped", { exact: true })).toBeVisible(); // the wipe is async: wait for it
   await page.goto("/subjects");
-  await expect(page.locator('a[href^="/subjects/"]')).toHaveCount(0); // nothing left
+  await expect(page.locator('main a[href^="/subjects/"]')).toHaveCount(0); // nothing left
 
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByPlaceholder(/Search subjects/).fill("backup");
@@ -48,6 +48,6 @@ test("export a backup, lose the data, and restore it", async ({ page }) => {
   await page.mouse.up();
 
   await page.goto("/subjects");
-  await page.locator('a[href^="/subjects/"]').first().click();
+  await page.locator('main a[href^="/subjects/"]').first().click();
   await expect(page.getByRole("link", { name: "Open Keep me safe" })).toBeVisible();
 });

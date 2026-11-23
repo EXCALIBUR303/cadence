@@ -19,7 +19,7 @@ export function samplePdf(title: string, pages: number, marks?: Marks): { name: 
 export async function uploadFirstPdf(page: Page, title = "Entropy notes", pages = 60, marks?: Marks) {
   await page.goto("/subjects");
   await page.getByRole("link", { name: /Open .*|.+/ }).first().waitFor();
-  await page.locator('a[href^="/subjects/"]').first().click();
+  await page.locator('main a[href^="/subjects/"]').first().click();
   await page.waitForURL(/\/subjects\/[^/]+$/);
   await page.locator('input[type="file"]').first().setInputFiles(samplePdf(title, pages, marks));
   const card = page.getByRole("link", { name: `Open ${title}` });

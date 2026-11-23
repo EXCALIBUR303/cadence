@@ -82,6 +82,21 @@ export const NavScheduleIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+/** An open book with a pen nib: Study. */
+export const NavStudyIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M3.5 6.5C5.5 5 8.5 4.8 12 6.5c3.5-1.7 6.5-1.5 8.5 0V19c-2-1.5-5-1.7-8.5 0-3.5-1.7-6.5-1.5-8.5 0z" />
+    <path d="M12 6.5V19" />
+  </svg>
+);
+
+export const GearIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18" />
+  </svg>
+);
+
 export const SunIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="4" />

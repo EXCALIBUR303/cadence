@@ -23,6 +23,9 @@ type ShellState = {
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
   togglePalette: () => void;
+  /** The quick-add menu itself (the `+` in the top bar); `N` opens it. */
+  quickAddMenuOpen: boolean;
+  setQuickAddMenuOpen: (open: boolean) => void;
   /** Which quick-add dialog is open (from the header menu or ⌘K). */
   quickAdd: QuickAddKind | null;
   setQuickAdd: (kind: QuickAddKind | null) => void;
@@ -45,6 +48,8 @@ export const useShell = create<ShellState>((set) => ({
   paletteOpen: false,
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   togglePalette: () => set((s) => ({ paletteOpen: !s.paletteOpen })),
+  quickAddMenuOpen: false,
+  setQuickAddMenuOpen: (quickAddMenuOpen) => set({ quickAddMenuOpen }),
   quickAdd: null,
   setQuickAdd: (quickAdd) => set({ quickAdd }),
   editDeadlineId: null,

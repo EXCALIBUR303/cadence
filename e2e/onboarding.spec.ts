@@ -32,7 +32,7 @@ test("a first-time visitor sets up Cadence and lands on a populated Today", asyn
   await page.waitForURL("**/today");
   await expect(page.getByText("Asha").first()).toBeVisible();
   await page.getByRole("link", { name: "Subjects" }).first().click();
-  await expect(page.locator('a[href^="/subjects/"]').first()).toBeVisible();
+  await expect(page.locator('main a[href^="/subjects/"]').first()).toBeVisible();
 });
 
 test("a returning visitor skips onboarding", async ({ page }) => {

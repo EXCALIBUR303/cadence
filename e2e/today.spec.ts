@@ -232,23 +232,29 @@ test.describe("responsive", () => {
     expect(Math.abs(box.x + box.width / 2 - 375 / 2)).toBeLessThan(4); // centred
   });
 
-  test("on a phone the header is one row, ≤ 64 px, and More holds search, theme and settings", async ({ page }) => {
+  test("on a phone the header is one row, ≤ 64 px, and More (in the bottom bar) holds Study, search, theme and settings", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedBusyToday(page);
     const header = page.locator("header").first();
     expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
-    // Pulse, + and More all sit on the same row
+    // the wordmark, Pulse and + sit on the same row
     const tops = await Promise.all(
-      [page.locator("[data-pulse]"), page.getByRole("button", { name: "Quick add" }), page.getByRole("button", { name: "More" })].map(async (l) => {
+      [page.getByRole("link", { name: "Cadence, Today" }), page.locator("[data-pulse]"), page.getByRole("button", { name: "Quick add" })].map(async (l) => {
         const b = (await l.boundingBox())!;
         return b.y + b.height / 2;
       }),
     );
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
 
-    // keyboard: More opens with Enter, and search is its first item
+    // More is the last item of the bottom bar, there is no sidebar, and no Settings gear
+    const dock = page.locator(".shell-dock");
+    await expect(dock.getByRole("link")).toHaveCount(3);
+    await expect(page.getByRole("button", { name: "Settings" })).toHaveCount(0);
+
+    // keyboard: More opens with Enter; Study and search are its first items
     await page.getByRole("button", { name: "More" }).focus();
     await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: /^Study/ })).toBeVisible();
     await expect(page.getByRole("menuitemradio", { name: /Auto/ })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Keyboard shortcuts" })).toBeVisible();
     await page.getByRole("menuitem", { name: "Search or jump" }).click();

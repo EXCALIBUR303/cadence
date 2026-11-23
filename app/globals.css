@@ -194,6 +194,17 @@
 [data-accent="teal"] {
   --accent: var(--accent-teal);
 }
+/* A dark subtree (the sidebar, the landing's sky panel) re-declares --accent from the base block,
+   which would reset the student's chosen accent inside it. Point it back. */
+[data-accent="terracotta"] [data-theme="dark"] {
+  --accent: var(--accent-terracotta);
+}
+[data-accent="rose"] [data-theme="dark"] {
+  --accent: var(--accent-rose);
+}
+[data-accent="teal"] [data-theme="dark"] {
+  --accent: var(--accent-teal);
+}
 
 /* ---- Tailwind theme bridge ------------------------------------------------ */
 @theme inline {
@@ -559,17 +570,23 @@ html:not([data-theme-swap]) .shell-header {
 html:not([data-theme-swap]) .shell-dock {
   view-transition-name: shell-dock;
 }
+html:not([data-theme-swap]) .shell-sidebar {
+  view-transition-name: shell-sidebar;
+}
 ::view-transition-group(shell-header),
-::view-transition-group(shell-dock) {
+::view-transition-group(shell-dock),
+::view-transition-group(shell-sidebar) {
   animation: none;
   z-index: 10;
 }
 ::view-transition-old(shell-header),
-::view-transition-old(shell-dock) {
+::view-transition-old(shell-dock),
+::view-transition-old(shell-sidebar) {
   display: none;
 }
 ::view-transition-new(shell-header),
-::view-transition-new(shell-dock) {
+::view-transition-new(shell-dock),
+::view-transition-new(shell-sidebar) {
   animation: none;
 }
 
