@@ -336,7 +336,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
       {photoError && <p role="alert" className="text-sm text-urgency-now">{photoError}</p>}
       <p className="text-sm text-text-muted" aria-live="polite">
         {aligning
-          ? "Drag the photo until its grid sits on this one. Drag the corner dot to resize (Shift to stretch). ⌘/Ctrl + scroll zooms."
+          ? "Drag the photo onto the grid, then drag each corner dot onto the same corner of your timetable: a photo taken at an angle comes out square. Corners snap to the grid's lines (hold Alt/Option to place one freely). ⌘/Ctrl + scroll zooms."
           : empty
             ? photo && traceOn
               ? "Trace your photo: drag down a day over each class, then tap its subject. Tick more days to repeat it."
@@ -368,7 +368,15 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
 
             <div ref={colsRef} className="relative min-w-0 flex-1">
               {photo && trace && traceOn && gridWidth > 0 && (
-                <TraceLayer url={photo.url} transform={trace} gridWidth={gridWidth} aligning={aligning} onChange={setTrace} />
+                <TraceLayer
+                  url={photo.url}
+                  aspect={photo.aspect}
+                  transform={trace}
+                  gridWidth={gridWidth}
+                  grid={{ width: gridWidth, height, cols: days.length, rowH: PX_PER_HOUR }}
+                  aligning={aligning}
+                  onChange={setTrace}
+                />
               )}
               <div
                 className="pointer-events-none absolute inset-0"

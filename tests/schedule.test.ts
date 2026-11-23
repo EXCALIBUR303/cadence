@@ -23,7 +23,9 @@ import {
   panTrace,
   parseLabel,
   parseTrace,
-  resizeTrace,
+  placeCorner,
+  snapOffset,
+  snapPoint,
   withAlias,
   zoomTrace,
 } from "@/lib/schedule/trace";
@@ -173,44 +175,72 @@ describe("abbreviation memory", () => {
 });
 
 describe("photo layer", () => {
-  it("fits the photo to the grid width and parses saved transforms defensively", () => {
-    expect(fitTrace(1.5)).toMatchObject({ x: 0, y: 0, w: 1, h: 1.5 });
+  const rect = (x: number, y: number, w: number, h: number) => [
+    { x, y },
+    { x: x + w, y },
+    { x: x + w, y: y + h },
+    { x, y: y + h },
+  ];
+
+  it("fits the photo to the grid width, as a rectangle of four corners", () => {
+    expect(fitTrace(1.5).corners).toEqual(rect(0, 0, 1, 1.5));
     // taller than the grid: scaled down uniformly to fit inside it
-    const fit = fitTrace(1.5, 0.75);
-    expect(fit.h).toBeCloseTo(0.75);
-    expect(fit.w).toBeCloseTo(0.5);
-    expect(fitTrace(0.5, 0.75)).toMatchObject({ w: 1, h: 0.5 });
+    const fit = fitTrace(1.5, 0.75).corners;
+    expect(fit[2].x).toBeCloseTo(0.5);
+    expect(fit[2].y).toBeCloseTo(0.75);
+    expect(fitTrace(0.5, 0.75).corners).toEqual(rect(0, 0, 1, 0.5));
+  });
+
+  it("loads a transform saved before stage 9 (a box) as a rectangle", () => {
+    const old = JSON.stringify({ x: 0.1, y: -0.2, w: 0.8, h: 0.5, opacity: 0.6 });
+    expect(parseTrace(old)).toEqual({ corners: rect(0.1, -0.2, 0.8, 0.5), opacity: 0.6 });
+    // still clamped as before
+    expect(parseTrace(JSON.stringify({ x: 0.1, y: -0.2, w: 99, h: 0.5, opacity: 5 }))).toEqual({ corners: rect(0.1, -0.2, 5, 0.5), opacity: 0.9 });
+  });
+
+  it("parses four corners, and falls back to a fitted photo for anything odd", () => {
+    const corners = [{ x: 0.05, y: 0.02 }, { x: 0.97, y: 0 }, { x: 1, y: 1.3 }, { x: 0, y: 1.25 }];
+    expect(parseTrace(JSON.stringify({ corners, opacity: 0.5 }))).toEqual({ corners, opacity: 0.5 });
     expect(parseTrace(null, 2)).toEqual(fitTrace(2));
     expect(parseTrace("nope", 2)).toEqual(fitTrace(2));
-    expect(parseTrace(JSON.stringify({ x: 0.1, y: -0.2, w: 99, h: 0.5, opacity: 5 }))).toEqual({ x: 0.1, y: -0.2, w: 5, h: 0.5, opacity: 0.9 });
+    expect(parseTrace(JSON.stringify({ corners: corners.slice(0, 3) }), 2).corners).toEqual(fitTrace(2).corners);
+    // crossed corners would turn the photo inside out
+    const crossed = [corners[0], corners[2], corners[1], corners[3]];
+    expect(parseTrace(JSON.stringify({ corners: crossed, opacity: 0.3 }), 2)).toEqual({ ...fitTrace(2), opacity: 0.3 });
   });
-  it("pans by pixels relative to the grid width", () => {
+
+  it("pans all four corners by pixels relative to the grid width", () => {
     const t = panTrace(fitTrace(1), 50, -20, 500);
-    expect(t.x).toBeCloseTo(0.1);
-    expect(t.y).toBeCloseTo(-0.04);
+    expect(t.corners[0].x).toBeCloseTo(0.1);
+    expect(t.corners[0].y).toBeCloseTo(-0.04);
+    expect(t.corners[2].x).toBeCloseTo(1.1);
   });
-  it("resizes from the bottom-right, freely or keeping proportions", () => {
-    const t = { x: 0.1, y: 0.1, w: 1, h: 1.5, opacity: 0.5 };
-    const free = resizeTrace(t, 100, 0, 500, false);
-    expect(free.w).toBeCloseTo(1.2);
-    expect(free.h).toBeCloseTo(1.5);
-    expect(free.x).toBe(0.1);
-    const uniform = resizeTrace(t, 100, 0, 500, true);
-    expect(uniform.h / uniform.w).toBeCloseTo(1.5);
+
+  it("moves one corner, but never folds the photo over itself", () => {
+    const t = fitTrace(1);
+    const moved = placeCorner(t, 1, 450, 25, 500);
+    expect(moved.corners[1]).toEqual({ x: 0.9, y: 0.05 });
+    expect(moved.corners[0]).toEqual(t.corners[0]);
+    expect(placeCorner(t, 1, -100, 400, 500)).toBe(t); // top-right dragged past the bottom-left
   });
+
   it("zooms about the cursor so the spot under it stays put", () => {
-    const t = { x: 0.04, y: 0.06, w: 1, h: 1.2, opacity: 0.5 };
-    const grid = 500;
-    const px = 200;
-    const py = 300;
-    const z = zoomTrace(t, 2, px, py, grid);
-    // photo point under the cursor before/after, as a fraction of the photo
-    const before = (px / grid - t.x) / t.w;
-    const after = (px / grid - z.x) / z.w;
-    expect(after).toBeCloseTo(before);
-    const beforeY = (py / grid - t.y) / t.h;
-    const afterY = (py / grid - z.y) / z.h;
-    expect(afterY).toBeCloseTo(beforeY);
+    const t = { corners: rect(0.04, 0.06, 1, 1.2), opacity: 0.5 } as ReturnType<typeof fitTrace>;
+    const z = zoomTrace(t, 2, 200, 300, 500);
+    // the cursor's spot, as a fraction of the photo, before and after
+    const fx = (200 / 500 - t.corners[0].x) / (t.corners[1].x - t.corners[0].x);
+    const fx2 = (200 / 500 - z.corners[0].x) / (z.corners[1].x - z.corners[0].x);
+    expect(fx2).toBeCloseTo(fx);
+    expect(z.corners[1].x - z.corners[0].x).toBeCloseTo(2);
+  });
+
+  it("pulls a corner within 12 px onto the nearest grid intersection", () => {
+    const g = { width: 500, height: 560, cols: 5, rowH: 56 };
+    expect(snapPoint({ x: 104, y: 60 }, g)).toEqual({ x: 100, y: 56 });
+    expect(snapPoint({ x: 120, y: 80 }, g)).toBeNull();
+    expect(snapPoint({ x: 505, y: 563 }, g)).toEqual({ x: 500, y: 560 }); // the outer edge counts
+    // a whole photo moves by the smallest pull among its corners
+    expect(snapOffset([{ x: 3, y: 2 }, { x: 207, y: 0 }, { x: 205, y: 118 }, { x: 0, y: 120 }], g)).toEqual({ x: -3, y: -2 });
   });
 });
 

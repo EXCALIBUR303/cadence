@@ -323,3 +323,19 @@ Design brief and plan: `docs/redesign/` (DESIGN_DIRECTION, INTERACTION_ARCHITECT
 - **Phones:** the rail covers the PDF's left edge instead of moving it over (there's no room to give), and closes after a jump.
 - **Hover:** a thumbnail lifts to 1.03 (pointer devices only, not with reduced motion). Nothing else in Study moves on hover.
 - **Seen once while checking this stage (stage 6 code, not changed here):** in `drawer.spec`, typing the instant the drawer's top-bar button was clicked lost the first two keys and put the rest at the start of the notes. It passed on retry and in about eight other runs. The test now waits for the editor to have focus before typing, as a person would. Why the cursor landed at the start that once is not yet known.
+
+## V2 — Four-corner alignment of the timetable photo (stage 9, 2026-11-23)
+
+- **The photo's position is now its four corners** (`TraceTransform.corners`: top-left, top-right, bottom-right, bottom-left, as fractions of the grid's width), so a photo taken at an angle can be pulled square onto the grid. It is drawn with a homography: `lib/schedule/homography.ts` solves the 8×8 system for the map from the photo's rectangle to its corners and writes it as a CSS `matrix3d` with `transform-origin: 0 0`. Unit tests check that:
+  - all four corners map exactly;
+  - straight lines stay straight (the photo's centre lands where the quad's diagonals cross);
+  - the CSS matrix puts the element's corners on the quad;
+  - impossible shapes are refused.
+- **Saved transforms from before** (`{ x, y, w, h }`) load as a rectangle with the same box, clamped as before (unit test, plus an e2e that writes the old format and measures the four corners on screen). Corners that are missing, not numbers, or crossed fall back to a fitted photo.
+- **Aligning:**
+  - Drag the photo body to move all four corners. Drag a corner dot to move that corner alone.
+  - The arrow keys nudge the focused corner (3 px, 12 px with Shift), or the photo when it has focus. +/− zoom, and 0 resets to a fitted rectangle.
+  - A corner can't be dragged past the point where the photo would fold over itself: it stays where it last made a convex shape.
+  - The old bottom-right resize handle is gone; the corners replace it.
+- **Snapping:** a corner within 12 px of a grid intersection (a column edge at an hour line, the outer edges included) is pulled onto it. Moving the whole photo snaps by its corner nearest an intersection. Hold Alt/Option to place a corner freely. The e2e checks that a corner dropped 9 px off Tuesday 09:00 lands on it, and that an Alt-dragged corner lands within 2 px of the pointer.
+- **Motion (PLAN_V2_MOTION §4):** see `docs/MOTION-INVENTORY.md`. The corners are motion values and the matrix is redrawn from them once per frame, so a snap, a nudge or a zoom settles on a spring, while a free drag follows the pointer exactly.

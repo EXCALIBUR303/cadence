@@ -1,4 +1,5 @@
 import type { SlotKind, Subject } from "@/lib/db/types";
+import { isConvexQuad, rectQuad, type Pt, type Quad } from "./homography";
 
 /**
  * Trace mode helpers (blueprint §E3): the photo layer's transform and the
@@ -8,90 +9,128 @@ import type { SlotKind, Subject } from "@/lib/db/types";
 /* ------------------------------------------------------------ photo layer */
 
 /**
- * Where the timetable photo sits behind the grid. All lengths are fractions of the
- * grid's width (so it survives a resize and a phone vs. desktop): the photo's top-left
- * is at (x, y) and it is w wide and h tall (independent, so a skewed photo can be
- * stretched to the grid).
+ * Where the timetable photo sits behind the grid (PLAN_V2 §3.6): its four corners (top-left,
+ * top-right, bottom-right, bottom-left), so a photo taken at an angle can be pulled square onto
+ * the grid. All lengths are fractions of the grid's width, so it survives a resize and a phone
+ * vs. desktop. The photo is drawn onto the corners with a homography (`homography.ts`).
  */
 export interface TraceTransform {
+  corners: Quad;
+  opacity: number;
+}
+
+/** Before stage 9 the photo was an axis-aligned box. Still read, as a rectangle. */
+interface LegacyTrace {
   x: number;
   y: number;
   w: number;
   h: number;
-  opacity: number;
+  opacity?: number;
 }
 
 export const TRACE_MIN = 0.15;
 export const TRACE_MAX = 5;
+const REACH = 5;
 
 export const traceKey = (semesterId: string) => `cadence:trace:${semesterId}`;
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
 /**
  * Start by filling the grid's width, keeping proportions; a photo taller than the grid
  * (`maxHeight`, also a fraction of the grid width) is scaled down to fit inside it.
  */
-export function fitTrace(aspect: number, maxHeight = Infinity): TraceTransform {
+export function fitTrace(aspect: number, maxHeight = Infinity, opacity = 0.45): TraceTransform {
   const a = clamp(Number.isFinite(aspect) && aspect > 0 ? aspect : 1, TRACE_MIN, TRACE_MAX);
   const w = a > maxHeight && maxHeight > 0 ? clamp(maxHeight / a, TRACE_MIN, 1) : 1;
-  return { x: 0, y: 0, w, h: clamp(a * w, TRACE_MIN, TRACE_MAX), opacity: 0.45 };
+  return { corners: rectQuad(w, clamp(a * w, TRACE_MIN, TRACE_MAX)), opacity };
 }
 
+/** The saved transform: four corners, or the old `{ x, y, w, h }` box as a rectangle. Anything odd → fitted. */
 export function parseTrace(raw: string | null | undefined, aspect = 1): TraceTransform {
   const fallback = fitTrace(aspect);
   if (!raw) return fallback;
   try {
-    const v = JSON.parse(raw) as Partial<TraceTransform>;
-    const num = (x: unknown, d: number) => (typeof x === "number" && Number.isFinite(x) ? x : d);
-    return {
-      x: clamp(num(v.x, 0), -5, 5),
-      y: clamp(num(v.y, 0), -5, 5),
-      w: clamp(num(v.w, fallback.w), TRACE_MIN, TRACE_MAX),
-      h: clamp(num(v.h, fallback.h), TRACE_MIN, TRACE_MAX),
-      opacity: clamp(num(v.opacity, fallback.opacity), 0.1, 0.9),
-    };
+    const v = JSON.parse(raw) as Partial<TraceTransform & LegacyTrace>;
+    const opacity = clamp(isNum(v.opacity) ? v.opacity : fallback.opacity, 0.1, 0.9);
+    if (Array.isArray(v.corners)) {
+      if (v.corners.length !== 4 || !v.corners.every((p) => p && isNum(p.x) && isNum(p.y))) return { ...fallback, opacity };
+      const corners = v.corners.map((p) => ({ x: clamp(p.x, -REACH, REACH), y: clamp(p.y, -REACH, REACH) })) as Quad;
+      return isConvexQuad(corners) ? { corners, opacity } : { ...fallback, opacity };
+    }
+    const w = clamp(isNum(v.w) ? v.w : 1, TRACE_MIN, TRACE_MAX);
+    const box = rectQuad(w, clamp(isNum(v.h) ? v.h : w * aspect, TRACE_MIN, TRACE_MAX), clamp(isNum(v.x) ? v.x : 0, -REACH, REACH), clamp(isNum(v.y) ? v.y : 0, -REACH, REACH));
+    return { corners: box, opacity };
   } catch {
     return fallback;
   }
 }
 
+/** The corners in grid px. */
+export const cornersPx = (t: TraceTransform, gridWidth: number): Quad => t.corners.map((p) => ({ x: p.x * gridWidth, y: p.y * gridWidth })) as Quad;
+
 /** Drag the whole photo by a pixel delta. */
 export function panTrace(t: TraceTransform, dxPx: number, dyPx: number, gridWidth: number): TraceTransform {
   if (gridWidth <= 0) return t;
-  return { ...t, x: clamp(t.x + dxPx / gridWidth, -5, 5), y: clamp(t.y + dyPx / gridWidth, -5, 5) };
+  const dx = dxPx / gridWidth;
+  const dy = dyPx / gridWidth;
+  return { ...t, corners: t.corners.map((p) => ({ x: clamp(p.x + dx, -REACH, REACH), y: clamp(p.y + dy, -REACH, REACH) })) as Quad };
 }
 
 /**
- * Drag the bottom-right handle: the top-left stays put and the photo grows or shrinks.
- * With `keepAspect` the photo scales uniformly (by the larger of the two drags).
+ * Put one corner (0 top-left … 3 bottom-left) at a grid-px point. Refused (the transform comes
+ * back unchanged) when the photo would fold over itself.
  */
-export function resizeTrace(t: TraceTransform, dxPx: number, dyPx: number, gridWidth: number, keepAspect: boolean): TraceTransform {
-  if (gridWidth <= 0) return t;
-  let w = t.w + dxPx / gridWidth;
-  let h = t.h + dyPx / gridWidth;
-  if (keepAspect) {
-    const k = Math.max(w / t.w, h / t.h);
-    w = t.w * k;
-    h = t.h * k;
-  }
-  return { ...t, w: clamp(w, TRACE_MIN, TRACE_MAX), h: clamp(h, TRACE_MIN, TRACE_MAX) };
+export function placeCorner(t: TraceTransform, i: number, pxX: number, pxY: number, gridWidth: number): TraceTransform {
+  if (gridWidth <= 0 || i < 0 || i > 3) return t;
+  const corners = [...t.corners] as Quad;
+  corners[i] = { x: clamp(pxX / gridWidth, -REACH, REACH), y: clamp(pxY / gridWidth, -REACH, REACH) };
+  return isConvexQuad(corners) ? { ...t, corners } : t;
 }
 
 /** Zoom about a point in grid px (the cursor), so the spot under it stays put. */
 export function zoomTrace(t: TraceTransform, factor: number, pxX: number, pxY: number, gridWidth: number): TraceTransform {
   if (gridWidth <= 0) return t;
-  const f = clamp(t.w * factor, TRACE_MIN, TRACE_MAX) / t.w;
+  const xs = t.corners.map((p) => p.x);
+  const span = Math.max(...xs) - Math.min(...xs);
+  const f = span > 0 ? clamp(span * factor, TRACE_MIN, TRACE_MAX) / span : factor;
   const fx = pxX / gridWidth;
   const fy = pxY / gridWidth;
-  return {
-    ...t,
-    w: t.w * f,
-    h: clamp(t.h * f, TRACE_MIN, TRACE_MAX),
-    x: fx - (fx - t.x) * f,
-    y: fy - (fy - t.y) * f,
-  };
+  return { ...t, corners: t.corners.map((p) => ({ x: fx + (p.x - fx) * f, y: fy + (p.y - fy) * f })) as Quad };
 }
+
+/** The grid's lines, in px: `cols` columns across `width`, rows every `rowH` down `height`. */
+export interface GridLines {
+  width: number;
+  height: number;
+  cols: number;
+  rowH: number;
+}
+
+/** The nearest grid intersection within `radius` px of a point, or null. */
+export function snapPoint(p: Pt, g: GridLines, radius = SNAP_PX): Pt | null {
+  if (g.cols <= 0 || g.width <= 0 || g.rowH <= 0) return null;
+  const colW = g.width / g.cols;
+  const x = clamp(Math.round(p.x / colW), 0, g.cols) * colW;
+  const y = clamp(Math.round(p.y / g.rowH), 0, Math.round(g.height / g.rowH)) * g.rowH;
+  return Math.hypot(p.x - x, p.y - y) <= radius ? { x, y } : null;
+}
+
+/** How far to move a whole photo so its corner closest to an intersection lands on it (or null). */
+export function snapOffset(corners: Quad, g: GridLines, radius = SNAP_PX): Pt | null {
+  let best: Pt | null = null;
+  for (const c of corners) {
+    const s = snapPoint(c, g, radius);
+    if (!s) continue;
+    const d = { x: s.x - c.x, y: s.y - c.y };
+    if (!best || Math.hypot(d.x, d.y) < Math.hypot(best.x, best.y)) best = d;
+  }
+  return best;
+}
+
+/** A corner this close to a grid intersection is pulled onto it (PLAN_V2_MOTION §4). */
+export const SNAP_PX = 12;
 
 /* ----------------------------------------------------- abbreviation memory */
 

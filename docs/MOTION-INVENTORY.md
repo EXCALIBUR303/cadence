@@ -144,6 +144,14 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | The current-page outline glides between thumbnails as you read | `layoutId` + `layoutScroll` on the rail, `springs.settle` | `thumb-rail.tsx` |
 | Hover lifts a thumbnail to 1.03 (pointer devices, not with reduced motion) | CSS transform, 150 ms | `globals.css` |
 
+### Four-corner alignment (V2 stage 9)
+| Animation | How | File |
+|---|---|---|
+| Aligning starts: the four corner dots pop out of the photo's centre, staggered 40 ms (reduced motion: 120 ms fade) | Motion `initial` offset to the centre, `springs.snappy` | `trace-layer.tsx` |
+| While dragging, the grid's column and hour lines draw in over the photo, then fade when you let go | `pathLength` 0 → 1 in 300 ms on each line | `trace-layer.tsx` |
+| A corner reaching a grid intersection is pulled onto it on a spring, and its dot dips (scale 0.82 → 1) | corners as motion values, `springs.settle`; the dip is a stiff spring | `trace-layer.tsx` |
+| Zoom, nudges, reset and letting go settle on the same spring; the matrix is recomputed each frame (one 8×8 solve) | `frame.render` on motion-value changes | `trace-layer.tsx` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|
