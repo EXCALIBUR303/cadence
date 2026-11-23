@@ -152,6 +152,15 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | A corner reaching a grid intersection is pulled onto it on a spring, and its dot dips (scale 0.82 → 1) | corners as motion values, `springs.settle`; the dip is a stiff spring | `trace-layer.tsx` |
 | Zoom, nudges, reset and letting go settle on the same spring; the matrix is recomputed each frame (one 8×8 solve) | `frame.render` on motion-value changes | `trace-layer.tsx` |
 
+### Calendar import (V2 stage 10)
+| Animation | How | File |
+|---|---|---|
+| The drop zone's dashed border marches only while a file is held over it, and stops on drop (none with reduced motion) | SVG `stroke-dashoffset` keyframes on `.ics-drop[data-over]` | `ics-import.tsx`, `globals.css` |
+| Reading the file flips the card into "Found N weekly classes" | `AnimatePresence mode="wait"`, rotateX −90° out (140 ms) / 90° → 0 in on a spring (reduced motion: fade) | `ics-import.tsx` |
+| The review rows cascade in | opacity + y 8 px, 35 ms stagger (max 8) | `review-table.tsx` |
+| Leaving a row out draws a line through its day and title; ticking it back draws it away | `scaleX` 0 ↔ 1 from the left, 280 ms | `review-table.tsx` |
+| Confirming: each ticked row flies into its new slot in the week | a manual view transition; the row and its slot share `slot-fly-<id>` only for that moment, `.slot-fly` group 460 ms out-expo (skipped with reduced motion) | `ics-import.tsx`, `week-editor.tsx`, `globals.css` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

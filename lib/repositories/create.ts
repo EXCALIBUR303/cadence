@@ -408,6 +408,33 @@ export function createRepositories(db: CadenceDB) {
       await db.timetableSlots.bulkAdd(rows);
       return rows;
     },
+    /**
+     * A reviewed import (calendar file, photo): new subjects, slots, their left-out / moved /
+     * extra dates and learned aliases, in one transaction. Validated first; all or none.
+     */
+    async importPlan(plan: {
+      subjects: Subject[];
+      slots: TimetableSlot[];
+      exceptions: SlotException[];
+      aliases: Array<{ subjectId: ID; alias: string }>;
+    }): Promise<void> {
+      for (const s of plan.slots) {
+        if (s.end <= s.start) throw new Error(`Timetable slot must end after it starts (${s.start}–${s.end})`);
+      }
+      for (const e of plan.exceptions) {
+        if (e.newStart && e.newEnd && e.newEnd <= e.newStart) throw new Error(`A class must end after it starts (${e.newStart}–${e.newEnd})`);
+      }
+      await db.transaction("rw", [db.subjects, db.timetableSlots, db.slotExceptions], async () => {
+        if (plan.subjects.length) await db.subjects.bulkAdd(plan.subjects);
+        if (plan.slots.length) await db.timetableSlots.bulkAdd(plan.slots);
+        if (plan.exceptions.length) await db.slotExceptions.bulkAdd(plan.exceptions);
+        for (const a of plan.aliases) {
+          const s = await db.subjects.get(a.subjectId);
+          if (!s) throw new Error("A subject in this import no longer exists");
+          if (!s.aliases?.includes(a.alias)) await db.subjects.update(s.id, { aliases: [...(s.aliases ?? []), a.alias], updatedAt: now() });
+        }
+      });
+    },
     get: (id: ID) => db.timetableSlots.get(id),
     listBySemester: (semesterId: ID) => db.timetableSlots.where("semesterId").equals(semesterId).toArray(),
     listBySubject: (subjectId: ID) => db.timetableSlots.where("subjectId").equals(subjectId).toArray(),

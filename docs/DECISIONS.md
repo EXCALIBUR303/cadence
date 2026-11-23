@@ -339,3 +339,24 @@ Design brief and plan: `docs/redesign/` (DESIGN_DIRECTION, INTERACTION_ARCHITECT
   - The old bottom-right resize handle is gone; the corners replace it.
 - **Snapping:** a corner within 12 px of a grid intersection (a column edge at an hour line, the outer edges included) is pulled onto it. Moving the whole photo snaps by its corner nearest an intersection. Hold Alt/Option to place a corner freely. The e2e checks that a corner dropped 9 px off Tuesday 09:00 lands on it, and that an Alt-dragged corner lands within 2 px of the pointer.
 - **Motion (PLAN_V2_MOTION §4):** see `docs/MOTION-INVENTORY.md`. The corners are motion values and the matrix is redrawn from them once per frame, so a snap, a nudge or a zoom settles on a spring, while a free drag follows the pointer exactly.
+
+## V2 — Calendar (.ics) import and the review table (stage 10, 2026-11-23)
+
+- **Our own reader, not ical.js.** PLAN_V2 §2 said to adopt `ical.js` (MPL-2.0, ~70 KB) only if real exports broke on time-zone or RRULE cases that took more than half a day to fix. They didn't: `lib/schedule/ics.ts` (about 300 lines, no dependency) reads all three fixtures in `tests/fixtures/ics/`:
+  - Google-style: TZID, X-WR-TIMEZONE, VALARM, folded lines, RECURRENCE-ID changes, a UTC one-off, an all-day holiday;
+  - Outlook-style: CRLF, floating times, a quoted Windows TZID ("India Standard Time"), EXDATE, COUNT, INTERVAL=2, a cancelled and a monthly event;
+  - a minimal hand-written file: LF only, DURATION, no BYDAY.
+  If a real file ever fails in a way the reader can't take, ical.js is still the fallback, lazy-loaded on this screen only.
+- **Times are wall-clock.** A timetable is "Monday 09:00" wherever the student is. A time with a TZID, or a floating time, is kept as written: the zone name isn't even looked up, so Windows names work too. A UTC time (`…Z`) is turned into the calendar's own zone (X-WR-TIMEZONE), or the device's if it has none.
+- **What becomes a row (`lib/schedule/review.ts`):**
+  - A weekly series becomes one row per weekday. Its EXDATEs and cancelled single dates inside the semester come along as cancelled dates, and a single date moved to another time comes along as a move.
+  - A series that ended before the semester, or starts after it, is shown unticked with a note.
+  - Every-other-week (INTERVAL=2) becomes A or B weeks in an A/B semester. Otherwise it is added as every week, with a note saying so.
+  - One-off events inside the semester become extra classes, but only when their title names a subject. A dentist appointment isn't a class; it's counted under "other events left out".
+  - Nothing that isn't weekly or one-off is guessed at: daily, monthly and all-day events are left out and counted.
+- **Subjects:** each title is matched through `matchSubject` (aliases, code, name, initials, prefix), reading it a few ways: whole, without its kind ("Lab", "(Tutorial)"), its pieces around " - ", any course code, any short capitalised word. When the student picks a different subject than the matcher did, that subject learns the title's short name as an alias, in the same transaction. So the next file matches by itself (unit test, and an e2e that imports twice). A row can also become a new subject.
+- **Already in the week:** an identical class (same subject, day and times) is proposed unticked, with a note.
+- **All or none:** `slots.importPlan` writes the new subjects, slots, their dates and the aliases in one Dexie transaction, validated first. A unit test forces a failure halfway (a duplicate id) and checks nothing was written.
+- **The review table is shared:** `components/schedule/review-table.tsx` takes plain rows. Stage 11's photo reading will fill the same table.
+- **The flight into the week** is a manual `document.startViewTransition`. Each ticked row and its new slot share a view-transition name only for that moment (slot ids are made up front so the row knows its slot's name). The names are taken off afterwards so they never join the theme reveal or page transitions. With reduced motion, or without view-transition support, the classes are just added.
+- **Phones:** below 1024 px each row stacks (when and title, then subject and kind side by side); from 1024 px it is a five-column table.

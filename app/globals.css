@@ -909,3 +909,45 @@ html[data-motion="reduced"] .surface-tip {
 .sky-panel:not([data-body="moon"]) .sky-moon {
   opacity: 0;
 }
+
+/* ---- Calendar import (stage 10, PLAN_V2_MOTION §4) --------------------------------------
+   The drop zone's dashed border marches only while a file is held over it, and stops on drop.
+   A confirmed row flies into its new slot: the row and the slot share a view-transition name
+   (set only for that moment) and the class below gives the flight its pace. */
+.ics-drop-border {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  transition: stroke 160ms linear;
+}
+.ics-drop[data-over] {
+  background: var(--accent-soft);
+}
+.ics-drop[data-over] .ics-drop-border {
+  stroke: var(--accent);
+  animation: ics-march 0.55s linear infinite;
+}
+@keyframes ics-march {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ics-drop[data-over] .ics-drop-border {
+    animation: none;
+  }
+}
+html[data-motion="reduced"] .ics-drop[data-over] .ics-drop-border {
+  animation: none;
+}
+::view-transition-group(.slot-fly) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 5;
+}
+::view-transition-old(.slot-fly),
+::view-transition-new(.slot-fly) {
+  animation-duration: 460ms;
+  height: 100%;
+}

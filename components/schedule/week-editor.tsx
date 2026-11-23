@@ -21,6 +21,8 @@ import { PhotoError, prepareTracePhoto } from "@/lib/schedule/photo";
 import { fitTrace, parseTrace, traceKey, zoomTrace, type TraceTransform } from "@/lib/schedule/trace";
 import type { ScheduleData } from "@/lib/schedule/use-schedule-data";
 import { ghostBtn } from "./form-ui";
+import { IcsImport } from "./ics-import";
+import { flyName } from "./review-table";
 import { SlotPanel, type PanelState } from "./slot-panel";
 import { TraceLayer } from "./trace-layer";
 import { useTracePhoto } from "./use-trace-photo";
@@ -65,6 +67,9 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
   const [traceOn, setTraceOn] = useState(true);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [gridWidth, setGridWidth] = useState(0);
+  const [importing, setImporting] = useState(false);
+  const [flying, setFlying] = useState<ReadonlySet<string>>(() => new Set());
+  const [importNote, setImportNote] = useState<string | null>(null);
 
   const colsRef = useRef<HTMLDivElement>(null);
   const paintRef = useRef<{ day: number; y0: number; rect: DOMRect } | null>(null);
@@ -273,6 +278,18 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
         </label>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={importing}
+            aria-controls="ics-import"
+            className={`${ghostBtn} ${importing ? "!border-accent !bg-accent-soft !text-text" : ""}`}
+            onClick={() => {
+              setImporting((v) => !v);
+              setImportNote(null);
+            }}
+          >
+            Import calendar file (.ics)
+          </button>
           <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label="Choose a timetable photo" onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           {!photo ? (
             <button type="button" className={ghostBtn} onClick={() => fileRef.current?.click()}>
@@ -334,6 +351,14 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
       </div>
 
       {photoError && <p role="alert" className="text-sm text-urgency-now">{photoError}</p>}
+      {importing && (
+        <div id="ics-import">
+          <IcsImport data={data} onClose={() => setImporting(false)} onFly={(ids) => setFlying(new Set(ids))} onDone={setImportNote} />
+        </div>
+      )}
+      <p role="status" className="text-sm text-text empty:hidden">
+        {importNote}
+      </p>
       <p className="text-sm text-text-muted" aria-live="polite">
         {aligning
           ? "Drag the photo onto the grid, then drag each corner dot onto the same corner of your timetable: a photo taken at an angle comes out square. Corners snap to the grid's lines (hold Alt/Option to place one freely). ⌘/Ctrl + scroll zooms."
@@ -425,6 +450,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
                           cols={n}
                           rotating={rotating}
                           dragging={drag?.id === slot.id}
+                          flying={flying.has(slot.id)}
                           selected={panel?.mode === "edit" && panel.slot.id === slot.id}
                           onDown={onSlotDown}
                           onMove={onSlotMove}
@@ -465,6 +491,7 @@ function SlotBlock({
   cols,
   rotating,
   dragging,
+  flying,
   selected,
   onDown,
   onMove,
@@ -479,6 +506,7 @@ function SlotBlock({
   cols: number;
   rotating: boolean;
   dragging: boolean;
+  flying: boolean;
   selected: boolean;
   onDown: (e: React.PointerEvent<HTMLDivElement>, s: TimetableSlot) => void;
   onMove: (e: React.PointerEvent<HTMLDivElement>) => void;
@@ -497,6 +525,7 @@ function SlotBlock({
     <div
       role="button"
       tabIndex={0}
+      data-slot-id={slot.id}
       aria-label={`${visibleLines}, ${DAY_LONG[slot.dayOfWeek]} ${slot.start} to ${slot.end}. Enter to edit, arrow keys to move.`}
       onPointerDown={(e) => onDown(e, slot)}
       onPointerMove={onMove}
@@ -516,6 +545,7 @@ function SlotBlock({
         cursor: dragging ? "grabbing" : "grab",
         touchAction: "pan-x pan-y",
         transition: dragging ? "none" : undefined,
+        ...(flying ? { viewTransitionName: flyName(slot.id), viewTransitionClass: "slot-fly" } : {}),
       }}
     >
       <div className="pointer-events-none px-1.5 py-0.5 text-xs leading-tight">
