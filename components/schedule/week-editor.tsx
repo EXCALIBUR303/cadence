@@ -1,5 +1,6 @@
 "use client";
 
+import { animate } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@/components/shell/icons";
 import { Segmented } from "@/components/ui/segmented";
@@ -20,8 +21,10 @@ import {
 import { PhotoError, prepareTracePhoto } from "@/lib/schedule/photo";
 import { fitTrace, parseTrace, traceKey, zoomTrace, type TraceTransform } from "@/lib/schedule/trace";
 import type { ScheduleData } from "@/lib/schedule/use-schedule-data";
+import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { ghostBtn } from "./form-ui";
 import { IcsImport } from "./ics-import";
+import { PhotoReader } from "./photo-reader";
 import { flyName } from "./review-table";
 import { SlotPanel, type PanelState } from "./slot-panel";
 import { TraceLayer } from "./trace-layer";
@@ -70,6 +73,14 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
   const [importing, setImporting] = useState(false);
   const [flying, setFlying] = useState<ReadonlySet<string>>(() => new Set());
   const [importNote, setImportNote] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [planeEl, setPlaneEl] = useState<HTMLDivElement | null>(null);
+  const readBtn = useRef<HTMLButtonElement>(null);
+  const allowed = useMotionAllowed();
+  /** "Read the photo" can't: the language file is missing. One shake, 3 × 4 px (PLAN_V2_MOTION §4). */
+  const shakeRead = () => {
+    if (allowed && readBtn.current) animate(readBtn.current, { x: [0, -4, 4, -4, 4, -4, 4, 0] }, { duration: 0.42, ease: "easeInOut" });
+  };
 
   const colsRef = useRef<HTMLDivElement>(null);
   const paintRef = useRef<{ day: number; y0: number; rect: DOMRect } | null>(null);
@@ -285,6 +296,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
             className={`${ghostBtn} ${importing ? "!border-accent !bg-accent-soft !text-text" : ""}`}
             onClick={() => {
               setImporting((v) => !v);
+              setReading(false);
               setImportNote(null);
             }}
           >
@@ -303,6 +315,21 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
               </label>
               {traceOn && trace && (
                 <>
+                  <button
+                    ref={readBtn}
+                    type="button"
+                    aria-expanded={reading}
+                    aria-controls="photo-read"
+                    className={`${ghostBtn} ${reading ? "!border-accent !bg-accent-soft !text-text" : ""}`}
+                    onClick={() => {
+                      setReading((v) => !v);
+                      setAligning(false);
+                      setImporting(false);
+                      setImportNote(null);
+                    }}
+                  >
+                    Read the photo
+                  </button>
                   <button type="button" aria-pressed={aligning} onClick={() => setAligning((a) => !a)} className={`${ghostBtn} ${aligning ? "!border-accent !bg-accent-soft !text-text" : ""}`}>
                     {aligning ? "Done aligning" : "Align photo"}
                   </button>
@@ -356,6 +383,21 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
           <IcsImport data={data} onClose={() => setImporting(false)} onFly={(ids) => setFlying(new Set(ids))} onDone={setImportNote} />
         </div>
       )}
+      {reading && photo && trace && traceOn && gridWidth > 0 && (
+        <PhotoReader
+          data={data}
+          photoUrl={photo.url}
+          aspect={photo.aspect}
+          transform={trace}
+          gridWidth={gridWidth}
+          grid={{ width: gridWidth, height, days, rowH: PX_PER_HOUR, startMin: range.startMin }}
+          planeEl={planeEl}
+          onClose={() => setReading(false)}
+          onFly={(ids) => setFlying(new Set(ids))}
+          onDone={setImportNote}
+          onLanguageMissing={shakeRead}
+        />
+      )}
       <p role="status" className="text-sm text-text empty:hidden">
         {importNote}
       </p>
@@ -401,6 +443,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
                   grid={{ width: gridWidth, height, cols: days.length, rowH: PX_PER_HOUR }}
                   aligning={aligning}
                   onChange={setTrace}
+                  onPlane={setPlaneEl}
                 />
               )}
               <div

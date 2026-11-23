@@ -204,21 +204,28 @@ export function rowsFromEvents(
     return true;
   });
 
-  // already in the week: proposed, but not ticked
-  for (const r of deduped) {
+  markExisting(deduped, slots);
+  const sorted = sortRows(deduped);
+  return {
+    rows: sorted,
+    summary: { weekly: sorted.filter((r) => r.type === "weekly").length, extra: sorted.filter((r) => r.type === "extra").length, leftOut },
+  };
+}
+
+/** A class already in the week (same subject, day and times) is proposed, but not ticked. */
+export function markExisting(rows: ReviewRow[], slots: TimetableSlot[]): void {
+  for (const r of rows) {
     if (r.type !== "weekly" || !r.subject) continue;
     if (slots.some((s) => s.subjectId === r.subject && s.dayOfWeek === r.dayOfWeek && s.start === r.start && s.end === r.end)) {
       r.include = false;
       r.notes.unshift("Already in your week");
     }
   }
-
-  const sorted = deduped.sort((a, b) => order(a) - order(b) || a.start.localeCompare(b.start) || (a.date ?? "").localeCompare(b.date ?? ""));
-  return {
-    rows: sorted,
-    summary: { weekly: sorted.filter((r) => r.type === "weekly").length, extra: sorted.filter((r) => r.type === "extra").length, leftOut },
-  };
 }
+
+/** The week in order (Monday first), then extra classes by date. */
+export const sortRows = (rows: ReviewRow[]) =>
+  rows.sort((a, b) => order(a) - order(b) || a.start.localeCompare(b.start) || (a.date ?? "").localeCompare(b.date ?? ""));
 
 /** Monday first, Sunday last; extras after the week. */
 const order = (r: ReviewRow) => (r.type === "extra" ? 10 : (r.dayOfWeek + 6) % 7);

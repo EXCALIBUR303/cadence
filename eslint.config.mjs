@@ -46,6 +46,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // tesseract.js's worker and wasm cores, copied from node_modules (scripts/copy-ocr.mjs)
+    "public/ocr/**",
   ]),
 ]);
 

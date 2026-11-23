@@ -360,3 +360,31 @@ Design brief and plan: `docs/redesign/` (DESIGN_DIRECTION, INTERACTION_ARCHITECT
 - **The review table is shared:** `components/schedule/review-table.tsx` takes plain rows. Stage 11's photo reading will fill the same table.
 - **The flight into the week** is a manual `document.startViewTransition`. Each ticked row and its new slot share a view-transition name only for that moment (slot ids are made up front so the row knows its slot's name). The names are taken off afterwards so they never join the theme reveal or page transitions. With reduced motion, or without view-transition support, the classes are just added.
 - **Phones:** below 1024 px each row stacks (when and title, then subject and kind side by side); from 1024 px it is a five-column table.
+
+## V2 — Reading a timetable photo (stage 11, 2026-11-23)
+
+- **OCR on the device with tesseract.js** (Apache-2.0, the only dependency V2 adds). Every file it needs is served from this site's `public/ocr/`:
+  - the English "fast" model, `eng.traineddata.gz` (Apache-2.0, from tesseract-ocr/tessdata_fast, gzipped to 1.9 MB), is committed;
+  - the worker and the two LSTM-only wasm cores (about 4 MB each; the browser picks the SIMD one when it can) are copied from `node_modules` by `scripts/copy-ocr.mjs`, before `dev` and `build`, and gitignored. So they are always the locked version.
+  Nothing goes to a CDN or a service, and the language data is not cached in IndexedDB (`cacheMethod: "none"`). The worker is ended after each reading, and Stop ends it at once.
+- **Not in any page's bundle:** tesseract.js is a dynamic `import()` inside `lib/schedule/ocr.ts`, which runs only when "Read the photo" is pressed. `node scripts/check-ocr-bundle.mjs` (after a build) finds the chunk that holds it (15 KB) and checks that no page's client manifest loads it up front. Today and Study don't, and neither does Schedule. The wasm and the language file are fetched only when reading starts.
+- **The photo is straightened before it is read** (`lib/schedule/rectify.ts`, unit-tested). Read as it was, the sample timetable gave 12 words, most of them broken: OCR reads boxed tables badly, because the rules swallow the words beside them. The student has already aligned the photo, so its four corners say exactly where it sits on the week grid. That lets us:
+  - redraw only the grid's area, square, from the photo, with perspective and tilt undone, at an hour = 140 px;
+  - paint the grid's lines white (±4 grid px), where the timetable's own rules now sit;
+  - let the printed title, day headers and time column fall outside and disappear.
+  The same sample then reads 12 of 12 classes. Word boxes are carried back onto the photo through the same alignment, as quads in perspective.
+- **Words → classes** (`lib/schedule/photo-read.ts`, unit-tested with no OCR):
+  - The words in one grid cell, in reading order, are its label. The time comes from the cell, the subject from `matchTitle` (aliases, codes, names, initials, prefix), and the kind from the label.
+  - A trailing room ("LT-1", "B204", "Room 104") is split off.
+  - Left out: times, day names, words under 45% confidence, and anything off the grid.
+  - **A class's length:** a cell holding only a kind or a room under a filled cell is the wrapped second line of a longer class. So is the same label in the next hour, and so is an empty cell with the same tint as the class above it. Tint is each cell's median shade, so text doesn't count. This is how the sample's two-hour labs come out two hours long.
+  - A suggestion naming no subject is shown unticked ("Couldn’t tell the subject"), so a smudge read as a word never blocks confirming. One already in the week is unticked too.
+- **Same review table, same commit as the calendar import:** confirming is `useReviewCommit` (`review-commit.tsx`, now shared by both): one transaction, rows fly into their slots. Nothing is written before that (e2e).
+- **Accuracy (the plan's bar is 60%):** on the sample timetable photo, 12 of 12 classes are suggested with the right day, time and subject, and 12 of 12 with the right length too (e2e, real OCR in Chromium, about 2 s). The sample is now shared with the Trace e2e (`e2e/sample-timetable.ts`): a printed Mon–Fri, 08:00–18:00 sheet with twelve classes, drawn on a canvas, rotated about 1°, skewed 2.5° and grained.
+- **Limits, said plainly:**
+  - It needs the photo aligned first. A badly aligned photo reads as words in the wrong cells; the empty-result message says to align.
+  - English print only: no handwriting, and no other language files shipped.
+  - A class printed across two hours in an *untinted* box is suggested as one hour; after adding it, drag its bottom edge in the week to fix the end.
+  - Real phone photos with glare or curl will read worse than the sample. This was not tested on a real photo.
+- **A missing language file:** checked with a HEAD request before anything else loads. The error names the file and how to fix it, and the "Read the photo" button shakes once (e2e routes the file to a 404).
+

@@ -2,21 +2,17 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { getRepositories } from "@/lib/repositories";
 import { IcsError, parseIcs } from "@/lib/schedule/ics";
-import { planImport, rowProblem, rowsFromEvents, type ReviewRow, type ReviewSummary } from "@/lib/schedule/review";
+import { rowsFromEvents, type ReviewRow, type ReviewSummary } from "@/lib/schedule/review";
 import type { ScheduleData } from "@/lib/schedule/use-schedule-data";
-import { subjectColorAt } from "@/lib/seeds/catalog";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
-import { ghostBtn, primaryBtn } from "./form-ui";
+import { ghostBtn } from "./form-ui";
+import { plural, ReviewFooter, useReviewCommit } from "./review-commit";
 import { ReviewTable } from "./review-table";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 type Found = { file: string; rows: ReviewRow[]; summary: ReviewSummary };
-
-const plural = (n: number, one: string, many = `${one}es`) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * "Import calendar file (.ics)" (PLAN_V2 §3.7, PLAN_V2_MOTION §4). The file is read on this
@@ -42,8 +38,6 @@ export function IcsImport({
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<Found | null>(null);
-  const [naming, setNaming] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   const read = async (file: File | undefined) => {
     if (!file) return;
@@ -65,62 +59,8 @@ export function IcsImport({
     }
   };
 
-  const rows = found?.rows ?? [];
-  const ticked = rows.filter((r) => r.include);
-  const problems = ticked.filter((r) => rowProblem(r, rows, data.slots) !== null).length;
-  const weekly = ticked.filter((r) => r.type === "weekly").length;
-  const extra = ticked.length - weekly;
-  const confirmLabel = ticked.length === 0 ? "Nothing ticked" : [weekly ? `Add ${plural(weekly, "class")}` : null, extra ? `${weekly ? "and" : "Add"} ${plural(extra, "extra class")}` : null].filter(Boolean).join(" ");
-
-  const confirm = async () => {
-    if (!found || problems || ticked.length === 0 || busy) return;
-    setBusy(true);
-    setError(null);
-    let plan;
-    try {
-      plan = planImport(found.rows, { semesterId: data.semester.id, subjects: data.subjects, slots: data.slots, makeId: () => crypto.randomUUID(), colorAt: subjectColorAt, now: Date.now() });
-    } catch (e) {
-      setBusy(false);
-      return setError(e instanceof Error ? e.message : "Couldn’t add those classes.");
-    }
-    const ids = plan.slots.map((s) => s.id);
-    const message = `Added ${[weekly ? plural(weekly, "class") : null, extra ? plural(extra, "extra class") : null].filter(Boolean).join(" and ")} from ${found.file}.`;
-    const write = () => getRepositories().slots.importPlan(plan);
-
-    const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void>; updateCallbackDone: Promise<void> } };
-    if (!allowed || !doc.startViewTransition || ids.length === 0 || document.visibilityState !== "visible") {
-      try {
-        await write();
-        onDone(message);
-        onClose();
-      } catch {
-        setBusy(false);
-        setError("Couldn’t add those classes; nothing was changed.");
-      }
-      return;
-    }
-
-    // each ticked row hands its name to its new slot: old snapshot = the rows, new = the week
-    flushSync(() => setNaming(true));
-    const t = doc.startViewTransition(async () => {
-      await write();
-      await until(() => ids.every((id) => document.querySelector(`[data-slot-id="${id}"]`)), 2000);
-      flushSync(() => {
-        onFly(ids);
-        onDone(message);
-        onClose();
-      });
-    });
-    try {
-      await t.updateCallbackDone;
-    } catch {
-      flushSync(() => setNaming(false));
-      setBusy(false);
-      setError("Couldn’t add those classes; nothing was changed.");
-      return;
-    }
-    t.finished.finally(() => onFly([]));
-  };
+  const commit = useReviewCommit({ data, onClose, onFly, onDone });
+  const shownError = error ?? commit.error;
 
   return (
     <section aria-label="Import a calendar file" className="flex flex-col gap-4 rounded-card border border-border bg-surface-1 p-4">
@@ -205,35 +145,18 @@ export function IcsImport({
         </AnimatePresence>
       </div>
 
-      {error && (
+      {shownError && (
         <p role="alert" className="text-sm text-urgency-now">
-          {error}
+          {shownError}
         </p>
       )}
 
       {found && (
         <>
-          <ReviewTable rows={found.rows} onChange={(next) => setFound({ ...found, rows: next })} subjects={data.subjects} slots={data.slots} naming={naming} />
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-3">
-            {problems > 0 && <p className="mr-auto text-sm text-urgency-now">{problems === 1 ? "1 row needs attention" : `${problems} rows need attention`}</p>}
-            <button type="button" className={ghostBtn} onClick={onClose}>
-              Cancel
-            </button>
-            <button type="button" className={primaryBtn} disabled={problems > 0 || ticked.length === 0 || busy} onClick={() => void confirm()}>
-              {confirmLabel}
-            </button>
-          </div>
+          <ReviewTable rows={found.rows} onChange={(next) => setFound({ ...found, rows: next })} subjects={data.subjects} slots={data.slots} naming={commit.naming} />
+          <ReviewFooter rows={found.rows} slots={data.slots} busy={commit.busy} onCancel={onClose} onConfirm={() => void commit.confirm(found.rows, found.file)} />
         </>
       )}
     </section>
   );
-}
-
-/** Resolves once `ok()` holds, or after `ms` anyway. */
-function until(ok: () => boolean, ms: number): Promise<void> {
-  const end = performance.now() + ms;
-  return new Promise((resolve) => {
-    const tick = () => (ok() || performance.now() > end ? resolve() : setTimeout(tick, 16));
-    tick();
-  });
 }

@@ -43,3 +43,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# OCR worker + wasm cores, copied from node_modules by scripts/copy-ocr.mjs (the language file is committed)
+/public/ocr/*.js

@@ -161,6 +161,16 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Leaving a row out draws a line through its day and title; ticking it back draws it away | `scaleX` 0 ↔ 1 from the left, 280 ms | `review-table.tsx` |
 | Confirming: each ticked row flies into its new slot in the week | a manual view transition; the row and its slot share `slot-fly-<id>` only for that moment, `.slot-fly` group 460 ms out-expo (skipped with reduced motion) | `ics-import.tsx`, `week-editor.tsx`, `globals.css` |
 
+### Reading a photo (V2 stage 11)
+| Animation | How | File |
+|---|---|---|
+| A soft scan line (a glowing rule with a tinted wake above it) sweeps the aligned photo; its position is the OCR's real recognition progress, never a timer. It sits on the photo's plane, so it follows the photo's perspective (none with reduced motion) | `tweens.scan` between progress reports, inside a box carrying the photo's `matrix3d` | `photo-reader.tsx`, `trace-layer.tsx` |
+| "Reading… 64%" rolls; a thin bar follows the same progress | `RollingNumber`; `scaleX` on `tweens.scan` | `photo-reader.tsx` |
+| Each word found draws a box round itself on the photo (a quad, in perspective): accent for words that made a class, faint for the rest | `pathLength` 0 → 1, 320 ms, 12 ms stagger (max 24) | `photo-reader.tsx` |
+| The boxes fly into their rows of the review table as the rows cascade in; words that made no class fade where they are | FLIP: fixed copies at the boxes' places travel to the rows' titles (`springs.smooth`, translate + scale), fading as they land; the rows use the review table's stagger (skipped with reduced motion) | `photo-reader.tsx` |
+| A missing language file shakes the "Read the photo" button once (3 × 4 px) beside the error text (no shake with reduced motion) | Motion `animate` x keyframes, 420 ms | `week-editor.tsx` |
+| Confirming flies the rows into their slots, as for the calendar import | shared `useReviewCommit` | `review-commit.tsx` |
+
 ### Schedule (22–31, 37)
 | Animation | How | File |
 |---|---|---|

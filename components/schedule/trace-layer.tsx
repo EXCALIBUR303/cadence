@@ -29,6 +29,7 @@ export function TraceLayer({
   grid,
   aligning,
   onChange,
+  onPlane,
 }: {
   url: string;
   /** the photo's height / width */
@@ -40,9 +41,15 @@ export function TraceLayer({
   grid: GridLines;
   aligning: boolean;
   onChange: (t: TraceTransform) => void;
+  /**
+   * The photo's own plane: a box the photo's size (gridWidth wide), drawn with the same
+   * perspective as the photo, for things that sit on it (the reading scan line, word boxes).
+   */
+  onPlane?: (el: HTMLDivElement | null) => void;
 }) {
   const allowed = useMotionAllowed();
   const img = useRef<HTMLImageElement>(null);
+  const plane = useRef<HTMLDivElement>(null);
   // the photo's own box: grid-wide, at its proportions; the homography takes it from there
   const W = gridWidth;
   const H = gridWidth * aspect;
@@ -57,13 +64,21 @@ export function TraceLayer({
       const el = img.current;
       if (!el) return;
       const m = quadToMatrix3d(size.current.W, size.current.H, quadNow());
-      if (m) el.style.transform = m;
+      if (!m) return;
+      el.style.transform = m;
+      if (plane.current) plane.current.style.transform = m;
     };
     draw();
     const unsubs = mv.flatMap((c) => [c.x.on("change", () => frame.render(draw)), c.y.on("change", () => frame.render(draw))]);
     return () => unsubs.forEach((u) => u());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [W, H]);
+
+  // hand the plane out once it exists (a stable ref, so no churn on every render)
+  useEffect(() => {
+    onPlane?.(plane.current);
+    return () => onPlane?.(null);
+  }, [onPlane]);
 
   /** Move the corners to `to`: straight there, or on a spring. */
   const moveTo = (to: Quad, spring: boolean) => {
@@ -216,6 +231,14 @@ export function TraceLayer({
           outline: aligning ? "2px dashed var(--accent)" : "none",
           outlineOffset: -1,
         }}
+      />
+
+      <div
+        ref={plane}
+        data-photo-plane
+        aria-hidden
+        className="pointer-events-none absolute left-0 top-0"
+        style={{ width: W, height: H, transformOrigin: "0 0" }}
       />
 
       {/* while dragging, the grid draws over the photo so its lines can be matched */}

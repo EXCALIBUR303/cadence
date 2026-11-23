@@ -1,28 +1,18 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { seedFreshSemester } from "./helpers";
+import { samplePhoto } from "./sample-timetable";
 
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 /**
- * Stage 9: four-corner alignment of the timetable photo (PLAN_V2 §3.6). A generated "photo"
- * (a grid drawn on a canvas) is added in Trace mode; dragging one corner must carry the photo's
+ * Stage 9: four-corner alignment of the timetable photo (PLAN_V2 §3.6). The sample timetable
+ * photo (`sample-timetable.ts`, drawn on a canvas) is added in Trace mode; dragging one corner must carry the photo's
  * own corner with it, to within 2 px.
  */
+/** The sample timetable photo (shared with the photo-reading e2e). */
 async function photoPng(page: Page): Promise<Buffer> {
-  const dataUrl = await page.evaluate(() => {
-    const c = document.createElement("canvas");
-    c.width = 600;
-    c.height = 420;
-    const g = c.getContext("2d")!;
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = "#222";
-    for (let x = 0; x <= 600; x += 100) g.strokeRect(x, 0, 0.5, 420);
-    for (let y = 0; y <= 420; y += 60) g.strokeRect(0, y, 600, 0.5);
-    return c.toDataURL("image/png");
-  });
-  return Buffer.from(dataUrl.split(",")[1], "base64");
+  return (await samplePhoto(page)).buffer;
 }
 
 /** Where the photo's corner `i` (0 TL, 1 TR, 2 BR, 3 BL) is drawn on screen, read from its matrix3d. */

@@ -66,6 +66,9 @@ export function ReviewTable({
             <motion.li
               key={r.id}
               data-review-row={r.id}
+              data-day={r.dayOfWeek}
+              data-start={r.start}
+              data-end={r.end}
               data-included={r.include ? "" : undefined}
               initial={allowed ? { opacity: 0, y: 8 } : false}
               animate={{ opacity: 1, y: 0 }}
@@ -97,7 +100,7 @@ export function ReviewTable({
                   </span>
                 </div>
                 <div className={`relative mt-1 flex w-fit min-w-0 max-w-full flex-col transition-opacity lg:col-start-3 lg:mt-0 ${r.include ? "" : "opacity-55"}`}>
-                  <span className="relative max-w-full truncate text-sm font-medium" title={r.label}>
+                  <span data-review-label className="relative max-w-full truncate text-sm font-medium" title={r.label}>
                     {r.label}
                     <Strike on={!r.include} allowed={allowed} />
                   </span>
