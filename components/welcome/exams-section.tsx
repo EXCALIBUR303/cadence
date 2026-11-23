@@ -15,7 +15,8 @@ const ROLL_FROM = 30;
 
 /**
  * "Your exams." Each card's countdown rolls down to its real number of days as the card scrolls
- * in (Motion+ AnimateNumber through RollingNumber), and its unit ticks fill. Once, on arrival.
+ * in (RollingNumber's transform-only digit drums: 12–26 days rolling from 30 more, always two digits),
+ * and its unit ticks fill. Once, on arrival.
  * Reduced motion: the final numbers, ticks already filled.
  */
 export function ExamsSection() {
@@ -61,7 +62,7 @@ function ExamCard({ exam, now, index }: { exam: DemoExam; now: number; index: nu
       <p className="flex items-baseline gap-2 font-display leading-none">
         <span className="sr-only">{days} days to go</span>
         <span className="text-[4.5rem]" style={{ fontWeight: 400 }} aria-hidden>
-          <RollingNumber value={shown} mono={false} />
+          <RollingNumber value={shown} mono={false} fixedWidth />
         </span>
         <span className="text-lg text-text-muted" aria-hidden>
           days

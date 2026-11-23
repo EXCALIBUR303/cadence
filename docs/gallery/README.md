@@ -1,6 +1,6 @@
 # Cadence UI gallery
 
-Captured from the production build (`npm run shots`). Dark theme unless the name says `light`. Screen recordings: [onboarding → Today](video-1-onboarding-to-today.webm) and [navigation chain + Pulse + ⌘K](video-2-navigation-chain-and-palette.webm). Animation inventory: [../MOTION-INVENTORY.md](../MOTION-INVENTORY.md).
+Captured from the production build (`npm run shots`). Shots 01–39 are dark unless the name says `light`; the V2 shots (40–52) use the Auto theme with the clock fixed, so `day` is 12:00 and `night` 22:00. Screen recordings: [onboarding → Today](video-1-onboarding-to-today.webm) and [navigation chain + Pulse + ⌘K](video-2-navigation-chain-and-palette.webm). Animation inventory: [../MOTION-INVENTORY.md](../MOTION-INVENTORY.md).
 
 
 ## Onboarding
@@ -174,3 +174,69 @@ Captured from the production build (`npm run shots`). Dark theme unless the name
 **39-today-fresh-light**
 
 ![39-today-fresh-light.png](39-today-fresh-light.png)
+
+# V2 (stages 0–12)
+
+
+## Landing page
+
+**40-welcome-day**
+
+![40-welcome-day.png](40-welcome-day.png)
+
+**41-welcome-night**
+
+![41-welcome-night.png](41-welcome-night.png)
+
+
+## Today in the Auto theme
+
+**42-today-auto-day**
+
+![42-today-auto-day.png](42-today-auto-day.png)
+
+**43-today-auto-night**
+
+![43-today-auto-night.png](43-today-auto-night.png)
+
+**44-today-phone-night**
+
+![44-today-phone-night.png](44-today-phone-night.png)
+
+**45-today-move-class**
+
+![45-today-move-class.png](45-today-move-class.png)
+
+
+## Study and notes
+
+**46-study-notes-drawer**
+
+![46-study-notes-drawer.png](46-study-notes-drawer.png)
+
+**47-study-find**
+
+![47-study-find.png](47-study-find.png)
+
+**48-study-thumbnail-rail**
+
+![48-study-thumbnail-rail.png](48-study-thumbnail-rail.png)
+
+**49-subject-notes**
+
+![49-subject-notes.png](49-subject-notes.png)
+
+
+## Schedule: importing a timetable
+
+**50-schedule-ics-review**
+
+![50-schedule-ics-review.png](50-schedule-ics-review.png)
+
+**51-schedule-four-corner-alignment**
+
+![51-schedule-four-corner-alignment.png](51-schedule-four-corner-alignment.png)
+
+**52-schedule-photo-suggestions**
+
+![52-schedule-photo-suggestions.png](52-schedule-photo-suggestions.png)

@@ -1,5 +1,7 @@
 # Cadence — Concept V2 brief (for Opus planning)
 
+> **Status: complete (2026-11-23).** Every stage of `PLAN_V2.md` and `PLAN_V2_MOTION.md` (0–12, with 3M, 3L and 7b) is built and committed, and nothing was cut: the Auto sun theme, the hero instrument, the landing page, and the whole backlog (class moves, subject notes, the notes drawer, ⌘F and ⌘K over PDF text, the thumbnail rail, four-corner alignment, calendar import and reading a timetable photo). Stage 12's audit: MotionScore Today **S** (desktop and mobile), Subjects, Study and Schedule S, `/welcome` A; axe clean in both families and in the dawn, golden, dusk and before-dawn palettes; an iOS Simulator pass. Details in `docs/DECISIONS.md`, pictures in `docs/gallery/` (40–52).
+
 Written 2026-11-21 after the Almanac redesign shipped. Goal from Sid: the app should not feel like a simple dashboard; it should open like a showpiece site (anime.js, Porsche, Lusion), and its light/dark should follow the real sun.
 
 ## What the reference sites do (looked at on 2026-11-21)

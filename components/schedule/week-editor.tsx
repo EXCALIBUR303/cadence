@@ -408,7 +408,7 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
             ? photo && traceOn
               ? "Trace your photo: drag down a day over each class, then tap its subject. Tick more days to repeat it."
               : "Drag down a day to add a class, then tap its subject. Tick more days to repeat it across the week."
-            : "Drag over empty space to add a class. Click a class to edit; drag to move; drag its bottom edge to resize."}
+            : "Drag over empty space to add a class. Select a class to edit it; drag to move; drag its bottom edge to resize."}
       </p>
 
       <div className="relative overflow-x-auto rounded-card border border-border bg-surface-1">

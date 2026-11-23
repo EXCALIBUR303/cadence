@@ -267,6 +267,30 @@ body {
   border-radius: var(--radius-chip);
 }
 
+/* iOS Safari draws date and time inputs at a fixed native width, ignoring `width: 100%`, so two
+   side by side ran off a phone-width sheet (stage 12, found in the iOS Simulator). Drop the
+   native look's sizing and let them shrink to their column; the value stays left-aligned. */
+input[type="time"],
+input[type="date"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+::-webkit-date-and-time-value {
+  text-align: start;
+}
+
+/* iOS Safari zooms the whole page into any field whose text is under 16 px when it's focused, and
+   leaves it zoomed (the PDF find bar ran off the screen; stage 12, iOS Simulator). On touch
+   screens the small fields (every one is `text-xs` or `text-sm`) are 16 px; larger ones keep their size. */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(.text-xs, .text-sm) {
+    font-size: 16px;
+  }
+}
+
 .tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;

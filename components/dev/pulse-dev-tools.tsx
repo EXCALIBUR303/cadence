@@ -50,11 +50,19 @@ export function PulseDevTools() {
   // /dev/pulse?demo=busy&go=/today seeds the busy demo and moves on: lets an auditor with a fresh browser land on a populated screen
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("demo") !== "busy") return;
+    const demo = q.get("demo");
+    if (demo !== "busy" && demo !== "study") return;
     void (async () => {
       const noon = noonToday(Date.now());
       useClock.getState().setOffset(noon - Date.now());
       await seedTodayDemo(getRepositories(), noon, { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true });
+      if (demo === "study") {
+        // ?demo=study also adds a 100-page PDF and opens it in Study Mode (the stage 12 audit of Study)
+        const pdf = makeSamplePdf({ title: "Unit 4 - Entropy", pages: 100, prose: true });
+        const ids = await seedStudyDemo(getRepositories(), noon, pdf);
+        router.replace(studyHref(ids.subjectId, ids.materialId));
+        return;
+      }
       router.replace(q.get("go") ?? "/today");
     })();
   }, [router]);

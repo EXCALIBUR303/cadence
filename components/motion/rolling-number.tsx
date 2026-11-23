@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { AnimateNumber } from "motion-plus/react";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 
@@ -23,8 +24,6 @@ const ROLL = {
   opacity: { duration: 0.2, ease: "linear" },
 } as const;
 
-/** Fixed-width numbers (a zero-padded clock) never change width: don't tween it (no layout work). */
-const ROLL_FIXED = { ...ROLL, layout: { duration: 0 } } as const;
 
 const REDUCED = {
   y: { duration: 0 },
@@ -45,10 +44,11 @@ export function RollingNumber({
   className?: string;
   /** Geist Mono digits (default), or the surrounding font with lining tabular figures (the serif countdown). */
   mono?: boolean;
-  /** the digit count never changes (e.g. `minDigits={2}` on 0–59): skip the width tween */
+  /** the digit count never changes (e.g. `minDigits={2}` on 0–59): drawn as transform-only digit drums */
   fixedWidth?: boolean;
 }) {
   const allowed = useMotionAllowed();
+  if (fixedWidth) return <DigitDrum value={value} minDigits={minDigits} className={className} mono={mono} allowed={allowed} />;
   return (
     <span
       className={`inline-flex items-center align-baseline ${className}`}
@@ -57,10 +57,45 @@ export function RollingNumber({
       <AnimateNumber
         className={mono ? "tabular" : "[font-variant-numeric:lining-nums_tabular-nums]"}
         format={{ minimumIntegerDigits: minDigits, useGrouping: false }}
-        transition={allowed ? (fixedWidth ? ROLL_FIXED : ROLL) : REDUCED}
+        transition={allowed ? ROLL : REDUCED}
       >
         {value}
       </AnimateNumber>
+    </span>
+  );
+}
+
+const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/**
+ * A number whose digit count never changes (the centre clock), as one drum per digit: a 0–9
+ * column moved with `transform` only and clipped to one line. AnimateNumber sizes its digits
+ * with layout animations even when the width can't change (MotionScore flagged the clock as
+ * "animation triggering layout" on Today, stage 12); a drum has no layout work at all. An
+ * invisible digit holds each slot's width and baseline, so the text around it never moves.
+ */
+function DigitDrum({ value, minDigits, className, mono, allowed }: { value: number; minDigits: number; className: string; mono: boolean; allowed: boolean }) {
+  const text = String(Math.max(0, Math.floor(value))).padStart(minDigits, "0");
+  return (
+    <span className={`inline-flex align-baseline ${mono ? "tabular" : "[font-variant-numeric:lining-nums_tabular-nums]"} ${className}`}>
+      <span className="sr-only">{text}</span>
+      {[...text].map((ch, i) => (
+        <span key={text.length - i} aria-hidden className="relative inline-block [clip-path:inset(0)]" data-digit={ch}>
+          <span className="invisible">0</span>
+          <motion.span
+            className="absolute inset-x-0 top-0 flex flex-col items-center"
+            initial={false}
+            animate={{ y: `${-Number(ch) * 10}%` }}
+            transition={allowed ? ROLL.y : REDUCED.y}
+          >
+            {DIGITS.map((n) => (
+              <span key={n} className="block h-[1lh]">
+                {n}
+              </span>
+            ))}
+          </motion.span>
+        </span>
+      ))}
     </span>
   );
 }

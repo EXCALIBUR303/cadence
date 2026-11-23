@@ -131,7 +131,7 @@ for (const theme of THEMES) {
     await s.setTheme(theme);
     await page.getByRole("button", { name: "Wipe all data" }).click();
     await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
-    await page.goto("/");
+    await page.goto("/onboarding"); // a new device's "/" is the landing page (stage 3L)
     await page.waitForURL("**/onboarding");
     await s.settle(2000);
     await s.shot(`onboarding-arrival-${theme}`);
@@ -151,7 +151,7 @@ for (const theme of THEMES) {
     await s.setTheme(theme);
     await page.getByRole("button", { name: "Wipe all data" }).click();
     await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
-    await page.goto("/");
+    await page.goto("/onboarding"); // a new device's "/" is the landing page (stage 3L)
     await page.waitForURL("**/onboarding");
     await page.getByRole("button", { name: "Begin" }).click();
     await page.getByPlaceholder("Your name").pressSequentially("Asha", { delay: 30 });

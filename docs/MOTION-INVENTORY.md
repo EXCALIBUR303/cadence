@@ -6,7 +6,7 @@ Written 2026-11-17 for the UI/UX polish round. Pair it with the screenshots and 
 
 | Source | What it is | Cost |
 |---|---|---|
-| **Motion+ (paid)** | `motion-plus` package, always through `components/motion/`: `AnimateNumber` → `RollingNumber` (countdowns, minutes, %), `AnimateText` → `RevealText` (the Today greeting, the landing headline), `useMagneticPull` → `useMagnetic` (the Revise button, the landing's Start button), `Typewriter` → `TypeLine` (one line on the landing page only). | Your licence |
+| **Motion+ (paid)** | `motion-plus` package, always through `components/motion/`: `AnimateNumber` → `RollingNumber` (countdowns, %, counts; fixed-width numbers use Cadence's own digit drums since stage 12), `AnimateText` → `RevealText` (the Today greeting, the landing headline), `useMagneticPull` → `useMagnetic` (the Revise button, the landing's Start button), `Typewriter` → `TypeLine` (one line on the landing page only). | Your licence |
 | **Motion (free)** `motion/react` | Springs, `layout`/`layoutId`, `AnimatePresence`, `useInView`, `pathLength`. Most animation in the app. | Free |
 | **Motion UI patterns (ported by hand)** | Border Beam (retired from Today), Hold-to-confirm, Segmented toggle, Command palette choreography. Rebuilt on Cadence tokens from Motion UI's source; the `@motion/ui-theme` package is deliberately NOT installed. | Reference only |
 | **React native view transitions** | Every route change (`RouteView` in each page; the direction is played on the snapshots with WAAPI, `lib/route-motion.ts`) and the card → page shared-element morphs (`share="morph"`). Not Motion. | Free |
@@ -34,7 +34,7 @@ Static, painted in the visitor's Auto palette for right now. One scroll listener
 | Headline word by word; one line typed once (cursor blinks twice, then goes) | **Motion+ `AnimateText`** (`RevealText`), **Motion+ `Typewriter`** (`TypeLine`, space reserved so nothing shifts) | `hero.tsx`, `components/motion/type-line.tsx` |
 | "Start your semester" leans toward the pointer | **Motion+ `useMagneticPull`** (`useMagnetic`) | `parts.tsx` |
 | "Your week": pinned; class blocks start scattered and settle into the week as you scroll | section progress → x / y / rotate / opacity per block | `week-section.tsx` |
-| "Your exams": countdowns roll down to the real number of days, unit ticks fill, once in view | **Motion+ `AnimateNumber`** (`RollingNumber`), `scaleX` ink tween | `exams-section.tsx` |
+| "Your exams": countdowns roll down to the real number of days, unit ticks fill, once in view | `RollingNumber fixedWidth` (transform-only digit drums: always two digits; stage 12), `scaleX` ink tween | `exams-section.tsx` |
 | "Your PDFs": matches light up, the current-match ring steps 1 → 3 (1.15 → 1 each time), the count rolls | Motion, `RollingNumber` | `pdf-section.tsx` |
 | "Your sky": pinned, full window; scroll scrubs the palette from before dawn to night (the Auto theme's own colours, every 5 min), the sun then the moon travel the dial | direct writes of `data-theme` + sun variables per step; `rotate` on the body | `sky-section.tsx`, `lib/welcome/sky-scrub.ts` |
 | Dots near the mouse brighten and grow (the lattice itself is the body's CSS dots); frames only while the mouse moves, stopping 300 ms after | a 264 px canvas that follows the pointer | `dot-field.tsx`, `lib/welcome/dot-glow.ts` |
@@ -63,7 +63,7 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | **Ribbon**: the Now tab springs to each new minute; the elapsed part of the current class fills as the clock advances; class blocks open a popover (Skipping today / Undo / Open subject / Edit in Schedule) | Motion spring `settle`; Radix Popover with CSS `.popover-content` (140 ms) | `timeline-strip.tsx`, `ribbon-popover.tsx` |
 | **A class moved today lifts and drops into its new time** (V2 stage 4): the block slides to its new place on the Ribbon while it rises 8 px and grows 3%, then settles; Undo plays it back. Classes that end up overlapping split the row into lanes and slide into them. The popover turns into a small form for the new time ("Move today's class…"), with an overlap warning. Only a change of time triggers it; nothing under reduced motion | Motion `layout="position"` with `layoutDependency` on the time (spring `settle`), `useAnimate` keyframes for the lift | `timeline-strip.tsx`, `ribbon-popover.tsx`, `lib/schedule/changes.ts` |
 | Day ⇄ Week pill slides | `layoutId` in `Segmented` | `components/ui/segmented.tsx` |
-| **Instrument** (V2 stage 2): a 24-hour ring, noon at the top. Sky band (day, twilight, night from `solarTimes`), hour ticks, class arcs (buttons, same popovers), deadline diamonds, the nearest exam as an arc that shrinks as it nears, the sun or moon at the real time, and a serif clock in the centre. After the entrance the sun settles to each new minute (`settle` spring, transform only) and the clock rolls a digit; nothing else moves | SVG, Motion `pathLength`, rotate on a group; `RollingNumber fixedWidth` | `instrument.tsx`, `lib/today/instrument-geometry.ts` |
+| **Instrument** (V2 stage 2): a 24-hour ring, noon at the top. Sky band (day, twilight, night from `solarTimes`), hour ticks, class arcs (buttons, same popovers), deadline diamonds, the nearest exam as an arc that shrinks as it nears, the sun or moon at the real time, and a serif clock in the centre. After the entrance the sun settles to each new minute (`settle` spring, transform only) and the clock rolls a digit; nothing else moves | SVG, Motion `pathLength`, rotate on a group; `RollingNumber fixedWidth` (digit drums: a 0–9 column per digit, `transform` only; stage 12) | `instrument.tsx`, `lib/today/instrument-geometry.ts` |
 | **Register**: a row unfolds in place (units, next class, exam, last studied, Resume); the glyph ring and the thin progress line fill to the subject's coverage; hover shows a seeded topographic contour at 10% | Motion height spring, `pathLength`, `scaleX`; CSS opacity | `subject-deck.tsx`, `contour.tsx` |
 | **Row → subject page morph** (the row's header grows into the page header) | React `<ViewTransition name="subject-<id>" share="morph">` | `subject-deck.tsx`, `subject-screen.tsx` |
 | **Linked highlighting**: hover/focus a subject and every other subject's element recedes to 45% while the matches are ringed in the subject's colour | One Zustand store + one DOM write; CSS opacity 150 ms | `lib/today/focus.ts`, `linked.tsx`, `globals.css` |
@@ -81,7 +81,7 @@ Nothing on Today loops. Everything below is a response to the student or a one-o
 | Countdown ring depletes | Motion `pathLength` | `pulse.tsx` (`Ring`) |
 | Nudge drops from the top (6 s) | `AnimatePresence`, y −6 → 0 | `pulse.tsx` |
 | Interrupt sheet (exam morning, alarms) | the shared dialog motion (`useSurface("dialog")`) | `interrupt-sheet.tsx` |
-| Minutes tick over, inside a fixed-width box (`Until fixed`) so the capsule never re-measures | **Motion+ `AnimateNumber`** (`RollingNumber fixedWidth`) | `pulse-parts.tsx` |
+| Minutes tick over, inside a fixed-width box (`Until fixed`) so the capsule never re-measures | `RollingNumber fixedWidth` (digit drums, transform only; stage 12) | `pulse-parts.tsx` |
 
 ### Subjects and Subject space (14, 15, 38, video 2)
 | Animation | How | File |
@@ -211,3 +211,11 @@ Typewriter (onboarding arrival line), split-text for onboarding headlines (now u
 ## How to ask for changes
 
 Point at a screenshot number and a feeling ("14: subject cards feel flat, make them richer"). Keep to the house rules above (one attention effect per screen, nothing ambient in Study Mode, reduced-motion path for everything). After changes, `npm run build` and `npm run e2e` still must pass; `npm run shots` refreshes the gallery.
+
+## Audit and polish (V2 stage 12)
+
+| What | How | Where |
+|---|---|---|
+| Fixed-width numbers (the centre clock, the Pulse's minutes, the landing's exam countdowns and page counter) roll as **digit drums**: each digit a 0–9 column sliding on `y`, clipped to one line, an invisible "0" holding width and baseline. Replaces `AnimateNumber`'s width/layout animations there (MotionScore: Today A → S). Reduced motion: the digit changes at once | Motion `y` (transform) with the `ROLL.y` spring; `clip-path: inset(0)` | `components/motion/rolling-number.tsx` (`DigitDrum`) |
+| No new motion otherwise. Route changes stay instant under Cadence's own Reduce motion setting as well as the OS one (e2e) | — | `e2e/motion.spec.ts` |
+

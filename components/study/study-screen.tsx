@@ -385,8 +385,11 @@ function Study({
     (l: StudyLayout) => {
       savePrefs({ layout: l });
       if (l === "notes") setFind(null); // no PDF to search
-      if (l === "notes") withNotes((h) => h.focus());
-      else requestAnimationFrame(() => viewer.current?.focus());
+      // a touch screen raises its keyboard on focus and scrolls the bar away (stage 12, iOS Simulator):
+      // there the student taps into the notes when they're ready to write
+      if (l === "notes") {
+        if (!matchMedia("(pointer: coarse)").matches) withNotes((h) => h.focus());
+      } else requestAnimationFrame(() => viewer.current?.focus());
     },
     [savePrefs, withNotes],
   );

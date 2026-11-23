@@ -82,7 +82,7 @@ async function session(opts: { video?: boolean; width?: number; height?: number 
 test("onboarding", async () => {
   const s = await session({ video: true, width: 1280, height: 800 });
   const { page } = s;
-  await page.goto("/");
+  await page.goto("/onboarding"); // a new device's "/" is the landing page (stage 3L)
   await page.waitForURL("**/onboarding");
   await s.settle(2000);
   await s.shot("01-onboarding-arrival");
@@ -180,7 +180,7 @@ test("study and palette", async () => {
   await page.mouse.move(700, 8);
   await s.settle(500);
   await s.shot("17-study-split");
-  await page.getByRole("button", { name: /Start a 25 minute focus block/ }).click();
+  await page.getByRole("button", { name: /start a focus block/ }).click();
   await s.settle(900);
   await s.shot("18-study-focus-timer-running");
   await page.keyboard.press("ControlOrMeta+\\");

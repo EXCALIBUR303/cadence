@@ -228,6 +228,11 @@ export function PdfViewer({
   const content = useRef<HTMLDivElement>(null);
   const motionOk = useMotionAllowed();
   const placed = useRef(false);
+  // a reveal of the current match that hasn't landed yet. A smooth scroll is cancelled by any
+  // scrollTop write, and the re-anchoring below writes one when the column re-lays out just after
+  // Study opens (the panes settling); without this the page stayed at the top of the match's page
+  // with the match out of view (stage 12, found as an intermittent e2e failure)
+  const revealing = useRef<{ page: number; top: number } | null>(null);
   useLayoutEffect(() => {
     const el = scroller.current;
     layoutRef.current = layout;
@@ -240,6 +245,8 @@ export function PdfViewer({
       const oldTop = el.scrollTop;
       const anchor = anchorAt(prev, oldTop + padTop);
       el.scrollTop = scrollTopForAnchor(layout, anchor) - padTop;
+      const r = revealing.current;
+      if (r) el.scrollTop = Math.max(0, layout.tops[r.page - 1] + r.top * layout.scales[r.page - 1] - padTop - el.clientHeight * 0.3);
       // The rail opened or closed: the column re-laid out once, at its new width. Play that as a
       // transform (PLAN_V2_MOTION §4): start the new layout scaled and shifted to look exactly like
       // the old one around the page being read, then spring it home. Not when the PDF is zoomed
@@ -298,15 +305,24 @@ export function PdfViewer({
   useEffect(() => {
     const el = scroller.current;
     const l = layoutRef.current;
-    if (!el || !l || !activePage || closing) return;
+    if (!el || !l || !activePage || closing) {
+      revealing.current = null;
+      return;
+    }
     const i = activePage - 1;
     const y = l.tops[i] + activeTop * l.scales[i];
     const viewTop = el.scrollTop + padTop;
     const viewBottom = el.scrollTop + el.clientHeight - 48;
-    if (y >= viewTop && y + 24 <= viewBottom) return; // already in view: don't move the page
+    if (y >= viewTop && y + 24 <= viewBottom) {
+      revealing.current = null;
+      return; // already in view: don't move the page
+    }
     const target = Math.max(0, y - padTop - el.clientHeight * 0.3);
     const near = Math.abs(target - el.scrollTop) < el.clientHeight * 3;
+    revealing.current = { page: activePage, top: activeTop };
     el.scrollTo({ top: target, behavior: near && motionOk ? "smooth" : "auto" });
+    const landed = setTimeout(() => (revealing.current = null), 900); // a smooth scroll is done by then
+    return () => clearTimeout(landed);
   }, [activePage, activeN, activeTop, finder.ring, closing, padTop, motionOk, ready]);
 
   const scrollToPage = (page: number, y?: number) => {

@@ -104,6 +104,27 @@ test.describe("reduced motion", () => {
   });
 });
 
+// stage 12 (PLAN_V2_MOTION §7): Cadence's own Reduce motion setting, with the OS asking for full motion
+test("the in-app Reduce motion setting alone makes every route change instant, Study and tabs included", async ({ page }) => {
+  await seed(page, true);
+  expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(false);
+  await page.goto("/subjects");
+  await page.locator("ul li a").first().click();
+  await page.waitForURL(/\/subjects\/[^/]+$/);
+  await page.getByRole("link", { name: /^Open / }).first().click();
+  await page.waitForURL(/\/study\//);
+  await expect(move(page)).toHaveAttribute("data-study", "");
+  await page.getByRole("link", { name: /Back to the subject/ }).click();
+  await page.waitForURL(/\/subjects\/[^/]+$/);
+  await page.getByRole("link", { name: "← Subjects" }).click();
+  await page.waitForURL(/\/subjects$/);
+  await page.getByRole("link", { name: "Schedule" }).first().click();
+  await page.waitForURL(/\/schedule$/);
+  await page.getByRole("link", { name: "Today" }).first().click();
+  await page.waitForURL(/\/today$/);
+  expect(await takeLog(page)).toEqual([]);
+});
+
 test("the rings sit behind Today's dial, above the dotted desk, and add no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page);

@@ -35,7 +35,7 @@ Live reference: `/dev/today-preview/before` vs `/after` (screenshots in `docs/sc
 
 | Piece | Source | Where in Cadence | Contexts | Status / step |
 |---|---|---|---|---|
-| **AnimateNumber** → `RollingNumber` | Motion+ `motion-plus/react` | Exam countdowns, Pulse minutes, coverage %, study-time totals, deadline "in Xh" | Everywhere (it's direct feedback, not ambient) | ✅ built (`components/motion/rolling-number.tsx`) |
+| **AnimateNumber** → `RollingNumber` | Motion+ `motion-plus/react` | Exam countdowns, coverage %, study-time totals, deadline "in Xh". Numbers whose width never changes (`fixedWidth`: the centre clock, the Pulse's minutes) are Cadence's own transform-only digit drums since V2 stage 12, because AnimateNumber animates digit widths even when they can't change | Everywhere (it's direct feedback, not ambient) | ✅ built (`components/motion/rolling-number.tsx`) |
 | ~~**Border Beam** → `BorderBeam`~~ | Motion UI `border-beam` (ported) | **Retired from Today (redesign stage 4):** an orbiting beam is a looping animation. The file stays for `/dev/today-preview` only | n/a | ⛔ retired |
 | **Typewriter** → `TypeLine` | Motion+ `motion-plus/react` | One line under the landing headline, typed once; the cursor blinks twice and goes (the default blinks forever, a loop); its space is reserved so nothing shifts (`components/motion/type-line.tsx`) | `/welcome` only | ✅ V2 stage 3L |
 | **AnimateText** → `RevealText` | Motion+ `motion-plus/react` | The Today greeting reveals word by word, once per browser session (`components/motion/reveal-text.tsx`; plain text under reduced motion or when it shouldn't play) | Orient only | ✅ redesign stage 1 |
@@ -80,3 +80,8 @@ Tokens are in `lib/motion.ts`: springs `settle` {340, 34, 0.9} and `press`, twee
 - **Linked highlighting is DOM-only** (one store, one write; `data-subject` / `data-linked`). Never put `data-subject` on an element whose opacity Motion also animates.
 - **Entrance plays once per browser session**, never in onboarding's hand-off, never under reduced motion, and finishes in about a second.
 - **Reduced motion** (OS or in-app toggle): no entrance, no travel, no rolling digits, popovers and the theme swap are instant. An end-to-end walkthrough checks it.
+
+## Audit results (V2 stage 12, 2026-11-23)
+
+Runtime MotionScore, local, production build: **Today S** (desktop S, mobile S; it was A), Subjects S, Study S, Schedule S, `/welcome` A (desktop S, mobile A). Every target in PLAN_V2 §4.12 and PLAN_V2_MOTION §7 is met. What changed and what was left on purpose is in `docs/DECISIONS.md` ("V2 — Audit and polish").
+

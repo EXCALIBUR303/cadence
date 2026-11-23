@@ -4,6 +4,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { clashes, parseClassTime } from "@/lib/schedule/changes";
 import { atTime } from "@/lib/schedule/time";
 import { formatClock } from "@/lib/schedule/format";
@@ -161,6 +162,9 @@ const field = "h-9 w-full rounded-chip border border-border bg-surface-1 px-2.5 
 /** The popover's second face: the class's new time and room, for this date only. */
 function MoveForm({ cls, day, onSave, onCancel }: { cls: StripClass; day: StripClass[]; onSave: (t: ClassTime) => void; onCancel: () => void }) {
   const uid = useId();
+  // on a touch screen, focusing a time field opens the system's wheel over the whole form, before the
+  // student has read it (stage 12, iOS Simulator): focus it only where there's a mouse and a keyboard
+  const touch = useMediaQuery("(pointer: coarse)");
   const [form, setForm] = useState({ start: format(cls.start, "HH:mm"), end: format(cls.end, "HH:mm"), room: cls.room ?? "" });
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const proposed = parseClassTime(form);
@@ -187,7 +191,7 @@ function MoveForm({ cls, day, onSave, onCancel }: { cls: StripClass; day: StripC
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint" htmlFor={`${uid}-start`}>
           Starts
-          <input id={`${uid}-start`} type="time" autoFocus required className={`${field} tabular font-sans normal-case tracking-normal`} value={form.start} onChange={set("start")} aria-invalid={error?.field === "start" || undefined} />
+          <input id={`${uid}-start`} type="time" autoFocus={!touch} required className={`${field} tabular font-sans normal-case tracking-normal`} value={form.start} onChange={set("start")} aria-invalid={error?.field === "start" || undefined} />
         </label>
         <label className="flex flex-col gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-text-faint" htmlFor={`${uid}-end`}>
           Ends
