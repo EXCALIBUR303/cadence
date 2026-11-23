@@ -4,6 +4,25 @@ Phase 2 output. Written by Claude Opus 5.5 at High effort, 2026-11-23. Phase 1 (
 
 **Precedence.** This file wins over `docs/MOTION.md`, `docs/redesign/*` and `PLAN_V2*` where they disagree. Where it says nothing, the V2 documents still hold. `docs/reference/` is the picture of V2 as it was built, and the "before" for every comparison.
 
+## Amendment A: Sid's reference image (2026-11-23, Opus 5.5 High; approved "do what you want")
+
+Sid shared a reference board: a dark sidebar beside an ivory page, a bento Today, photographic arches, and landing taglines. The changes are below. They are already written into §0, §3, §4 and §6, and those sections win over anything older here.
+
+| # | Change | Where |
+|---|---|---|
+| A1 | **Left sidebar navigation** on desktop (always dark brown, beside the page in either theme), an icon rail on tablet, and a phone dock with a "More" sheet. The header becomes a **top bar** inside the content column. | §3, §6.1 |
+| A2 | **Optional image slots** (`Backdrop`): engraved art by default, plus any image Sid drops into `public/art/` (light and dark variants). Behind the Today masthead and each landing page's hero. Nothing is generated or downloaded by Claude. | §4, §6.2, §5 |
+| A3 | **Today's tasks are real deadlines and exams sorted by urgency**, labelled Overdue, Today, This week or "Exam in Nd". There is no High/Medium, because Cadence stores no priority, and adding one would need a schema change and your approval. | §6.2 |
+| A4 | **Today becomes tiles (bento)**: Semester, Today's tasks, Next class; then This week, Academic progress, Subject overview, Focus; then Recent materials. The Ribbon, Register and Ledger follow, as before. | §6.2 |
+| A5 | **Landing taglines**: Gate "Your semester, in flow." · Orbit "Plan · Study · Track · Grow" · Blueprint "Build your academic flow." · Desk "A focused semester." | §5 |
+| A6 | **Wordmark** "Cadence." with the period in `--accent-terracotta` (replaces "Cadence ✦"), everywhere the wordmark appears. | §6.1 |
+| A7 | **A `/pulse` page** (the inbox as a page, for the sidebar's Pulse item). The bell still opens the same inbox as a popover. | §3, §6.7 |
+| A8 | **A navigation item appears only once its destination exists** (Analytics after T11, Pulse after T12, Calendar after T13), so no item ever leads nowhere. | §6.1, TASKS |
+
+Out of scope, unchanged: the file import and organising flow on the board (the future workflow), Lottie, and tilt on in-app cards (tilt stays on the landing pages only).
+
+---
+
 ## 0. Decisions carried in from Phase 1
 
 1. **Imagery.** Engraved line art (SVG, `currentColor`), plus one 3D scene built in code for Campus Gate. No photographs and no downloaded models.
@@ -12,10 +31,10 @@ Phase 2 output. Written by Claude Opus 5.5 at High effort, 2026-11-23. Phase 1 (
    - One curtain transition (Motion+ `useCurtains`, iris) is allowed when going from a landing page into the app.
    - Cards in the app may lift on hover, by at most 2 px.
    - Unchanged: Today never loops, Study stays still, surfaces take at most 400 ms, every animation has a reduced-motion path, and MotionScore stays A or better on app routes.
-3. **Notifications.** The header gets a bell, and it opens the Pulse as an inbox. The Pulse capsule stays as the live "now / next" status.
+3. **Notifications.** The top bar gets a bell, and it opens the Pulse as an inbox (popover); the sidebar's Pulse item opens the same inbox as a page, `/pulse` (A7). The Pulse capsule stays as the live "now / next" status.
 4. **Calendar.** A Month view inside Schedule, under one **Calendar** tab (Week | Month).
 5. **Today on other days.** `/today?date=YYYY-MM-DD` shows another day read-only. Editing stays on the real today.
-6. **Analytics.** A compact Overview band on Today, plus a full `/progress` page, which becomes the fourth tab.
+6. **Analytics.** Tiles on Today (A4), plus the full `/progress` page, labelled **Analytics** in the navigation.
 7. **Cleanup.** Remove `@radix-ui/react-slot`.
 
 The future file-import flow (import from the laptop, pick the subject and unit, edit the details) is **not** in scope. The layouts only keep room for it (§6.4).
@@ -176,14 +195,15 @@ export const orbit = { secondsPerTurn: 60, settle: springs.settle } as const;
 | `/today` (`?date=`) | changed | the redesigned dashboard; another date is read-only |
 | `/progress` | new | the full analytics page, fourth tab |
 | `/focus` (`?material=&subject=`) | new | full-screen focus mode, sharing the one timer with Study |
-| `/schedule` | changed | tabs: **Calendar** (Week \| Month), Exams, Deadlines, Semester |
+| `/pulse` | new (A7) | the notification inbox as a page: Now, Held during focus, Later today, Earlier |
+| `/schedule` (`?tab=calendar&view=month`) | changed | tabs: **Calendar** (Week \| Month), Exams, Deadlines, Semester; the query opens a tab and view directly (the sidebar's Calendar item uses it) |
 | `/subjects`, `/subjects/[id]`, `/notes`, `/study/...` | restyled | same functionality, V3 design system |
 
 `lib/route-motion.ts`:
-- `placeOf` learns `progress` and `focus` (both tab-level, depth 0).
+- `placeOf` learns `progress`, `pulse` (both tab-level, depth 0) and `focus`.
 - `/focus` is entered like Study: `study-in` / `study-out`.
 - `welcome/*` → app is `none`, because the curtain covers it.
-- The dock and header nav get a fourth item, **Progress**.
+- The sidebar is the fixed frame during route changes: it is named `shell-sidebar`, like `shell-header` and `shell-dock` today, so pages move and it doesn't.
 
 `app/page.tsx` (RootGate) is unchanged until the concept is chosen.
 
@@ -216,10 +236,13 @@ components/
   landing/            (new) gsap/three allowed here only
     shared/  gate/  orbit/  blueprint/  desk/
   today/              existing parts kept (instrument, timeline-strip, subject-deck, ledger, exam-hero,
-                      footer-rail) + new overview-band.tsx, date-stepper.tsx, day-banner.tsx
+                      footer-rail) + tiles/ (semester, tasks, next-class, this-week, academic-progress,
+                      subject-overview, focus, recent-materials), date-stepper.tsx, day-banner.tsx
   focus/              (new) focus-screen.tsx, focus-dial.tsx, session-track.tsx
   progress/           (new) progress-screen.tsx (composes charts/)
-  shell/              app-shell (header rework), notifications-bell.tsx (opens the Pulse inbox), profile-menu.tsx
+  shell/              app-shell (sidebar + top bar), sidebar.tsx, top-bar.tsx, mobile-dock.tsx (+ More sheet),
+                      wordmark.tsx, notifications-bell.tsx, pulse-inbox.tsx (shared by the popover and /pulse), profile-menu.tsx
+  art/backdrop.tsx    the image slot (A2): an image from public/art if Sid supplied one, else the engraving
   schedule/           + month-view.tsx
 lib/
   analytics/          (new) pure functions, unit-tested; the only source for every chart number
@@ -269,6 +292,8 @@ Timelines are in ms from first paint. "→" marks the start of a tween; each lin
 
 ### 5.1 A. The Campus Gate (`/welcome/gate`)
 
+Tagline (A5): **Your semester, in flow** The hero takes `<Backdrop slot>` (A2), engraving by default.
+
 **Composition:**
 - A colonnade of three round arches receding along a path, distant roofline silhouettes, and low afternoon sun from the left.
 - Warm haze (`fog` in the `--bg` colour), the wordmark set large over the sky, and a single CTA, "Enter".
@@ -304,6 +329,8 @@ Timelines are in ms from first paint. "→" marks the start of a tween; each lin
 
 ### 5.2 B. The Orbit (`/welcome/orbit`): Motion only, no GSAP and no Three.js
 
+Tagline (A5): **Plan · Study · Track · Grow**. The hero takes `<Backdrop slot>` (A2), engraving by default.
+
 **Composition:**
 - The Cadence dial (the existing `Instrument` geometry, decorative variant) in the centre.
 - Five modules on a tilted elliptical orbit: Study, Subjects, Schedule, Exams, Progress.
@@ -334,6 +361,8 @@ Timelines are in ms from first paint. "→" marks the start of a tween; each lin
 
 ### 5.3 C. The Blueprint (`/welcome/blueprint`)
 
+Tagline (A5): **Build your academic flow** The hero takes `<Backdrop slot>` (A2), engraving by default.
+
 **Composition:**
 - Drafting paper (`--surface-1` with the `--stone-faint` grid: 8 px minor, 40 px major).
 - Ink lines in `--stone`, dimension annotations, a title block in the bottom right ("CADENCE · SHEET 1 OF 1 · SCALE 1:1"), and a compass rose.
@@ -358,6 +387,8 @@ Timelines are in ms from first paint. "→" marks the start of a tween; each lin
 **Budget:** under 60 KB including GSAP and its plugins.
 
 ### 5.4 D. The Desk (`/welcome/desk`)
+
+Tagline (A5): **A focused semester** The hero takes `<Backdrop slot>` (A2), engraving by default.
 
 **Composition:**
 - A desk seen from above at a slight angle, with warm lamplight from the top left (`--sunlight` radial).
@@ -393,35 +424,82 @@ Timelines are in ms from first paint. "→" marks the start of a tween; each lin
 
 ## 6. Screens
 
-### 6.1 Header (all app routes)
+### 6.1 The shell: sidebar, top bar, phone dock (A1, A6, A8)
 
-**Desktop:** Cadence wordmark · nav (Today, Subjects, Schedule, Progress, with the sliding pill) · Pulse capsule (live now / next) · then on the right: date stepper (Today and Schedule only), Search (⌘K), Notifications bell, Quick add (+), Profile.
-- **Date stepper:** ‹ Mon 23 Nov ›. A click opens a small calendar popover. "Today" returns. On Today it sets `?date=`; on Schedule it moves the visible week or month.
-- **Bell:** shows a count of reminders fired today and not seen, plus reminders held during focus. It opens the Pulse inbox as a popover from the bell (`surface-pop`): sections Now, Held during focus, Later today, Earlier; each row links to its source.
-- **Profile menu:** the existing Settings and More items (theme, accent, reduced motion, backup, shortcuts, About Cadence), headed by the student's name and semester.
+**Desktop (≥ 1280): a sidebar, 232 px, fixed, full height.**
+- **Always dark.** It is wrapped in `data-theme="dark"`, so the existing dark tokens resolve inside it in either theme, the same mechanism the landing page's sky panel uses. In the dark theme it also uses `--surface-0` and a right `--border`, so it still reads as a separate panel.
+- **From top to bottom:**
+  - The **wordmark** "Cadence." (Newsreader, with the period in `--accent-terracotta`).
+  - **Navigation:** Today, Subjects, Study, Schedule, Calendar, Analytics, Pulse, each with a 20 px icon and its label.
+  - A **profile block** at the bottom: initial avatar, name, and "Semester 3", with a gear that opens the profile menu.
+- **The active item** has a lighter pill that slides between items (`layoutId`, `springs.snappy`), plus `aria-current="page"`.
+- **Where each item goes:**
+  - **Study** opens the last PDF you read, on its page (the `resume` that Today already computes). With nothing read yet it goes to `/subjects`, and its tooltip says "Open a PDF to start studying".
+  - **Calendar** opens `/schedule?tab=calendar&view=month`.
+  - **Analytics** opens `/progress`.
+  - **Pulse** opens `/pulse`, and shows the inbox's unseen count as a small badge.
+- **A8:** an item is rendered only when its destination exists. Analytics appears after T11, Pulse after T12 and Calendar after T13.
+- **During route changes** the sidebar is the fixed frame (`shell-sidebar`).
 
-**Tablet:** the nav shows icons with labels hidden at 768–1023, and the date stepper collapses to ‹ ›.
+**The top bar** sits inside the content column above each page and is sticky (level 3 once the page scrolls).
+- **Left:** the date stepper (‹ Mon, Nov 24 ›). It shows on Today and Schedule only, where it sets `?date=` (Today) or the visible week or month (Schedule). A click on the date opens a small calendar popover, and "Today" returns.
+- **Next to it:** the Pulse capsule (live now / next, unchanged behaviour).
+- **Right, in order:**
+  - **Search:** an icon button with a ⌘K hint that opens the palette.
+  - **The bell:** opens the inbox popover and shows a count of unseen reminders.
+  - **Quick add:** a quiet button that opens the existing quick-add menu (Deadline, Exam, Extra class, Upload PDFs, Subject). Its keyboard hint is `N`, a new single-key shortcut with the same rules as D/W: never while typing.
 
-**Phone:** the top bar holds the wordmark, Pulse capsule, bell and profile. The bottom dock holds Today, Subjects, Schedule, Progress and Search. Quick add moves into the dock's Search sheet and the profile menu, and the date stepper sits on Today's masthead.
+**Tablet (768–1279):**
+- The sidebar becomes a 72 px icon rail: still dark, with labels as tooltips, the wordmark reduced to "C.", and the profile as just the avatar.
+- The top bar is the same, with the date stepper collapsed to ‹ ›.
 
-The header becomes sticky (level 3) when the page scrolls, using a `useScroll` threshold to toggle a class; it doesn't animate its height.
+**Phone (< 768):** no sidebar.
+- **Top bar:** wordmark, Pulse capsule, bell and the profile avatar.
+- **Bottom dock (five items):** Today, Subjects, Schedule, Analytics, More. Before T11 Analytics is left out and the dock has four.
+- **More** opens a sheet with Study (resume), Calendar, Pulse, Search, Quick add and Settings. Every item in it works; items whose pages don't exist yet are left out (A8).
+- The date stepper sits on Today's masthead.
 
-### 6.2 Today (desktop 12-column grid, max 1240 px)
+**Profile menu:** the existing Settings and More items (theme, accent, reduced motion, backup, shortcuts, About Cadence, and Dev tools in development), headed by the student's name and semester.
+
+### 6.2 Today: tiles (A2, A3, A4)
+
+**Desktop:** the content column is the viewport minus the sidebar, with a maximum of 1240 px and 32 px gutters, on 12 columns.
 
 ```
-┌ MASTHEAD ─ cols 1–7: date (italic) · greeting · one-line summary · [day banner if ?date≠today]
-│           cols 8–12: the Instrument (dial), unchanged in function
-├ OVERVIEW BAND (level 2, one card split in 4 by rules)
-│   Semester 46% (ring)  │  Today: 2 classes left, 1 due  │  Next: Signals & Systems 12:14 · Room 204  │  This week: 3 deadlines, 1 overdue
-├ EXAM CARD (season only, as now: countdown, unit ticks, Revise next)
-├ RIBBON (Day | Week), unchanged behaviour
-├ ANALYTICS (cols 1–8: Weekly activity, 7 days, minutes + focus dots │ cols 9–12: Exam readiness, top 3)
-│   "See all progress →" links to /progress
-├ REGISTER (cols 1–8): richer rows                     │ LEDGER (cols 9–12): exams + deadlines, filters
+┌ MASTHEAD   cols 1–7: italic date · "Good afternoon, Sidharth." · summary line built from real data:
+│            "You're 68% through the semester. Two classes left today and one thing due."
+│            [day banner when ?date ≠ today]
+│            cols 8–12: the Instrument (dial), unchanged in function
+│            behind the whole masthead: <Backdrop slot="today"> (engraved arches by default; Sid's image if supplied)
+├ EXAM CARD  (exam season only, full width, as now)
+├ ROW 1   [Semester 4]        [Today · N tasks 4]          [Next class 4]
+├ ROW 2   [This week 3]  [Academic progress 3]  [Subject overview 3]  [Focus 3]
+├ ROW 3   Recent materials: up to 3 cards + [Add material]                     View all →
+├ RIBBON  (Day | Week), unchanged behaviour
+├ REGISTER (cols 1–8): richer rows             │ LEDGER (cols 9–12): exams + deadlines, filters
 └ FOOTER RAIL: Continue · Resume, storage, back up
 ```
 
-**Register rows**, using `Card interactive`:
+Every tile is a `Card` (level 2) with a `.type-label` title and one real action. Contents and data sources:
+
+| Tile | Shows | Data | Action |
+|---|---|---|---|
+| **Semester** | a ring: time elapsed (outer arc, accent) and revised share (inner arc, hatch for remaining); centre `68%` with "16 weeks · 5 remaining" | `semesterProgress`, `revisionProgress` | the whole tile links to `/progress` |
+| **Today · N tasks** | up to 5 rows. Each is a deadline (overdue, due today, or due in the next 7 days) or an exam within 3 days ("Revise Thermodynamics"), sorted by urgency, with a chip: **Overdue** (`--urgency-now`), **Today** (`--urgency-near`), **This week** (faint), **Exam in 2d** (`--urgency-near`) | `deadlines`, `exams` (existing) | the checkbox completes a deadline (the existing completion with its 6 s Undo); an exam row goes to its Revise next PDF; "View all" goes to the Ledger |
+| **Next class** | subject, a countdown chip "In 25 min" (`RollingNumber`), time range, room; the `book-stack` engraving at the bottom right | the existing `classes` | an arrow opens the subject; on another date it shows that day's first class |
+| **This week** | bars of minutes read Mon to Sun, today highlighted, focus blocks as dots above the bars | `weeklyActivity`, `focusBlocks` | the tile links to `/progress#activity` |
+| **Academic progress** | "Completed units 14 / 20" (a unit is complete when every PDF in it is revised), percent, and a `ProgressRule` with unit ticks | `revisionProgress` | links to `/progress#units` |
+| **Subject overview** | a donut of the revised share per subject: the top 3 by PDF count plus "Others", with a legend and % | `revisionProgress` | a legend row opens that subject |
+| **Focus** | 25:00 as a `DigitDrum`, a play/pause button that starts the shared timer here, the session track (blocks done today), and "Deep work" as the label | `lib/focus`, `focusLog` | play / pause / reset work in place; "Open focus mode" goes to `/focus` |
+| **Recent materials** | up to 3 PDFs most recently opened (title, subject and unit, revised check) + an **Add material** tile | `resumeBySubject` / study sessions, materials | a card opens Study on its page. Add material runs the **existing** upload action (Quick add → Upload PDFs), unchanged; it is not the future import flow |
+
+Empty states, in the tile's shape and never zeros pretending to be data:
+- **Semester:** no semester dates yet, with a link to set them in Schedule.
+- **Tasks:** "Nothing due this week."
+- **This week:** "Read a PDF in Study and your reading time appears here."
+- **Recent materials:** only the Add material tile.
+
+**Register rows** use `Card interactive`:
 - Name, completion %, a unit progress rule (with ticks), the next assessment and the nearest deadline.
 - On hover, context actions appear (Open, Study next, Add deadline). A click unfolds the existing detail with related materials (the three most recent PDFs, linked).
 - The "No materials yet" rows become one quiet line each, with an "Add PDFs" action, so empty subjects stop looking like broken cards.
@@ -429,15 +507,28 @@ The header becomes sticky (level 3) when the page scrolls, using a `useScroll` t
 **Other days (`?date=`):**
 - A day banner: "Viewing Tue 24 Nov · read-only · Back to today".
 - The Ribbon shows that day's classes with no Now tab. The dial shows that day's arcs and no sun.
-- The editing actions (Skip, Move, Mark done) are hidden, not disabled.
+- The Tasks tile shows what is due that day.
+- The Focus tile is hidden. Editing actions (Skip, Move, Mark done) are hidden, not disabled.
 - Arrow keys step days when focus is on the stepper.
 
-**Tablet:** the masthead stays two columns and the dial shrinks to 220 px. The overview band becomes 2 × 2. Analytics and Register go full width; the Ledger sits beside the Register from 1024 px and below it otherwise.
+**Backdrop (A2), `components/art/backdrop.tsx`:**
+- **Source:** it looks up `slot` in `lib/art/backdrops.ts`, a static list of files that actually exist in `public/art/` (`today-light.webp`, `today-dark.webp`, `gate-light.webp`, …). Sid adds a file and one line, and nothing else changes.
+- **Fallback:** with no file it renders the engraving for the slot (`arch` + `colonnade` for today and gate, `drafting-grid` for blueprint, `desk-lamp` + `book-stack` for desk) in `--stone` at low weight.
+- **Placement:** images sit behind the masthead's right half, masked into the paper with a gradient (`mask-image`) and capped at 0.35 opacity in light and 0.22 in dark. They are never under the greeting's text column.
+- **Behaviour:** decorative (`aria-hidden`), at most 200 KB, loaded with `fetchpriority="low"`, and fading in once loaded (CSS opacity, 300 ms).
+
+**Tablet (768–1279):**
+- The masthead stays two columns and the dial shrinks to 220 px.
+- Row 1 is three tiles and row 2 is 2 × 2.
+- Recent materials is a 2-column grid.
+- The Register is full width; the Ledger sits beside it from 1024 px and below it otherwise.
 
 **Phone, designed for the phone, not squeezed:**
-- The masthead is the greeting, plus a **Now strip**: a 56 px mini-arc of the day with the sun, the time, and the next class, which takes you to the Ribbon. The full dial is one tap away (a sheet).
-- The overview is 2 × 2 stat tiles, then the exam card, the Ribbon (scrolls sideways with Now centred, as now), and the weekly activity chart at 7 bars, 180 px high.
-- Then the Register (one column) and the Ledger. The footer rail stacks.
+- **Masthead:** the greeting, the date stepper, and a **Now strip**. The strip is a 56 px mini-arc of the day with the sun, the time, and the next class, which takes you to the Ribbon. The full dial is one tap away (a sheet). The Backdrop is a soft band behind the greeting.
+- **Then, in order:**
+  - **Tiles:** Semester and Next class side by side (compact), then Today's tasks (full width), Focus (full width), and This week (7 bars, 160 px high).
+  - **Progress and materials:** Academic progress and Subject overview side by side, then Recent materials as a sideways-scrolling row of cards inside its own row (the page itself never scrolls sideways).
+  - **The rest:** the exam card (in season), the Ribbon, the Register, the Ledger and the footer rail.
 
 ### 6.3 Progress (`/progress`)
 
@@ -480,7 +571,7 @@ Every chart has a tooltip (keyboard-reachable by focusing the plot, then arrow k
 
 ### 6.7 Pulse, ⌘K, sheets
 
-- The Pulse capsule is unchanged in behaviour and restyled on level 2 / 4. The inbox is new (§6.1).
+- The Pulse capsule is unchanged in behaviour and restyled on level 2 / 4. The inbox is new (§6.1). One component, `pulse-inbox.tsx`, renders the bell's popover and the `/pulse` page (A7). The page adds the day's earlier reminders and a link to reminder settings in the profile menu.
 - ⌘K gets the new surfaces, a "Progress" group (jump to a subject's progress), and "Focus" actions (Start a focus block, Open focus mode).
 
 ---
