@@ -25,6 +25,7 @@ import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { PdfPage } from "./pdf-page";
 import { ThumbRail } from "./thumb-rail";
 import { usePdfFind, type FindQuery, type FindStatus } from "./use-pdf-find";
+import { Skeleton } from "@/components/ds/skeleton";
 
 export interface PdfViewerHandle {
   /** Jump to a page (1-based), optionally `y` points into it. Instant, with a brief outline on the page. */
@@ -447,7 +448,7 @@ export function PdfViewer({
           </div>
         ) : (
           <div className="mx-auto flex flex-col gap-4 px-6" style={{ paddingTop: padTop, maxWidth: MAX_COLUMN }} aria-busy="true" aria-label="Opening PDF">
-            <div className="skeleton aspect-[612/792] w-full" />
+            <Skeleton className="aspect-[612/792] w-full" />
           </div>
         )}
       </div>
@@ -473,7 +474,7 @@ export function PdfViewer({
         <div
           role="toolbar"
           aria-label={popover.kind === "selection" ? "Highlight selection" : "Highlight"}
-          className="fixed z-40 flex -translate-x-1/2 -translate-y-full items-center gap-1 rounded-pill border border-border-strong bg-surface-3 p-1 shadow-elev-3"
+          className="fixed z-40 flex -translate-x-1/2 -translate-y-full items-center gap-1 surface-l4 rounded-pill border border-border-strong p-1"
           style={{ left: popover.x, top: popover.y - 8 }}
           onPointerDown={(e) => e.preventDefault()} // keep the text selection alive
         >

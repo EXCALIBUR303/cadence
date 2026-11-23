@@ -3,6 +3,9 @@
 import type { JSONContent } from "@tiptap/react";
 import { format, isToday } from "date-fns";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ds/button";
+import { Card } from "@/components/ds/card";
+import { Kbd } from "@/components/ds/kbd";
 import { useParams, useRouter } from "next/navigation";
 import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StaggerItem, StaggerList } from "@/components/motion/stagger";
@@ -14,9 +17,10 @@ import { studyHref, subjectHref, subjectNotesHref, subjectTitleName } from "@/li
 import { anchorsByMaterial, type AnchorPdf } from "@/lib/study/anchors";
 import { useStudyEntry } from "@/lib/study/return";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
+import { Skeleton } from "@/components/ds/skeleton";
 
 const SAVE_MS = 500;
-const heading = "font-mono text-xs uppercase tracking-widest text-text-faint";
+const heading = "type-label";
 
 /** The subject's PDFs in board order: unit by unit, then the loose ones, each in its own order. */
 function orderedPdfs(materials: Material[], groups: MaterialGroup[]): Material[] {
@@ -55,10 +59,10 @@ export function SubjectNotesScreen() {
   if (data === undefined || !loaded || loaded.subjectId !== subjectId) {
     return (
       <div className="flex flex-col gap-6" aria-busy="true" aria-label="Opening notes">
-        <div className="skeleton h-24 w-full max-w-xl" />
+        <Skeleton className="h-24 w-full max-w-xl" />
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="skeleton h-[60vh]" />
-          <div className="skeleton h-48" />
+          <Skeleton className="h-[60vh]" />
+          <Skeleton className="h-48" />
         </div>
       </div>
     );
@@ -66,11 +70,11 @@ export function SubjectNotesScreen() {
   if (!subject) {
     return (
       <section className="flex flex-col gap-4 pt-6">
-        <h1 className="font-display text-5xl">Subject not found</h1>
+        <h1 className="type-display">Subject not found</h1>
         <p className="max-w-xl text-text-muted">It may have been deleted on this device.</p>
-        <Link href="/subjects" className="w-fit rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted hover:bg-surface-2 hover:text-text">
+        <ButtonLink href="/subjects" className="w-fit">
           ← All subjects
-        </Link>
+        </ButtonLink>
       </section>
     );
   }
@@ -144,17 +148,19 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
             Subject notes
           </p>
           <ViewTransition name={subjectTitleName(subject.id)} share="morph" default="none">
-            <h1 className="mt-2 font-display text-4xl leading-tight sm:text-5xl">{subject.name}</h1>
+            <h1 className="type-display mt-2" style={{ fontSize: "clamp(2.25rem, 6.2vw, 4.25rem)" }}>
+              {subject.name}
+            </h1>
           </ViewTransition>
           <p className="mt-2 max-w-xl text-sm text-text-muted">
-            One page for the whole subject: formulas, summaries, what to ask in class. Type <kbd className="rounded-chip border border-border px-1 font-mono text-xs">@</kbd> to point at a page in any of its PDFs.
+            One page for the whole subject: formulas, summaries, what to ask in class. Type <Kbd>@</Kbd> to point at a page in any of its PDFs.
           </p>
         </div>
         <SaveStatus state={save} />
       </header>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article className="min-w-0 rounded-card border border-border bg-surface-1 px-5 py-6 sm:px-10 sm:py-9">
+        <Card as="article" className="min-w-0 px-5 py-6 sm:px-10 sm:py-9">
           <NotesEditor
             ref={editor}
             label={`Notes for ${subject.name}`}
@@ -165,7 +171,7 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
             onChange={onChange}
             onAnchor={(page, y, materialId) => materialId && open(materialId, page, y)}
           />
-        </article>
+        </Card>
 
         <aside aria-labelledby="notes-pdfs" className="flex flex-col gap-3 lg:sticky lg:top-24">
           <h2 id="notes-pdfs" className={heading}>
@@ -178,7 +184,7 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
           ) : (
             <StaggerList as="ul" className="flex flex-col gap-2">
               {pdfs.map((m, i) => (
-                <StaggerItem as="li" key={m.id} index={i} className="flex flex-col gap-2 rounded-card border border-border bg-surface-1 p-3">
+                <StaggerItem as="li" key={m.id} index={i} className="card-lift surface-l2 flex flex-col gap-2 rounded-card border border-border p-3">
                   <div className="flex items-start justify-between gap-3">
                     <button
                       type="button"

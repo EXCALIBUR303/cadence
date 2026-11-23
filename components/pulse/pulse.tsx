@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { buttonClass } from "@/components/ds/button";
 import { contextForPath } from "@/lib/reminders/context";
 import { formatClock } from "@/lib/schedule/format";
 import { pulseState, type PresentedEvent, type ReminderTarget } from "@/lib/schedule/reminders";
@@ -147,11 +148,8 @@ export function Pulse() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={allowed ? { opacity: 0, scale: 0.98, transition: exitAfter(PANEL_MS) } : { opacity: 0, transition: { duration: 0.08 } }}
                 transition={spring}
-                className="overflow-hidden rounded-card border border-border-strong shadow-elev-3"
-                style={{
-                  background: "var(--surface-3)",
-                  transformOrigin: "50% 0%",
-                }}
+                className="surface-l4 overflow-hidden rounded-card border border-border-strong"
+                style={{ transformOrigin: "50% 0%" }}
               >
                 {nudge ? (
                   <NudgeBody
@@ -218,8 +216,7 @@ export function Ring({ color, fraction, idle }: { color: string; fraction: numbe
   );
 }
 
-const pill =
-  "rounded-pill border border-border-strong px-3 py-1 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text active:scale-[0.97]";
+const pill = buttonClass({ variant: "quiet", size: "sm" });
 
 export function NudgeBody({
   event,

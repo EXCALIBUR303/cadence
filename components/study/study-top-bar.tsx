@@ -17,7 +17,7 @@ import { PulseDot } from "./study-presence";
 
 const iconBtn =
   "grid size-9 place-items-center rounded-pill text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40";
-const menu = "surface-pop z-50 min-w-52 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3";
+const menu = "surface-pop z-50 min-w-52 rounded-card border border-border-strong surface-l4 p-1.5";
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
 

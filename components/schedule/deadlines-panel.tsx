@@ -25,7 +25,7 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
     const subject = d.subjectId ? subjectById.get(d.subjectId) : undefined;
     const overdue = !d.done && d.dueAt < now;
     return (
-      <StaggerItem as="li" index={i} key={d.id} className="flex items-center gap-3 rounded-card border border-border bg-surface-1 px-4 py-3">
+      <StaggerItem as="li" index={i} key={d.id} className="flex items-center gap-3 surface-l2 rounded-card border border-border px-4 py-3">
         <input
           type="checkbox"
           checked={d.done}

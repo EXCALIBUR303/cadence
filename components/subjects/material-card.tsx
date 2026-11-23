@@ -6,6 +6,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Card } from "@/components/ds/card";
+import { Skeleton } from "@/components/ds/skeleton";
 import type { Material } from "@/lib/db/types";
 import { studyHref } from "@/lib/routes";
 import { useStudyReturn } from "@/lib/study/return";
@@ -28,7 +30,7 @@ function Thumb({ material, subjectColor }: { material: Material; subjectColor: s
   const allowed = useMotionAllowed(); // reduced motion: a plain fade, no blur-to-sharp
   return (
     <div className="relative aspect-[3/4] w-full overflow-hidden rounded-chip bg-surface-2" style={{ borderTop: `3px solid ${subjectColor}` }}>
-      {url === undefined && <div className="skeleton absolute inset-0 rounded-none" />}
+      {url === undefined && <Skeleton className="absolute inset-0 rounded-none" />}
       {url === null && (
         <div className="absolute inset-0 grid place-items-center text-xs text-text-faint">
           <span className="rounded-pill border border-dashed border-border-strong px-2 py-1">PDF</span>
@@ -86,17 +88,11 @@ export function MaterialCardView({
   }, [actions, returnTo, material.id]);
 
   return (
-    <div
-      className={`group relative flex h-full flex-col gap-3 border bg-surface-1 p-3 transition-colors ${
-        dragging ? "border-accent shadow-elev-3" : "border-border hover:bg-surface-2"
-      }`}
-      style={{ borderRadius: 12 }}
-    >
+    <Card interactive={!dragging} className={`group flex h-full flex-col gap-3 p-3 ${dragging ? "border-accent! shadow-elev-3" : ""}`}>
       {fresh && (
         <motion.span
           aria-hidden
-          className="pointer-events-none absolute inset-0 border-2 border-accent"
-          style={{ borderRadius: 12 }}
+          className="pointer-events-none absolute inset-0 rounded-card border-2 border-accent"
           // calm under reduced motion: a steady outline instead of a pulse
           animate={{ opacity: allowed ? [0.2, 0.9, 0.2] : 0.7 }}
           transition={allowed ? { duration: 1.6, repeat: 2, ease: "easeInOut" } : { duration: 0.15 }}
@@ -158,7 +154,7 @@ export function MaterialCardView({
               <Dropdown.Content
                 align="end"
                 sideOffset={6}
-                className="surface-pop z-50 min-w-44 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3"
+                className="surface-pop surface-l4 z-50 min-w-44 rounded-card border border-border-strong p-1.5"
               >
                 {confirmDelete ? (
                   <>
@@ -197,7 +193,7 @@ export function MaterialCardView({
           </Dropdown.Root>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

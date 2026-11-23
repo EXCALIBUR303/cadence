@@ -63,15 +63,15 @@ export function IcsImport({
   const shownError = error ?? commit.error;
 
   return (
-    <section aria-label="Import a calendar file" className="flex flex-col gap-4 rounded-card border border-border bg-surface-1 p-4">
+    <section aria-label="Import a calendar file" className="flex flex-col gap-4 surface-l2 rounded-card border border-border p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-text-faint">Import calendar file</p>
+          <p className="type-label">Import calendar file</p>
           <p className="mt-1 max-w-prose text-sm text-text-muted">
             Export your timetable from Google Calendar, Outlook or your university portal as an .ics file. It’s read on this device; nothing is uploaded, and nothing is added until you confirm.
           </p>
         </div>
-        <button type="button" aria-label="Close import" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-pill text-text-faint hover:bg-surface-2 hover:text-text">
+        <button type="button" aria-label="Close import" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-2 hover:text-text pointer-coarse:size-11">
           <span aria-hidden>✕</span>
         </button>
       </div>

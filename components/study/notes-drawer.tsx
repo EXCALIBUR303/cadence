@@ -77,7 +77,7 @@ export function NotesDrawer({
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center justify-between gap-3 px-6 pb-2 sm:px-8" style={{ paddingTop: top + 12 }}>
-          <h2 id={titleId} className="flex items-baseline gap-2 font-mono text-xs uppercase tracking-widest text-text-faint">
+          <h2 id={titleId} className="flex items-baseline gap-2 type-label">
             Notes
             <span className="tabular normal-case tracking-normal" aria-hidden>
               · reading p.{page}

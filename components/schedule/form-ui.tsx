@@ -2,17 +2,15 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
+import { buttonClass } from "@/components/ds/button";
 import { useSurface } from "@/lib/surfaces";
 import { useFocusReturn } from "@/lib/use-focus-return";
 
 export const inputCls =
-  "h-10 w-full rounded-chip border border-border bg-surface-1 px-3 text-sm text-text outline-none transition-colors placeholder:text-text-faint hover:border-border-strong focus:border-accent aria-[invalid=true]:border-urgency-now";
-export const primaryBtn =
-  "rounded-pill bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition-transform active:scale-[0.97] disabled:opacity-50";
-export const ghostBtn =
-  "rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text active:scale-[0.97]";
-export const dangerBtn =
-  "rounded-pill px-4 py-2 text-sm text-urgency-now transition-colors hover:bg-surface-2 active:scale-[0.97]";
+  "surface-l0 h-10 w-full rounded-chip border border-border px-3 text-sm text-text outline-none transition-colors placeholder:text-text-faint hover:border-border-strong focus:border-accent aria-[invalid=true]:border-urgency-now";
+export const primaryBtn = buttonClass({ variant: "primary" });
+export const ghostBtn = buttonClass({ variant: "quiet" });
+export const dangerBtn = buttonClass({ variant: "danger" });
 
 export function Field({
   label,
@@ -31,7 +29,7 @@ export function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={htmlFor} className="font-mono text-xs uppercase tracking-widest text-text-faint">
+      <label htmlFor={htmlFor} className="type-label">
         {label}
       </label>
       {children}
@@ -93,11 +91,12 @@ export function FormDialog({
                       e.preventDefault();
                       onSubmit();
                     }}
-                    className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-t-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 sm:rounded-panel"
+                    className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-5 overflow-y-auto surface-l4 rounded-t-panel border border-border-strong p-6 sm:rounded-panel"
+                    data-top=""
                     {...surface.panel}
                   >
                     <div>
-                      <Dialog.Title className="font-display text-3xl leading-tight">{title}</Dialog.Title>
+                      <Dialog.Title className="type-section">{title}</Dialog.Title>
                       {description && (
                         <Dialog.Description id="form-desc" className="mt-1 text-sm text-text-muted">
                           {description}

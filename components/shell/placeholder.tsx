@@ -14,8 +14,8 @@ export function Placeholder({
 }) {
   return (
     <section className="flex flex-col gap-4 pt-6">
-      <p className="font-mono text-xs uppercase tracking-widest text-text-faint">{step}</p>
-      <h1 className="font-display text-5xl">{title}</h1>
+      <p className="type-label">{step}</p>
+      <h1 className="type-display">{title}</h1>
       <p className="max-w-xl text-text-muted">{line}</p>
       {link && (
         <Link

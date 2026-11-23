@@ -65,7 +65,8 @@ export function BackupDialog() {
               >
                 <Dialog.Content asChild forceMount aria-describedby="backup-desc" {...focusReturn}>
                   <motion.div
-                    className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-6 overflow-y-auto rounded-t-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 sm:rounded-panel"
+                    className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-6 overflow-y-auto surface-l4 rounded-t-panel border border-border-strong p-6 sm:rounded-panel"
+                    data-top=""
                     {...surface.panel}
                   >
                     <BackupBody onClose={() => setOpen(false)} />
@@ -165,13 +166,13 @@ function BackupBody({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div>
-        <Dialog.Title className="font-display text-3xl leading-tight">Back up & storage</Dialog.Title>
+        <Dialog.Title className="type-section">Back up & storage</Dialog.Title>
         <Dialog.Description id="backup-desc" className="mt-1 text-sm text-text-muted">
           Cadence keeps everything on this device, in this browser. There’s no account and no server, so a backup is your safety net.
         </Dialog.Description>
       </div>
 
-      <section className="flex flex-col gap-2 rounded-card border border-border bg-surface-1 p-4" aria-label="Storage">
+      <section className="flex flex-col gap-2 surface-l2 rounded-card border border-border p-4" aria-label="Storage">
         <p className="flex items-center gap-2 text-sm font-medium">
           <span className="size-2 rounded-pill" style={{ background: protectedNow ? "var(--subject-5)" : status?.persisted === false ? "var(--urgency-near)" : "var(--text-faint)" }} aria-hidden />
           {status === null ? "Checking storage…" : protectedNow ? "Protected: the browser won’t clear this on its own" : status.persisted === false ? "Not protected: the browser may clear it if the device runs low on space" : "Stored on this device only"}
@@ -196,7 +197,7 @@ function BackupBody({ onClose }: { onClose: () => void }) {
       </section>
 
       <section className="flex flex-col gap-3" aria-label="Export">
-        <h3 className="font-mono text-xs uppercase tracking-widest text-text-faint">Back up</h3>
+        <h3 className="type-label">Back up</h3>
         <p className="text-sm text-text-muted">One .zip with your subjects, notes, highlights, schedule and every PDF. Last backup: <span className="text-text">{describeBackupAge(last, now)}</span>.</p>
         <div>
           <button type="button" className={primaryBtn} onClick={() => void doExport()} disabled={busy !== null}>
@@ -206,7 +207,7 @@ function BackupBody({ onClose }: { onClose: () => void }) {
       </section>
 
       <section className="flex flex-col gap-3" aria-label="Restore">
-        <h3 className="font-mono text-xs uppercase tracking-widest text-text-faint">Restore</h3>
+        <h3 className="type-label">Restore</h3>
         <p className="text-sm text-text-muted">Choose a backup you made earlier. You’ll see what’s in it before anything changes.</p>
         <input ref={fileRef} type="file" accept=".zip,application/zip" className="sr-only" aria-label="Choose a backup file" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
         <div>
@@ -215,7 +216,7 @@ function BackupBody({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         {restore && (
-          <div ref={previewRef} className="flex flex-col gap-3 rounded-card border border-border-strong bg-surface-1 p-4" role="group" aria-label="Restore preview">
+          <div ref={previewRef} className="flex flex-col gap-3 surface-l2 rounded-card border border-border-strong p-4" role="group" aria-label="Restore preview">
             <p className="text-sm">
               <span className="font-medium">{restore.file.name}</span>
               <span className="text-text-muted"> · saved {format(restore.manifest.exportedAt, "d MMM yyyy, HH:mm")}</span>

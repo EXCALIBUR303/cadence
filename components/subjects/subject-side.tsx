@@ -2,6 +2,7 @@
 
 import { format } from "date-fns";
 import Link from "next/link";
+import { Card } from "@/components/ds/card";
 import { CheckIcon } from "@/components/shell/icons";
 import type { Deadline, Exam, MaterialGroup } from "@/lib/db/types";
 import { getRepositories } from "@/lib/repositories";
@@ -11,7 +12,7 @@ import { docToText } from "@/lib/search/text";
 import { syllabusSummary } from "@/lib/subjects/stats";
 import { deadlineLabel } from "@/lib/today/model";
 
-const heading = "font-mono text-xs uppercase tracking-widest text-text-faint";
+const heading = "type-label";
 
 /** Which units count for an exam. Empty = the whole subject (the default). */
 function SyllabusPicker({ exam, groups }: { exam: Exam; groups: MaterialGroup[] }) {
@@ -20,7 +21,7 @@ function SyllabusPicker({ exam, groups }: { exam: Exam; groups: MaterialGroup[] 
   const set = (ids: string[]) => void getRepositories().exams.update(exam.id, { syllabusGroupIds: ids });
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-border bg-surface-1 p-4">
+    <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{exam.title}</p>
@@ -72,7 +73,7 @@ function SyllabusPicker({ exam, groups }: { exam: Exam; groups: MaterialGroup[] 
           )}
         </fieldset>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -152,7 +153,7 @@ function NotesPreview({ subjectId }: { subjectId: string }) {
   return (
     <Link
       href={subjectNotesHref(subjectId)}
-      className="group flex flex-col gap-1.5 rounded-card border border-border bg-surface-1 px-4 py-4 text-sm transition-colors hover:border-border-strong"
+      className="card-lift surface-l2 group flex flex-col gap-1.5 rounded-card border border-border px-4 py-4 text-sm"
     >
       {text ? (
         <span className="line-clamp-3 text-text-muted">{text}</span>

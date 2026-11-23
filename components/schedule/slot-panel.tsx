@@ -171,7 +171,7 @@ export function SlotPanel({
       ref={ref}
       role="dialog"
       aria-label={editing ? "Edit class" : "Add class"}
-      className="fixed z-50 flex max-h-[92dvh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-panel border border-border-strong bg-surface-3 p-4 shadow-elev-3 sm:rounded-panel"
+      className="fixed z-50 flex max-h-[92dvh] flex-col gap-3 overflow-y-auto overscroll-contain surface-l4 rounded-t-panel border border-border-strong p-4 sm:rounded-panel"
       style={pos}
       onKeyDown={(e) => {
         if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type !== "checkbox") e.preventDefault();
@@ -179,7 +179,7 @@ export function SlotPanel({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-text-faint">{editing ? "Edit class" : "Add class"}</p>
+          <p className="type-label">{editing ? "Edit class" : "Add class"}</p>
           <p className="tabular mt-0.5 text-sm">
             {title} · {timesError ? "—" : describeRange(start, end)}
           </p>

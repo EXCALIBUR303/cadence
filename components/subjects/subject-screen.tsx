@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ViewTransition, useMemo } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
-import { HoldToConfirm } from "@/components/ui/hold-to-confirm";
+import { ButtonLink } from "@/components/ds/button";
+import { Section } from "@/components/ds/section";
+import { Skeleton } from "@/components/ds/skeleton";
+import { Surface } from "@/components/ds/surface";
+import { HoldToConfirm } from "@/components/ds/hold-to-confirm";
 import { NotesIcon } from "@/components/shell/icons";
 import { GlyphRing } from "@/components/today/subject-deck";
 import { getRepositories } from "@/lib/repositories";
@@ -46,10 +50,10 @@ export function SubjectScreen() {
   if (data === undefined) {
     return (
       <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading subject">
-        <div className="skeleton h-36 w-full" />
+        <Skeleton className="h-36 w-full" />
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="skeleton h-72" />
-          <div className="skeleton h-72" />
+          <Skeleton className="h-72" />
+          <Skeleton className="h-72" />
         </div>
       </div>
     );
@@ -58,11 +62,11 @@ export function SubjectScreen() {
   if (!subject) {
     return (
       <section className="flex flex-col gap-4 pt-6">
-        <h1 className="font-display text-5xl">Subject not found</h1>
+        <h1 className="type-display">Subject not found</h1>
         <p className="max-w-xl text-text-muted">It may have been deleted, or it belongs to a semester that isn&apos;t set up on this device.</p>
-        <Link href="/subjects" className="w-fit rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted hover:bg-surface-2 hover:text-text">
+        <ButtonLink href="/subjects" className="w-fit">
           ← All subjects
-        </Link>
+        </ButtonLink>
       </section>
     );
   }
@@ -78,9 +82,11 @@ export function SubjectScreen() {
       </Link>
 
       <ViewTransition name={subjectTransitionName(subject.id)} share="morph" default="none">
-        <header
-          className="relative flex flex-col items-start gap-4 overflow-hidden border border-border bg-surface-1 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
-          style={{ borderRadius: 12 }}
+        <Surface
+          as="header"
+          level={2}
+          radius="panel"
+          className="relative flex flex-col items-start gap-4 overflow-hidden p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
         >
           <span className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
           <span className="pointer-events-none absolute -left-12 -top-12 size-40 rounded-full opacity-20 blur-3xl" style={{ background: color }} />
@@ -88,7 +94,7 @@ export function SubjectScreen() {
             <GlyphRing glyph={subject.glyph} color={color} coverage={stats.coverage} size={64} />
           </ViewTransition>
           <div className="relative min-w-0 max-w-full flex-1">
-            <h1 className="font-display text-4xl leading-tight sm:text-5xl">
+            <h1 className="type-display" style={{ fontSize: "clamp(2.25rem, 6.2vw, 4.25rem)" }}>
               <EditableText
                 value={subject.name}
                 label="Subject name"
@@ -110,14 +116,10 @@ export function SubjectScreen() {
               {nextClass && <span>Next class {format(nextClass.start, "EEE HH:mm")}</span>}
             </p>
           </div>
-          <Link
-            href={subjectNotesHref(subject.id)}
-            className="relative inline-flex shrink-0 items-center gap-2 rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
-            <NotesIcon width={16} height={16} />
+          <ButtonLink href={subjectNotesHref(subject.id)} icon={<NotesIcon width={16} height={16} />} className="relative shrink-0">
             Subject notes
-          </Link>
-        </header>
+          </ButtonLink>
+        </Surface>
       </ViewTransition>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -125,10 +127,7 @@ export function SubjectScreen() {
         <SubjectSide subjectId={subject.id} exams={exams} deadlines={deadlines} groups={groups} now={now} />
       </div>
 
-      <section className="flex flex-col gap-3 border-t border-border pt-6" aria-labelledby="danger">
-        <h2 id="danger" className="font-mono text-xs uppercase tracking-widest text-text-faint">
-          Danger zone
-        </h2>
+      <Section label="Danger zone" className="gap-3 pt-2">
         <p className="max-w-xl text-sm text-text-muted">
           Deleting a subject removes its PDFs, notes, exams, deadlines and timetable slots from this device. This can&apos;t be undone.
         </p>
@@ -141,7 +140,7 @@ export function SubjectScreen() {
             }}
           />
         </div>
-      </section>
+      </Section>
     </div>
   );
 }

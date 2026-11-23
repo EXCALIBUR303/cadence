@@ -139,15 +139,15 @@ export function PhotoReader({
         : null;
 
   return (
-    <section id="photo-read" aria-label="Read the photo" className="flex flex-col gap-4 rounded-card border border-border bg-surface-1 p-4">
+    <section id="photo-read" aria-label="Read the photo" className="flex flex-col gap-4 surface-l2 rounded-card border border-border p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-text-faint">Read the photo</p>
+          <p className="type-label">Read the photo</p>
           <p className="mt-1 max-w-prose text-sm text-text-muted">
             The photo is read on this device. The words in each cell of the grid become a suggested class: check them, and nothing is added until you confirm.
           </p>
         </div>
-        <button type="button" aria-label="Close photo reading" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-pill text-text-faint hover:bg-surface-2 hover:text-text">
+        <button type="button" aria-label="Close photo reading" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-2 hover:text-text pointer-coarse:size-11">
           <span aria-hidden>✕</span>
         </button>
       </div>

@@ -40,7 +40,7 @@ export function StorageBadge() {
     <button
       type="button"
       onClick={() => useShell.getState().setBackupOpen(true)}
-      className="inline-flex items-center gap-2 rounded-pill border border-border px-3 py-1.5 text-xs text-text-faint transition-colors hover:bg-surface-2 hover:text-text-muted"
+      className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface-1 px-3 py-1.5 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text pointer-coarse:min-h-11"
     >
       <span className="size-1.5 rounded-pill" style={{ background: warn ? "var(--urgency-near)" : "var(--subject-5)" }} aria-hidden />
       Stored on this device only

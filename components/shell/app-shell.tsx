@@ -25,7 +25,7 @@ import { useStudyLink } from "@/lib/study/use-study-link";
 const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon } as const;
 
 const menu =
-  "surface-pop z-50 min-w-48 rounded-card border border-border-strong bg-surface-3 p-1.5 shadow-elev-3";
+  "surface-pop z-50 min-w-48 rounded-card border border-border-strong surface-l4 p-1.5";
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
 
@@ -84,7 +84,7 @@ function QuickAdd() {
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content align="end" sideOffset={8} className={menu}>
-          <Dropdown.Label className="px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-text-faint">
+          <Dropdown.Label className="px-3 py-1.5 type-label">
             Quick add
           </Dropdown.Label>
           {items.map((i) => (
@@ -185,7 +185,7 @@ function Settings({ more = false }: { more?: boolean }) {
               <Dropdown.Separator className="my-1.5 h-px bg-border" />
             </>
           )}
-          <Dropdown.Label className="px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-text-faint">
+          <Dropdown.Label className="px-3 py-1.5 type-label">
             Appearance
           </Dropdown.Label>
           <Dropdown.RadioGroup value={mode} onValueChange={(v) => setMode(v as ThemeMode)}>

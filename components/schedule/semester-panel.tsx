@@ -60,7 +60,7 @@ export function SemesterPanel({ semester, now }: { semester: Semester; now: numb
         </div>
 
         <div className="flex flex-col gap-3">
-          <span className="font-mono text-xs uppercase tracking-widest text-text-faint">Weeks</span>
+          <span className="type-label">Weeks</span>
           <Segmented
             label="Week rotation"
             options={["none", "AB"] as const}

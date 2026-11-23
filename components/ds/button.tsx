@@ -27,6 +27,15 @@ const SIZE: Record<ButtonSize, string> = {
 const BASE =
   "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-pill font-medium transition-colors disabled:cursor-not-allowed";
 
+/**
+ * The button's classes as a string, for the places that must stay a plain element (a label wrapping
+ * a file input, a Radix trigger that clones its child). Same look as `Button`; press feedback is
+ * the CSS `:active` scale instead of a spring.
+ */
+export function buttonClass({ variant = "quiet", size = "md", className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
+  return cx(BASE, VARIANT[variant], SIZE[size], "active:scale-[0.98]", className);
+}
+
 type Common = { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean; icon?: ReactNode };
 
 /**

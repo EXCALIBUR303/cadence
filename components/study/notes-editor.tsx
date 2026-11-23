@@ -301,7 +301,7 @@ function SuggestMenu<T extends { id?: string; materialId?: string }>({
       role="listbox"
       aria-label={label}
       data-state="open" /* surface-pop: grows out of the caret like every other popover */
-      className="surface-pop fixed z-40 flex max-h-80 flex-col rounded-card border border-border-strong bg-surface-3 shadow-elev-3"
+      className="surface-pop fixed z-40 flex max-h-80 flex-col surface-l4 rounded-card border border-border-strong"
       style={{ left: Math.max(8, Math.min(state.rect.left, window.innerWidth - width - 8)), top: state.rect.bottom + 6, width, transformOrigin: "0 0" }}
       onPointerDown={(e) => e.preventDefault()}
     >
@@ -353,10 +353,10 @@ function MathPopover({
   const [value, setValue] = useState(edit.latex);
   return (
     <div
-      className="fixed z-40 flex w-80 flex-col gap-2 rounded-card border border-border-strong bg-surface-3 p-3 shadow-elev-3"
+      className="fixed z-40 flex w-80 flex-col gap-2 surface-l4 rounded-card border border-border-strong p-3"
       style={{ left: Math.min(edit.x, window.innerWidth - 336), top: edit.y }}
     >
-      <label className="font-mono text-xs uppercase tracking-widest text-text-faint" htmlFor="math-latex">
+      <label className="type-label" htmlFor="math-latex">
         LaTeX
       </label>
       <textarea

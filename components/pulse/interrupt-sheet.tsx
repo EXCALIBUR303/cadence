@@ -2,6 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
+import { buttonClass } from "@/components/ds/button";
 import { useSurface } from "@/lib/surfaces";
 import { formatClock } from "@/lib/schedule/format";
 import type { PresentedEvent } from "@/lib/schedule/reminders";
@@ -40,13 +41,14 @@ export function InterruptSheet({
               >
                 <Dialog.Content asChild forceMount aria-describedby="interrupt-desc" {...focusReturn}>
                   <motion.div
-                    className="w-full max-w-md rounded-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3"
+                    className="w-full max-w-md surface-l4 rounded-panel border border-border-strong p-6"
+                    data-top=""
                     {...surface.panel}
                   >
                     <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--urgency-now)" }}>
                       {kindLabel(event.target.kind)}
                     </p>
-                    <Dialog.Title className="mt-2 font-display text-3xl leading-tight">{headline(event)}</Dialog.Title>
+                    <Dialog.Title className="mt-2 type-section">{headline(event)}</Dialog.Title>
                     <Dialog.Description id="interrupt-desc" className="mt-2 text-text-muted">
                       {detail(event, now)}
                     </Dialog.Description>
@@ -101,7 +103,5 @@ export function InterruptSheet({
   }
 }
 
-const primary =
-  "rounded-pill bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition-transform active:scale-[0.97]";
-const secondary =
-  "rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted transition-colors hover:bg-surface-3 hover:text-text active:scale-[0.97]";
+const primary = buttonClass({ variant: "primary" });
+const secondary = buttonClass({ variant: "quiet" });

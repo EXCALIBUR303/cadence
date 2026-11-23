@@ -35,7 +35,7 @@ export function ChangesList({ data, now }: { data: ScheduleData; now: number }) 
     <section aria-labelledby="changes-title" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="changes-title" className="font-mono text-xs uppercase tracking-widest text-text-faint">
+          <h2 id="changes-title" className="type-label">
             Changes
           </h2>
           <p className="mt-1 text-sm text-text-muted">One-off moves, skips and extra classes. Your usual week above stays the same.</p>
@@ -50,7 +50,7 @@ export function ChangesList({ data, now }: { data: ScheduleData; now: number }) 
           No changes coming up. Move or skip a class from its popover on Today.
         </p>
       ) : (
-        <StaggerList as="ul" className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface-1" aria-label="Upcoming changes">
+        <StaggerList as="ul" className="flex flex-col divide-y divide-border surface-l2 rounded-card border border-border" aria-label="Upcoming changes">
           <AnimatePresence initial={false}>
             {rows.map((row, i) => (
               <StaggerItem

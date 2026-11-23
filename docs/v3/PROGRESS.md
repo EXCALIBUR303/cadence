@@ -43,3 +43,30 @@
 **Checks**: typecheck, lint, 377 unit tests, contrast, OCR bundle, fresh production build; e2e shell 10/10, a11y, perf-a11y, motion, onboarding, welcome, theme, schedule all pass; today 19/19 (one earlier run had one failure in the Ledger test, which passed on three reruns and does not touch the shell: treat it as a flake to watch). Screenshots: `shell-desktop-light.png`, `shell-desktop-dark.png`, `shell-rail-light.png`, `shell-phone-light.png`.
 
 **Not done / known**: the top bar has no date stepper or bell yet (T9, T12); nothing on the screens other than the shell uses the new primitives yet (T2b).
+
+
+## T2b: the system applied to every screen (Sonnet 5.5, High). Done 2026-11-23
+
+**Built** (restyling only; no behaviour, data or storage changed)
+- **Subjects**: subject cards are `Card interactive` (2 px lift, level-3 shadow on hover, pointer only); the grid cards in a row now share one height; add-subject, empty state and loading skeletons use `Button`, `EmptyState`, `Skeleton`.
+- **Subject space**: header on `Surface` (panel), "Subject notes" as `ButtonLink`, material cards as `Card interactive`, unit and exam side panels on `Card`, the "Danger zone" is a `Section`; the upload bar, "Add PDFs", "Add unit" and the drop overlay (level-4 top sheet) use the system. The upload action itself is untouched, so the future import flow still has the same place to hook in.
+- **Notes**: page sheet is a `Card`, PDF list rows lift, `Kbd` for `@`.
+- **Schedule**: heading on `type-display`, tabs on the ds `Segmented`, exam rows lift, every schedule form button is `buttonClass` (primary / quiet / danger), inputs sit on level 0 (well), dialogs on level 4.
+- **Study chrome**: "Mark as revised" is a `Button`, not-found uses `ButtonLink`, menus, popovers and the notes editor menus are level 4. The PDF viewer, find bar and panels are unchanged.
+- **Pulse, ⌘K, dialogs, footer rail**: Pulse popover, interrupt sheet, ⌘K palette, shortcuts sheet, back-up dialog, quick-add and the Study menus are level 4 (the dialogs use the whiter top sheet in the light theme); the footer "Stored on this device only" chip is a quiet, touch-sized pill.
+- New in `components/ds/button.tsx`: `buttonClass()`, for places that must stay a plain element (Radix triggers, labels). `form-ui`, Pulse and the interrupt sheet derive their old button constants from it, so there is one set of button styles.
+- Bulk, mechanical: every mono uppercase label is `type-label`; display headings on `type-display` / `type-section`; skeletons are `Skeleton`; paper cards are `surface-l2`.
+
+**Deviations**
+1. Not touched on purpose (their own tasks): Today (T9), onboarding and landing pages (T3 onward), the PDF viewer, find bar and thumbnail rail.
+2. The old "ghost" button (outline only) is now the "quiet" button (outline plus a level-2 fill), so secondary buttons read a little heavier everywhere.
+3. Subject and notes titles use a smaller minimum size than `type-display` (36 px on a phone): long names such as "Thermodynamics" broke mid-word at 44 px.
+4. ⌘K: the highlighted row is now `surface-2` (it was `surface-3`, which is identical to the dark level-4 surface).
+
+**Tests changed**: none. No e2e or unit test needed an edit.
+
+**Checks**: typecheck, lint, 377 unit tests (contrast pairs included); `npm run e2e:all` run twice on the final code, **all 22 spec files pass** (once the browser was closed mid-test by the harness and the automatic retry passed; the first run had no retries). New capture script `e2e-shots/checkpoint1.spec.ts` (desktop 1440, tablet 834, phone 390, light and dark; also asserts no sideways scroll on Subjects, a subject, notes and every Schedule tab: no failures).
+
+**Checkpoint 1 pictures**: `docs/v3/cp1/index.html` (before = the V2 reference pack, after = this build; tablet has no "before" because V2 had no rail). The PNGs (about 37 MB) are not committed.
+
+**Not done / known**: the Today screen still uses its old card styles until T9; the focus ring on the ⌘K search field is the same rectangle it always was (rounded-corner polish is T15).

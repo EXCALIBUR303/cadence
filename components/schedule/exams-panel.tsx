@@ -99,7 +99,7 @@ function ExamRow({
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${exam.title}${subject ? `, ${subject.name}` : ""}`}
-        className={`flex w-full items-center gap-4 rounded-card border border-border bg-surface-1 px-4 py-3 text-left transition-colors hover:bg-surface-2 ${muted ? "opacity-70" : ""}`}
+        className={`flex w-full items-center gap-4 surface-l2 rounded-card border border-border px-4 py-3 text-left card-lift ${muted ? "opacity-70" : ""}`}
       >
         <span className="h-9 w-1 shrink-0 rounded-pill" style={{ background: color }} aria-hidden />
         <span className="min-w-0 flex-1">
@@ -198,7 +198,7 @@ export function ExamDialog({ editing, data, now, onClose, defaultSubjectId }: { 
         </Field>
       </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 font-mono text-xs uppercase tracking-widest text-text-faint">Syllabus</legend>
+        <legend className="mb-1.5 type-label">Syllabus</legend>
         {groups.length === 0 ? (
           <p className="text-sm text-text-muted">The whole subject. Add units to the subject to choose which ones this exam covers.</p>
         ) : (

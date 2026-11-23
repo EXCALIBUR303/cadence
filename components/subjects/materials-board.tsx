@@ -32,6 +32,9 @@ import {
   toLayout,
   type Board,
 } from "@/lib/materials/board";
+import { Button } from "@/components/ds/button";
+import { EmptyState } from "@/components/ds/empty-state";
+import { Surface } from "@/components/ds/surface";
 import { getRepositories } from "@/lib/repositories";
 import { useTransition } from "@/lib/use-transition";
 import { MaterialCardView, type MaterialCardActions } from "./material-card";
@@ -211,13 +214,9 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
     <div className="flex flex-col gap-6">
       {/* upload bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-card border border-dashed border-border-strong px-4 py-3">
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          className="rounded-pill bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-transform active:scale-[0.97]"
-        >
+        <Button variant="primary" onClick={() => fileInput.current?.click()}>
           Add PDFs
-        </button>
+        </Button>
         <input
           ref={fileInput}
           type="file"
@@ -232,8 +231,9 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
         />
         <p className="text-sm text-text-muted">or drag PDFs anywhere on this page. They land in Unsorted until you file them.</p>
         {process.env.NODE_ENV !== "production" && (
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="ghost"
             data-testid="dev-sample-pdfs"
             onClick={() =>
               void upload(
@@ -245,10 +245,10 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
                 ),
               )
             }
-            className="ml-auto rounded-pill border border-border-strong px-3 py-1.5 text-xs text-text-faint hover:text-text"
+            className="ml-auto border border-border-strong text-xs"
           >
             Dev: add 3 sample PDFs
-          </button>
+          </Button>
         )}
       </div>
 
@@ -262,7 +262,7 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={spring}
             role={m.kind === "error" ? "alert" : "status"}
-            className="flex items-start justify-between gap-3 rounded-card border border-border bg-surface-1 px-4 py-2.5 text-sm"
+            className="surface-l2 flex items-start justify-between gap-3 rounded-card border border-border px-4 py-2.5 text-sm"
             style={{ color: m.kind === "error" ? "var(--danger)" : "var(--urgency-near)" }}
           >
             <span>{m.text}</span>
@@ -274,10 +274,9 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
       </AnimatePresence>
 
       {total === 0 && pending.length === 0 && groups.length === 0 && (
-        <div className="grid place-items-center gap-1 rounded-panel border border-border bg-surface-1 px-6 py-14 text-center">
-          <p className="font-display text-3xl">No materials yet</p>
-          <p className="max-w-sm text-sm text-text-muted">Add your lecture PDFs, then group them into units. Your revision progress builds from there.</p>
-        </div>
+        <EmptyState title="No materials yet" className="py-14">
+          Add your lecture PDFs, then group them into units. Your revision progress builds from there.
+        </EmptyState>
       )}
 
       <DndContext
@@ -321,7 +320,9 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
               <MaterialCardView material={activeMaterial} subjectColor={color} dragging />
             </div>
           ) : activeGroup ? (
-            <div className="rounded-pill border border-accent bg-surface-2 px-4 py-2 text-sm shadow-elev-3">{activeGroup.name}</div>
+            <Surface level={3} radius="pill" className="border-accent px-4 py-2 text-sm">
+              {activeGroup.name}
+            </Surface>
           ) : null}
         </DragOverlay>
       </DndContext>
@@ -345,13 +346,9 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
           placeholder={groups.length === 0 ? "Add your first unit, e.g. Unit 1" : "Add a unit"}
           className="flex-1 rounded-card border border-dashed border-border-strong bg-transparent px-4 py-2.5 text-sm outline-none placeholder:text-text-faint focus:border-accent focus-visible:outline-none"
         />
-        <button
-          type="submit"
-          disabled={!newUnit.trim()}
-          className="rounded-card border border-border-strong px-4 py-2.5 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40"
-        >
+        <Button type="submit" disabled={!newUnit.trim()}>
           Add unit
-        </button>
+        </Button>
       </form>
 
       {/* page-wide drop overlay */}
@@ -364,10 +361,10 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-bg/70 backdrop-blur-sm"
           >
-            <div className="rounded-panel border-2 border-dashed border-accent bg-surface-2 px-10 py-8 text-center shadow-elev-3">
-              <p className="font-display text-3xl">Drop PDFs to add to {subject.name}</p>
+            <Surface level={4} top radius="panel" className="border-2 border-dashed border-accent px-10 py-8 text-center">
+              <p className="type-section">Drop PDFs to add to {subject.name}</p>
               <p className="mt-1 text-sm text-text-muted">They&apos;ll wait in Unsorted.</p>
-            </div>
+            </Surface>
           </motion.div>
         )}
       </AnimatePresence>

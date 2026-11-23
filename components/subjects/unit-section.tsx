@@ -4,6 +4,8 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Material, MaterialGroup } from "@/lib/db/types";
+import { Skeleton } from "@/components/ds/skeleton";
+import { Surface } from "@/components/ds/surface";
 import { UNSORTED } from "@/lib/materials/board";
 import { unitAnchor } from "@/lib/routes";
 import { materialStats } from "@/lib/subjects/stats";
@@ -120,10 +122,10 @@ export function UnitSection({
               <SortableMaterialCard key={m.id} material={m} subjectColor={subjectColor} actions={actions} fresh={freshIds.has(m.id)} />
             ))}
             {pending.map((p) => (
-              <div key={p.key} className="flex flex-col gap-3 border border-border bg-surface-1 p-3" style={{ borderRadius: 12 }} aria-busy="true">
-                <div className="skeleton aspect-[3/4] w-full" />
+              <Surface key={p.key} className="flex flex-col gap-3 p-3" aria-busy="true">
+                <Skeleton className="aspect-[3/4] w-full" />
                 <span className="truncate text-xs text-text-muted">Reading {p.name}…</span>
-              </div>
+              </Surface>
             ))}
           </div>
         </DropBody>

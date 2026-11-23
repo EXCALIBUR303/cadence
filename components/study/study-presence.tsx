@@ -52,7 +52,7 @@ export function PulseDot({ onOpenChange }: { onOpenChange?: (open: boolean) => v
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={spring}
-            className="overflow-hidden rounded-card border border-border-strong bg-surface-3 shadow-elev-3"
+            className="overflow-hidden surface-l4 rounded-card border border-border-strong"
           >
             <GlanceBody targets={evaluation.targets} overdue={evaluation.overdue.length} now={now} subjects={subjects} heldBack={queued.length} />
           </motion.div>
@@ -129,10 +129,10 @@ export function StudyNudge({ placement, top }: { placement: "notes" | "edge"; /*
         onMouseLeave={() => setHover(false)}
         onFocus={() => setHover(true)}
         onBlur={() => setHover(false)}
-        className="pointer-events-auto w-full max-w-md overflow-hidden rounded-card border border-border-strong bg-surface-3 shadow-elev-3"
+        className="pointer-events-auto w-full max-w-md overflow-hidden surface-l4 rounded-card border border-border-strong"
       >
         {heldOnBreak > 0 && (
-          <p className="border-b border-border px-4 py-2 font-mono text-xs uppercase tracking-widest text-text-faint">
+          <p className="border-b border-border px-4 py-2 type-label">
             {heldOnBreak === 1 ? "1 update while you focused" : `${heldOnBreak} updates while you focused`}
           </p>
         )}

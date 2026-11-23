@@ -1,7 +1,6 @@
 "use client";
 
 import type { JSONContent } from "@tiptap/react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
@@ -28,6 +27,7 @@ import {
 import { useStudyEntry, useStudyReturn, type StudyEntry } from "@/lib/study/return";
 import { useFocusTimer } from "@/lib/study/use-focus-timer";
 import { NotesDrawer } from "./notes-drawer";
+import { Button, ButtonLink } from "@/components/ds/button";
 import { NotesEditor, type NotesHandle } from "./notes-editor";
 import { PdfViewer, type PdfSelection, type PdfViewerHandle } from "./pdf-viewer";
 import type { FindQuery, FindStatus } from "./use-pdf-find";
@@ -514,15 +514,9 @@ function Study({
   const footer = (
     <div className="mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm">
       <span className="text-text-muted">{revised ? "You marked this as revised." : "Done with this material?"}</span>
-      <button
-        type="button"
-        onClick={() => setRevised(!revised)}
-        className={`rounded-pill px-4 py-2 text-sm transition-colors ${
-          revised ? "border border-border text-text-muted hover:bg-surface-2" : "bg-accent text-accent-fg"
-        }`}
-      >
+      <Button variant={revised ? "quiet" : "primary"} onClick={() => setRevised(!revised)}>
         {revised ? "Mark not revised" : "Mark as revised"}
-      </button>
+      </Button>
     </div>
   );
   const editor = host && (
@@ -595,7 +589,7 @@ function Study({
           {pdfError ? (
             <div className="grid h-full place-items-center p-8 text-center">
               <div className="flex max-w-sm flex-col items-center gap-3">
-                <p className="font-display text-3xl">Can’t open this PDF</p>
+                <p className="type-section">Can’t open this PDF</p>
                 <p className="text-sm text-text-muted">{pdfError} Your notes still work.</p>
               </div>
             </div>
@@ -743,11 +737,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Missing({ title, line, href }: { title: string; line: string; href: string }) {
   return (
     <section className="flex flex-col gap-4 p-8 pt-16">
-      <h1 className="font-display text-5xl">{title}</h1>
+      <h1 className="type-display">{title}</h1>
       <p className="max-w-xl text-text-muted">{line}</p>
-      <Link href={href} className="w-fit rounded-pill border border-border-strong px-4 py-2 text-sm text-text-muted hover:bg-surface-2 hover:text-text">
+      <ButtonLink href={href} className="w-fit">
         ← Back to the subject
-      </Link>
+      </ButtonLink>
     </section>
   );
 }

@@ -15,6 +15,10 @@ import { differenceInCalendarDays, format } from "date-fns";
 import Link from "next/link";
 import { ViewTransition, useMemo, useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
+import { Button, ButtonLink } from "@/components/ds/button";
+import { Card } from "@/components/ds/card";
+import { EmptyState } from "@/components/ds/empty-state";
+import { Skeleton } from "@/components/ds/skeleton";
 import { PlusIcon } from "@/components/shell/icons";
 import { GlyphRing } from "@/components/today/subject-deck";
 import type { Subject } from "@/lib/db/types";
@@ -24,7 +28,6 @@ import { subjectChipName, subjectHref, subjectTitleName, subjectTransitionName }
 import { subjectColorAt } from "@/lib/seeds/catalog";
 import { materialStats } from "@/lib/subjects/stats";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
-import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 
 interface CardInfo {
@@ -39,15 +42,9 @@ interface CardInfo {
 function SubjectCard({ info, dragHandle }: { info: CardInfo; dragHandle: React.ReactNode }) {
   const { subject: s } = info;
   const color = `var(--${s.color})`;
-  const allowed = useMotionAllowed();
   return (
     <ViewTransition name={subjectTransitionName(s.id)} share="morph" default="none">
-      <div
-        className={`group relative flex min-h-36 flex-col overflow-hidden border border-border bg-surface-1 transition-[background-color,transform] duration-200 hover:bg-surface-2 ${
-          allowed ? "hover:-translate-y-0.5" : ""
-        }`}
-        style={{ borderRadius: 12 }}
-      >
+      <Card interactive className="group flex h-full min-h-36 flex-col overflow-hidden">
         <span className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
         <span className="pointer-events-none absolute -left-10 -top-10 size-32 rounded-full opacity-20 blur-2xl" style={{ background: color }} />
         <Link href={subjectHref(s.id)} className="relative flex flex-1 flex-col justify-between gap-6 p-5 outline-offset-[-2px]">
@@ -68,7 +65,7 @@ function SubjectCard({ info, dragHandle }: { info: CardInfo; dragHandle: React.R
           </div>
         </Link>
         {dragHandle}
-      </div>
+      </Card>
     </ViewTransition>
   );
 }
@@ -78,7 +75,7 @@ function SortableSubjectCard({ info, index }: { info: CardInfo; index: number })
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}>
       {/* the stagger animates this wrapper; dnd-kit owns the li's transform */}
-      <StaggerItem index={index}>
+      <StaggerItem index={index} className="h-full">
         <SubjectCard
           info={info}
           dragHandle={
@@ -141,10 +138,10 @@ export function SubjectsScreen() {
   if (data === undefined) {
     return (
       <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading subjects">
-        <div className="skeleton h-14 w-1/2 max-w-sm" />
+        <Skeleton className="h-14 w-1/2 max-w-sm" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="skeleton h-36" />
+            <Skeleton key={i} className="h-36" />
           ))}
         </div>
       </div>
@@ -154,11 +151,11 @@ export function SubjectsScreen() {
   if (data === null) {
     return (
       <section className="flex flex-col gap-4 pt-6">
-        <h1 className="font-display text-5xl">Subjects</h1>
+        <h1 className="type-display">Subjects</h1>
         <p className="max-w-xl text-text-muted">Set up your semester first and your subjects will appear here.</p>
-        <Link href="/onboarding" className="w-fit rounded-pill bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg">
+        <ButtonLink href="/onboarding" variant="primary" className="w-fit">
           Set up my semester
-        </Link>
+        </ButtonLink>
       </section>
     );
   }
@@ -186,7 +183,7 @@ export function SubjectsScreen() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl sm:text-5xl">Subjects</h1>
+          <h1 className="type-display">Subjects</h1>
           <p className="mt-1 text-text-muted">
             {data.subjects.length} {data.subjects.length === 1 ? "subject" : "subjects"} this semester
           </p>
@@ -210,28 +207,23 @@ export function SubjectsScreen() {
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
               placeholder="Subject name"
-              className="w-56 rounded-card border border-accent bg-surface-1 px-4 py-2.5 text-sm outline-none focus-visible:outline-none"
+              className="surface-l0 w-56 rounded-card border border-accent px-4 py-2.5 text-sm outline-none focus-visible:outline-none"
             />
-            <button type="submit" disabled={!name.trim()} className="rounded-pill bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg disabled:opacity-40">
+            <Button type="submit" variant="primary" disabled={!name.trim()}>
               Add
-            </button>
+            </Button>
           </form>
         ) : (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="inline-flex items-center gap-2 rounded-pill border border-border-strong px-4 py-2.5 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
-            <PlusIcon width={15} height={15} /> Add subject
-          </button>
+          <Button onClick={() => setAdding(true)} icon={<PlusIcon width={15} height={15} />}>
+            Add subject
+          </Button>
         )}
       </header>
 
       {ordered.length === 0 ? (
-        <div className="grid place-items-center gap-2 rounded-panel border border-border bg-surface-1 px-6 py-16 text-center">
-          <p className="font-display text-3xl">No subjects yet</p>
-          <p className="max-w-sm text-sm text-text-muted">Add your first subject, then drop its PDFs inside.</p>
-        </div>
+        <EmptyState title="No subjects yet" className="py-16">
+          Add your first subject, then drop its PDFs inside.
+        </EmptyState>
       ) : (
         <DndContext id="subjects-grid" sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => void onDragEnd(e)}>
           <SortableContext items={ordered.map((i) => i.subject.id)} strategy={rectSortingStrategy}>

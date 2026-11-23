@@ -211,7 +211,7 @@ export function CommandPalette() {
 
   const row = "relative flex cursor-pointer items-center justify-between gap-4 rounded-card px-3 py-2.5 text-sm text-text-muted data-[selected=true]:text-text";
   const selectedBg = (id: string) =>
-    value === id ? <motion.span layoutId="cmdk-highlight" className="absolute inset-0 rounded-card bg-surface-3" transition={slide} /> : null;
+    value === id ? <motion.span layoutId="cmdk-highlight" className="absolute inset-0 rounded-card bg-surface-2" transition={slide} /> : null;
 
   return (
     <Dialog.Root
@@ -234,7 +234,8 @@ export function CommandPalette() {
               >
                 <Dialog.Content asChild forceMount aria-describedby={undefined} {...focusReturn}>
                   <motion.div
-                    className="w-full max-w-xl overflow-hidden rounded-panel border border-border-strong bg-surface-2 shadow-elev-3"
+                    className="w-full max-w-xl surface-l4 overflow-hidden rounded-panel border border-border-strong"
+                    data-top=""
                     {...surface.panel}
                     /* top-anchored: it grows down from its top edge. Hidden (not closed) during a PDF hit's flight. */
                     style={{ transformOrigin: "50% 0%", visibility: away ? "hidden" : undefined }}

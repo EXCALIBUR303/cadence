@@ -1,5 +1,6 @@
 "use client";
 
+import { Kbd } from "@/components/ds/kbd";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -43,10 +44,6 @@ const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: str
     ],
   },
 ];
-
-function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="tabular rounded-chip border border-border-strong bg-surface-2 px-1.5 py-0.5 text-xs text-text">{children}</kbd>;
-}
 
 /**
  * Global single-key shortcuts and their cheat sheet. The keys never fire while typing
@@ -102,9 +99,10 @@ export function Shortcuts() {
                   <motion.div
                     {...surface.panel}
                     style={{ outline: "none" }} /* the dialog frame is focused on open; a ring around the whole sheet is noise */
-                    className="w-[min(28rem,calc(100vw-2rem))] rounded-panel border border-border-strong bg-surface-2 p-6 shadow-elev-3 outline-none"
+                    className="w-[min(28rem,calc(100vw-2rem))] surface-l4 rounded-panel border border-border-strong p-6 outline-none"
+                    data-top=""
                   >
-                    <Dialog.Title className="font-display text-3xl leading-tight" style={{ fontWeight: 450 }}>
+                    <Dialog.Title className="type-section" style={{ fontWeight: 450 }}>
                       Keyboard shortcuts
                     </Dialog.Title>
                     <Dialog.Description id="shortcuts-desc" className="mt-1 text-sm text-text-muted">
