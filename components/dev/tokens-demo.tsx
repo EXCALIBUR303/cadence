@@ -8,6 +8,7 @@ import { springs, durations, easings, type SpringName } from "@/lib/motion";
 import { useTransition } from "@/lib/use-transition";
 import { RevealText } from "@/components/motion/reveal-text";
 import { useMagnetic } from "@/components/motion/use-magnetic";
+import { DsShowcase } from "@/components/dev/ds-showcase";
 
 function AlmanacSamples() {
   const [run, setRun] = useState(0);
@@ -334,6 +335,8 @@ export function TokensDemo() {
       <Section title="Loading skeleton">
         <div className="skeleton h-20 w-full" />
       </Section>
+
+      <DsShowcase />
     </main>
   );
 }

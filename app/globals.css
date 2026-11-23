@@ -65,9 +65,31 @@
   --paper-ink: #1c1a17;
 
   /* Elevation — depth through light, shadows only on L2+ */
-  --shadow-l2: 0 8px 24px -12px rgb(0 0 0 / 0.55);
+  --shadow-l2: 1px 8px 24px -12px rgb(0 0 0 / 0.55);
   --shadow-l3: 0 16px 48px -16px rgb(0 0 0 / 0.65);
   --blur-l3: 16px;
+
+  /* ---- V3 surfaces (docs/v3/ARCHITECTURE.md §1) ------------------------------------------------
+     Five levels: 0 well (sunken), 1 desk (--bg), 2 paper (--surface-1 + --shadow-l1), 3 lifted
+     (--shadow-l2), 4 floating (--surface-3 / --surface-4 + --shadow-l3). The two new surfaces are
+     derived from the sun-driven ones, so they follow the Auto palette with no change to skyCore;
+     lib/theme/contrast-pairs.ts derives them the same way to test them. */
+  --surface-0: oklch(from var(--bg) calc(l - 0.025) c h);
+  /* Dark: the top sheet is --surface-3. A lighter fill would push the faint text on it under AA
+     in the dusk palette, so level 4 is told apart by --shadow-l3 and its border instead. */
+  --surface-4: var(--surface-3);
+  /* Engraving strokes (landing line art, drawn architecture) and the hatching/grids behind them */
+  --stone: oklch(from var(--text) calc(l - 0.24) c h);
+  --stone-faint: color-mix(in oklab, var(--text) 18%, var(--bg));
+  /* Warm light for landing scenes. Decorative only: never behind text. */
+  --sunlight: oklch(0.72 0.11 60);
+  /* The part of a chart or progress rule that is not done yet: always drawn as --hatch, never
+     colour alone. (The done part is var(--tint, var(--accent)) in the component, so a subject's
+     pigment reaches it; a token here would be fixed at :root.) */
+  --remaining: color-mix(in oklab, var(--text) 16%, transparent);
+  --hatch: repeating-linear-gradient(135deg, var(--remaining) 0 1px, transparent 1px 5px);
+  --shadow-l0: inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-l1: 0 1px 0 oklch(1 0 0 / 0.03) inset, 1px 6px 14px -8px rgb(0 0 0 / 0.5);
 
   /* Paper grain: one static tile (feTurbulence), a few percent opacity. No runtime cost. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .85 0 0 0 0 .72 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
@@ -89,6 +111,8 @@
   --dur-ambient: 4s;
   /* "ink": the draw-on pace for rules, arcs and checks */
   --dur-ink: 700ms;
+  /* hover lift and its shadow crossfade (V3 §1.2) */
+  --dur-hover: 160ms;
   --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
   /* shared-element morphs (subject card → header); rule 9 caps every surface at 400 ms */
   --dur-morph: 400ms;
@@ -142,8 +166,20 @@
   --subject-10: oklch(0.53 0.1 55);
 
   /* Warm, short, soft: paper resting on a desk */
-  --shadow-l2: 0 1px 0 oklch(1 0 0 / 0.7) inset, 0 1px 2px oklch(0.4 0.03 60 / 0.06), 0 10px 28px -18px oklch(0.4 0.04 60 / 0.3);
+  --shadow-l2: 0 1px 0 oklch(1 0 0 / 0.7) inset, 0 1px 2px oklch(0.4 0.03 60 / 0.06), 1px 10px 28px -18px oklch(0.4 0.04 60 / 0.3);
   --shadow-l3: 0 1px 0 oklch(1 0 0 / 0.7) inset, 0 2px 6px oklch(0.4 0.03 60 / 0.08), 0 24px 48px -20px oklch(0.4 0.04 60 / 0.38);
+  --shadow-l0: inset 0 1px 2px oklch(0.4 0.03 60 / 0.08);
+  --shadow-l1: 0 1px 0 oklch(1 0 0 / 0.7) inset, 0 1px 1px oklch(0.4 0.03 60 / 0.05), 1px 4px 10px -6px oklch(0.4 0.04 60 / 0.18);
+
+  /* the top sheet is whiter than paper; the derived tokens are restated here so a light subtree
+     inside a dark page re-resolves them against its own colours */
+  --surface-0: oklch(from var(--bg) calc(l - 0.025) c h);
+  --surface-4: oklch(from var(--surface-1) calc(l + 0.005) c h);
+  --stone: oklch(from var(--text) calc(l + 0.28) c h);
+  --stone-faint: color-mix(in oklab, var(--text) 18%, var(--bg));
+  --sunlight: oklch(0.86 0.09 75);
+  --remaining: color-mix(in oklab, var(--text) 12%, transparent);
+  --hatch: repeating-linear-gradient(135deg, var(--remaining) 0 1px, transparent 1px 5px);
 
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .27 0 0 0 0 .16 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
 }
@@ -162,9 +198,14 @@
 /* ---- Tailwind theme bridge ------------------------------------------------ */
 @theme inline {
   --color-bg: var(--bg);
+  --color-surface-0: var(--surface-0);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-stone: var(--stone);
+  --color-stone-faint: var(--stone-faint);
+  --color-sunlight: var(--sunlight);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-text: var(--text);
@@ -198,6 +239,8 @@
   --radius-panel: 14px;
   --radius-pill: 999px;
 
+  --shadow-elev-0: var(--shadow-l0);
+  --shadow-elev-1: var(--shadow-l1);
   --shadow-elev-2: var(--shadow-l2);
   --shadow-elev-3: var(--shadow-l3);
 
@@ -294,6 +337,160 @@ input[type="datetime-local"] {
 .tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- V3 type roles (docs/v3/ARCHITECTURE.md §1.3). The base scale above is unchanged. ---- */
+.type-display-xl {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 9vw, 7.5rem);
+  font-weight: 380;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+}
+.type-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 6.2vw, 4.25rem);
+  font-weight: 420;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+}
+.type-section {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.type-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.type-figure {
+  font-family: var(--font-display);
+  font-weight: 380;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+.type-annotation {
+  font-family: var(--font-mono);
+  font-size: 0.656rem;
+  letter-spacing: 0.08em;
+}
+
+/* ---- V3 surfaces (components/ds/surface.tsx) ---- */
+.surface-l0 {
+  background: var(--surface-0);
+  box-shadow: var(--shadow-l0);
+}
+.surface-l2 {
+  background: var(--surface-1);
+  box-shadow: var(--shadow-l1);
+}
+.surface-l3 {
+  background: var(--surface-1);
+  box-shadow: var(--shadow-l2);
+}
+.surface-l4 {
+  background: var(--surface-3);
+  box-shadow: var(--shadow-l3);
+}
+.surface-l4[data-top] {
+  background: var(--surface-4);
+}
+
+/* ---- V3 card hover (components/ds/card.tsx) ----------------------------------------------
+   Level 2 → 3: the card rises 2 px and its level-3 shadow fades in. The shadow lives on a
+   pseudo-element whose opacity animates, so no shadow is ever repainted; the card's own
+   transform is the only other thing that moves. Pointer devices only. */
+.card-lift {
+  position: relative;
+  transition: transform var(--dur-hover) var(--ease-out-expo), background-color var(--dur-hover) var(--ease-out-expo);
+}
+.card-lift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-l2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-hover) var(--ease-out-expo);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+  }
+  .card-lift:hover::after {
+    opacity: 1;
+  }
+}
+.card-lift:active {
+  transform: scale(0.99);
+}
+/* Context actions: shown on hover and keyboard focus, always visible on touch */
+.card-actions {
+  opacity: 0;
+  transition: opacity var(--dur-hover) var(--ease-out-expo);
+}
+.card-lift:hover .card-actions,
+.card-lift:focus-within .card-actions,
+.card-actions:focus-within {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .card-actions {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-lift,
+  .card-lift:hover,
+  .card-lift:active {
+    transform: none;
+    transition: none;
+  }
+  .card-lift::after {
+    display: none;
+  }
+  .card-lift:hover {
+    background-color: var(--surface-2);
+  }
+}
+html[data-motion="reduced"] .card-lift,
+html[data-motion="reduced"] .card-lift:hover,
+html[data-motion="reduced"] .card-lift:active {
+  transform: none;
+  transition: none;
+}
+html[data-motion="reduced"] .card-lift::after {
+  display: none;
+}
+html[data-motion="reduced"] .card-lift:hover {
+  background-color: var(--surface-2);
+}
+
+/* A busy button: the skeleton's sheen, so a pending action reads as pending without a spinner */
+.btn-loading {
+  position: relative;
+  overflow: hidden;
+}
+.btn-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, oklch(from currentColor l c h / 0.18) 50%, transparent 70%);
+  animation: sheen 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-loading::after {
+    animation: none;
+  }
+}
+html[data-motion="reduced"] .btn-loading::after {
+  animation: none;
 }
 
 /* Skeleton sheen (blueprint §C rule 7). The shimmer is a transform on a pseudo-element

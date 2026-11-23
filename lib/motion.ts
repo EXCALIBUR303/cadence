@@ -91,12 +91,32 @@ export function entranceDelay(index: number): number {
   return (Math.min(index, ENTRANCE_STAGGER_MAX) * ENTRANCE_STAGGER_MS) / 1000;
 }
 
-/** Hover/press constants (§C rules 5-6) */
+/**
+ * Hover/press constants (§C rules 5-6). V3: a card rises 2 px on hover (CSS, `.card-lift`),
+ * every control presses to 0.98 on `springs.press`, and the hover transition is 160 ms.
+ */
 export const interaction = {
   hoverLiftPx: -2,
   smallTileScale: 1.02,
-  pressScale: 0.97,
+  pressScale: 0.98,
+  hoverMs: 160,
 } as const;
+
+/**
+ * V3 (docs/v3/ARCHITECTURE.md §2.2). Landing-page timelines are written in seconds on these
+ * beats; only components/landing/** may animate with GSAP, and it reads the same numbers.
+ */
+export const stage = { beat: 0.12, phrase: 0.6, scene: 1.2, act: 2.4 } as const;
+/** Camera and other big moves. */
+export const cinematic = { ease: [0.65, 0, 0.35, 1] } as const;
+/** The names GSAP's CustomEase registers for the curves above (components/landing/shared). */
+export const gsapEase = { out: "cadence.out", inOut: "cadence.inout", in: "power2.in" } as const;
+
+/** Charts (components/charts/**): they enter once, then tween between values. Never loop. */
+export const chart = { enterMs: 700, staggerMs: 30, updateMs: 450, staggerMax: 8 } as const;
+
+/** The Orbit landing: one turn takes a minute, and it settles on `springs.settle`. */
+export const orbit = { secondsPerTurn: 60 } as const;
 
 /**
  * Reduced-motion substitute: transforms land instantly, opacity (and other
