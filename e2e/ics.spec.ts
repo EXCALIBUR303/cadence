@@ -176,6 +176,10 @@ for (const theme of ["light", "dark"] as const) {
     await upload(page, "week.ics", FIRST);
     await expect(page.locator("[data-review-row]")).toHaveCount(3);
     await page.getByRole("checkbox", { name: /Add DSA Lecture, Wednesday/ }).uncheck();
+    // the "Found …" header fades in; axe must not read it mid-fade (blended colours fail contrast)
+    await expect
+      .poll(() => page.getByRole("status").first().evaluate((el) => getComputedStyle(el.parentElement!).opacity))
+      .toBe("1");
     await page.evaluate(axeSource);
     const violations = await page.evaluate(async () => {
       // @ts-expect-error injected above

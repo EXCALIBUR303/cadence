@@ -89,7 +89,7 @@ export function ReviewTable({
 
               {/* when + what the file said; struck through when left out */}
               <div className="relative min-w-0 lg:contents">
-                <div className={`relative flex w-fit min-w-0 max-w-full flex-col transition-opacity lg:col-start-2 ${r.include ? "" : "opacity-55"}`}>
+                <div className={`relative flex w-fit min-w-0 max-w-full flex-col transition-colors lg:col-start-2 ${r.include ? "" : "text-text-muted"}`}>
                   <span className="relative w-fit text-sm">
                     {when}
                     <Strike on={!r.include} allowed={allowed} />
@@ -99,7 +99,7 @@ export function ReviewTable({
                     {r.weekFilter !== "all" ? ` · ${r.weekFilter} weeks` : ""}
                   </span>
                 </div>
-                <div className={`relative mt-1 flex w-fit min-w-0 max-w-full flex-col transition-opacity lg:col-start-3 lg:mt-0 ${r.include ? "" : "opacity-55"}`}>
+                <div className={`relative mt-1 flex w-fit min-w-0 max-w-full flex-col transition-colors lg:col-start-3 lg:mt-0 ${r.include ? "" : "text-text-muted"}`}>
                   <span data-review-label className="relative max-w-full truncate text-sm font-medium" title={r.label}>
                     {r.label}
                     <Strike on={!r.include} allowed={allowed} />
