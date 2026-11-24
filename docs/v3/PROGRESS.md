@@ -139,3 +139,28 @@
 **Tests**: new `e2e/desk.spec.ts` (12): the sample day labelled with the real date on the sticky note; a seeded device gets its own day (no sample label); the intro (lines hidden early, back and middle layers blurred and notebook sharp at the end); parallax (front moves most, never beyond 12 px); Open today (the sheet appears, the iris runs, Today is not covered); Skip intro; reduced motion (no parallax, straight in); phone (notebook across the width, no lamp, no parallax, no sideways scroll); tablet; axe in light and dark; **budget 48.9 KB** compressed over the V2 landing (limit 60).
 
 **Checks**: typecheck, lint, 397 unit tests, contrast, production build; landings, blueprint and desk specs pass (one test in each can be closed by the harness when the three are run in one process, and passes alone, as `e2e:all` already allows for). Screenshots: `shots-t5-desk-{700ms…3400ms}.png`, `-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `-reduced.png`.
+
+
+## T6: the Orbit (Sonnet 5.5, High). Done 2026-11-24
+
+**Built** (Motion only: no GSAP, no Three.js; the test checks no GSAP bundle is loaded)
+- `/welcome/orbit` (tagline "Plan · Study · Track · Grow", revealed word by word with Motion+ `RevealText`): the Cadence dial (the real `Instrument`, non-interactive) in the centre and five modules on a tilted ring: Study, Subjects, Schedule, Exams, Progress. CSS 3D: `perspective: 1400px` on the stage, the ring plane at `rotateX(62deg)`, every module turned back by the same angle so it faces the viewer. Modules are real `<button>`s: crisp text, focusable.
+- `lib/landing/orbit.ts` (pure, 13 unit tests): the ring maths (slot angles, `angleOf`, `frontIndex`, `rotationToFront` the short way round, wrap) and the module words.
+- Module content, never invented: a returning visitor sees their own numbers (the last PDF and its page; the subject count and best coverage; the next class; the next exam's days; the semester's elapsed %), read live from the local database; a new visitor sees one sentence about the feature, with no digits (tested).
+- Sequence: the dial scales 0.92 → 1 and fades in with its ring drawing; modules fly out from the centre on `springs.gentle`, 120 ms apart; then the ring turns once every 60 s (a motion value advanced in `useAnimationFrame`, transform only).
+- Pause rules (the shared `useAmbient`): the ring eases to a stop (spring) while the pointer or focus is on the stage, the tab is hidden, the ring is off screen, while dragging, and after a selection. Tests: it turns by itself, stops under the pointer, starts again, and stops while the tab is hidden.
+- Hover or focus on a module lifts it (`z` 40, level 4 surface) and unfolds its detail below it. Drag turns the ring with inertia (`power: 0.3`). ← → Home End move around the ring and bring the focused module to the front (focus does too).
+- Select (click, Enter or Space): the others dim to 0.3 and drop 12 px, the chosen card grows to fill the screen (Motion shared layout, 0.4 s), then the iris, then its section (the visitor's own for a returning one, onboarding for a new one).
+- Reduced motion: a still ring with no entrance, and selecting goes straight in. Phone: a flat ring of five 64 px modules around a 200 px dial, no autorotation (drag only), a first tap shows the details under the ring and a second tap enters. Tablet: the ring scales to fit.
+- Skip intro for a Motion-only concept: the intro is a 2.4 s timer, and Skip jumps to the settled state.
+
+**Deviations**
+1. Depth is shown by perspective only, not by dimming the back modules: dimming with opacity failed the colour-contrast check.
+2. Progress leads to Today until the Progress screen exists (T11 will point it at `/progress`); Exams leads to `/schedule?tab=exams`, which Schedule starts reading in T13 (until then it opens Schedule).
+3. The decorative dial and the ring's plane are click-through (`pointer-events: none`), and only the buttons take the pointer: in a CSS 3D scene the tilted plane otherwise takes hits that belong to the modules (found in testing).
+4. On a phone the small dial's text crowds its own ring a little (the dial is 200 px as specified); noted for T14.
+5. `LandingProvider.register` is now a stable function: it changed identity on every render, which restarted a timer-based intro for ever.
+
+**Tests**: unit +13 (410 in all). New `e2e/orbit.spec.ts` (17): five real buttons on a tilted ring with a perspective stage and upright text; new-visitor sentences with no digits; a returning visitor's numbers; the ring turns, stops under the pointer, starts again, stops when hidden; the keyboard; drag; selection (the sheet appears, the iris runs, onboarding); Space; Skip intro; no GSAP or Three.js loaded; reduced motion; phone (flat, 64 px, no autorotation, tap then tap); tablet; axe in light and dark; **budget 18.9 KB** compressed over the V2 landing (limit 20).
+
+**Checks**: typecheck, lint, 410 unit tests, contrast, production build. Screenshots: `shots-t6-orbit-{700ms,1500ms,2500ms,3400ms}.png`, `-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `-reduced.png`, `-hover.png`, `-select-midway.png`.

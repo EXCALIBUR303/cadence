@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 
 /** What a landing's timeline hands to the frame so Skip intro and Replay can drive it. */
@@ -33,18 +33,11 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   const queryReduced = useQueryReduced();
   const [done, setDone] = useState(false);
   const controls = useRef<TimelineControls | null>(null);
-  const value = useMemo<Landing>(
-    () => ({
-      reduced: !allowed || queryReduced,
-      done,
-      setDone,
-      register: (c) => {
-        controls.current = c;
-      },
-      controls,
-    }),
-    [allowed, queryReduced, done],
-  );
+  // stable: effects that register controls must not re-run just because `done` changed
+  const register = useCallback((c: TimelineControls | null) => {
+    controls.current = c;
+  }, []);
+  const value = useMemo<Landing>(() => ({ reduced: !allowed || queryReduced, done, setDone, register, controls }), [allowed, queryReduced, done, register]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
