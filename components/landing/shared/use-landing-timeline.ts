@@ -49,7 +49,7 @@ export type TimelineBuild = {
  * `build` receives `{ gsap, tl, phone, reduced }`; matchMedia reverts everything when the
  * breakpoint, the reduced flag or the component changes.
  */
-export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: (b: TimelineBuild) => void) {
+export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: (b: TimelineBuild) => void, opts: { onSkip?: () => void } = {}) {
   const { reduced, register: registerControls, setDone } = useLanding();
   register();
 
@@ -74,6 +74,7 @@ export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: 
           skip: () => {
             // a seek does not fire onComplete unless events are allowed, so say so ourselves
             tl.progress(1, false);
+            opts.onSkip?.();
             setDone(true);
           },
           replay: () => {

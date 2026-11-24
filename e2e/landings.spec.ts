@@ -40,7 +40,8 @@ for (const [id, tagline] of CONCEPTS) {
 }
 
 test("Skip intro appears after about 600 ms and jumps the timeline to its end state", async ({ page }) => {
-  await page.goto("/welcome/gate");
+  // (the Desk: its tagline words are the GSAP-driven elements the foundation test can watch)
+  await page.goto("/welcome/desk");
   // GSAP owns the tagline's words: they start below and transparent
   const word = page.locator("[data-word]").first();
   await expect(landing(page)).toHaveAttribute("data-intro", "playing");
@@ -111,7 +112,7 @@ test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("the final composition is there at once, there is nothing to skip, and Enter goes straight in", async ({ page }) => {
-    await page.goto("/welcome/gate");
+    await page.goto("/welcome/desk");
     await expect(landing(page)).toHaveAttribute("data-intro", "done", { timeout: 1500 });
     await expect(landing(page)).toHaveAttribute("data-reduced", "");
     await expect(page.locator("[data-word]").first()).toHaveCSS("opacity", "1");

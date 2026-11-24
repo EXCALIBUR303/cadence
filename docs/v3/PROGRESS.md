@@ -178,3 +178,30 @@ Done in one pass because you asked for tasks 4 to 15 straight through. Everythin
 - **Pre-existing, unchanged**: the V2 sample-week section logs a React hydration warning on `/welcome` and under every concept; it is on the list for T15.
 
 Still to come for the landings: the Campus Gate (T7), then you choose the production concept (a separate step; `/welcome` is untouched).
+
+
+## T7: the Campus Gate (Sonnet 5.5, High). Done 2026-11-24
+
+**Built** (all four landing concepts now exist)
+- `/welcome/gate` (tagline "Your semester, in flow.", Enter): a layered SVG poster engraving of the view (three arches receding along a path, a roofline, low sun from the left, the moon at dusk; the existing `Arch` and `Colonnade` art) is painted first. When the device can take it, the 3D chunk loads after first paint (`next/dynamic`, `ssr: false`, on idle), the scene fades in over the poster from the page colour, the sun rises (0 → 1.6) and the haze thins (0.06 → 0.035). The wordmark rises letter by letter (GSAP SplitText), then the tagline and Enter.
+- The scene is made in code: three arch walls (a slab extruded from a rectangle with a semicircular opening), six piers, a stone path, a lawn, a horizon of roofs, a sun disc, 40 dust motes (soft round sprites; desktop only), fog, one `DirectionalLight` (1024 shadow map) and a hemisphere light. **13 draw calls on desktop, 11 on a phone** (limit 30). Colours come from the page's own tokens (resolved through a real element, since several are derived), and update when the theme changes.
+- Dusk: in the dark theme (or Auto at night) the same scene is lit by a cool moon with lamplight in each arch, and the stone is lifted so the arches read.
+- Idle: the camera drifts forward 0.3 units over 14 s and back (yoyo, sine; half on a phone); the pointer adds up to ±1.5° of look (desktop). The drift pauses when the tab is hidden, the area is off screen, or the pointer is on Enter.
+- Enter: wordmark, tagline and Enter fade out in 0.3 s; the camera dollies through the middle arch (`cadence.inout`, FOV 42 → 54, 1.4 s); from 1.0 s the frame fills with the page colour and the iris curtain takes over, then onboarding or Today.
+- Fallbacks (the poster, wordmark and Enter stay): reduced motion, no WebGL, `deviceMemory` ≤ 2, or a slow device (30 frames averaging over 24 ms after a 5-frame warm-up). `lib/landing/gate.ts` holds these rules (pure, 10 unit tests). `?gate=poster` forces the poster and `?gate=3d` skips the memory and slow checks (for the gallery and tests; it never overrides reduced motion or missing WebGL).
+- Phone: pixel ratio capped at 1.5, no motes, no pointer look, drift halved.
+- `/dev/landings` now shows the four finished concepts, with real posters (`public/dev/posters/*.jpg`, made by `e2e-shots/posters.spec.ts`) and a "Show in the frame above" button on each; the gallery stage is measured before first paint so a phone never scrolls sideways.
+
+**Budget: the 3D chunk.** The first build shipped 245.7 KB compressed for the 3D path (limit 220), because `@react-three/fiber` does `import * as THREE from "three"` and registers all of three.js, so nothing tree-shakes. Fix (one attempt, no escalation needed): `next.config.ts` points the bare specifier `three` at `components/landing/gate/three-lite.ts`, which re-exports only the 40 or so classes the scene and fiber use. Result: **207.6 KB** for the 3D scene (the poster page alone is 49.6 KB over the V2 landing; limit 60). To use another three.js class, add it to `three-lite.ts`. The scene also merges its own boxes (no `BufferGeometryUtils`).
+
+**Performance, measured** (production build, GPU Chrome, 1440 × 900 and a 390 × 844 phone profile, the scene idling after its intro): **60 fps** (median and 95th percentile 16.7 ms, 0 frames over 33 ms of about 300), LCP **176 ms** desktop and 72 ms phone (limit 1.5 s). Not measured on an M1 specifically; this is this Mac's GPU Chrome.
+
+**Deviations**
+1. The slow-device check skips the first 5 frames (they compile shaders and are slow everywhere); "the first 30 frames" are the 30 after the warm-up.
+2. The wordmark is decorative (`aria-hidden`); the page's `h1` is the tagline, so the accessible name and the foundation tests are the same for all four concepts.
+3. The Backdrop slot for `gate` is hidden: the poster is the engraving.
+4. `useLandingTimeline` takes an `onSkip` option (the scene's own timeline needs to finish on Skip intro).
+
+**Tests**: unit +10 (420 in all). New `e2e/gate.spec.ts` (15): the poster first with every piece present and no canvas; LCP under 1.5 s and the 3D chunk requested after first paint; the 3D scene (fades in over the poster, at most 30 draw calls, a canvas that is not one flat colour, no page errors); the sequence and Skip intro; dusk; Enter in 3D (the wordmark fades, the frame fills with the page colour, the iris runs, onboarding); a device with a semester goes to Today; fallbacks (reduced motion, low memory, no WebGL); phone (pixel ratio ≤ 1.5, ≤ 12 draw calls, no sideways scroll); tablet; axe in light and dark on the poster; budgets (3D ≤ 220 KB, poster ≤ 60 KB). The foundation spec's stub-specific checks now point at the Desk's GSAP words.
+
+**Checks**: typecheck, lint, 420 unit tests, contrast, OCR bundle, production build. Screenshots: `shots-t7-gate-{poster-first,fading-in,desktop-light,desktop-dark,tablet-light,phone-light,reduced,poster,dolly-midway}.png`; recordings in `docs/v3/cp2/gate-*.mp4`.

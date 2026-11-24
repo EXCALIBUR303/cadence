@@ -1239,3 +1239,18 @@ html[data-motion="reduced"] .backdrop-img {
     opacity: 1 !important;
   }
 }
+
+/* ---- Gate landing ---- */
+.gate-poster path,
+.gate-poster circle {
+  vector-effect: non-scaling-stroke;
+}
+.gate-poster .gate-moon {
+  display: none;
+}
+html[data-theme="dark"] .gate-poster .gate-moon {
+  display: block;
+}
+html[data-theme="dark"] .gate-poster .gate-sun {
+  display: none;
+}

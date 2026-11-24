@@ -19,11 +19,11 @@ const DEVICES = {
   reduced: { width: 1440, height: 900, phone: false, reduced: true },
 } as const;
 
-for (const concept of ["blueprint", "desk", "orbit"] as const) {
+for (const concept of (process.env.CONCEPTS?.split(",") ?? ["blueprint", "desk", "orbit", "gate"]) as ("blueprint" | "desk" | "orbit" | "gate")[]) {
   for (const [name, d] of Object.entries(DEVICES)) {
     test(`record ${concept} ${name}`, async () => {
       const dir = mkdtempSync(join(tmpdir(), "cadence-rec-"));
-      const browser = await chromium.launch({ channel: "chrome" });
+      const browser = await chromium.launch({ channel: "chrome", args: ["--use-gl=angle", "--use-angle=metal", "--enable-gpu"] });
       const ctx = await browser.newContext({
         baseURL: BASE,
         viewport: { width: d.width, height: d.height },
@@ -35,11 +35,11 @@ for (const concept of ["blueprint", "desk", "orbit"] as const) {
       });
       await ctx.addInitScript(() => localStorage.setItem("cadence:prefs", JSON.stringify({ theme: "light", reducedMotion: false, accent: "iris" })));
       const page = await ctx.newPage();
-      await page.goto(`/welcome/${concept}`);
+      await page.goto(concept === "gate" ? "/welcome/gate?gate=3d" : `/welcome/${concept}`);
       await page.waitForTimeout(concept === "orbit" ? 3500 : 5500);
       if (!d.phone && !d.reduced) {
         // a little interaction: the pointer over the scene, a hover on a part
-        const stage = page.locator("[data-stage], [data-orbit-stage]").first();
+        const stage = page.locator("[data-stage], [data-orbit-stage], section[data-gate]").first();
         const box = await stage.boundingBox();
         if (box) {
           await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4, { steps: 12 });
@@ -47,6 +47,11 @@ for (const concept of ["blueprint", "desk", "orbit"] as const) {
           await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.6, { steps: 12 });
           await page.waitForTimeout(900);
         }
+      }
+      if (concept === "gate" && !d.reduced) {
+        // and the way in: Enter dollies the camera through the arch
+        await page.getByRole("link", { name: "Enter", exact: true }).click().catch(() => undefined);
+        await page.waitForTimeout(2600);
       }
       await ctx.close();
       await browser.close();

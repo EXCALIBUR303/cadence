@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ConceptStub } from "@/components/landing/shared/concept-stub";
+import { GateLanding } from "@/components/landing/gate/gate-landing";
 import { RouteView } from "@/components/shell/route-view";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <RouteView>
-      <ConceptStub concept="gate" />
+      <GateLanding />
     </RouteView>
   );
 }
