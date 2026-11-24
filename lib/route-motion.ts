@@ -7,7 +7,8 @@
  *   side     between the top-level tabs (Today / Subjects / Schedule): a crossfade
  *   study-in the page dims to the paper, then the PDF fades up. No slide
  *   study-out the reverse: the PDF fades down, then the page comes back up
- *   none     onboarding's hand-off, the root gate's redirect: an instant swap
+ *   none     onboarding's hand-off, the root gate's redirect, a concept landing into the app
+ *            (EntryCurtain covers the screen): an instant swap
  *   (the landing page crossfades in and out: "side")
  *
  * Pure apart from `playRoute`, which only touches the snapshots it is given. Reduced motion is
@@ -31,12 +32,21 @@ export function placeOf(pathname: string): Place {
   return { kind: "other", depth: Math.max(0, parts.length - 1) };
 }
 
+/** One of the four landing concepts (`/welcome/gate` …), as opposed to the V2 landing at `/welcome`. */
+export function isConceptPath(pathname: string): boolean {
+  const parts = pathname.split("?")[0].split("/").filter(Boolean);
+  return parts[0] === "welcome" && parts.length >= 2;
+}
+
 export function routeMove(from: string, to: string): RouteMove {
   if (from === to) return "none";
   const a = placeOf(from);
   const b = placeOf(to);
   // the root gate only decides where to go: whatever it shows first appears at once
   if (a.kind === "gate") return "none";
+  // a concept landing hands over to the app through EntryCurtain, which covers the screen:
+  // the route's own transition must not run as well (docs/v3/ARCHITECTURE.md §2.3.4)
+  if (isConceptPath(from) && b.kind !== "welcome") return "none";
   // into and out of the landing page: a crossfade (its dial flies into onboarding's wordmark)
   if (a.kind === "welcome" || b.kind === "welcome") return "side";
   if (a.kind === "onboarding" || b.kind === "onboarding") return "none";

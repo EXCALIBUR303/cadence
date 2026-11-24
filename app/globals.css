@@ -1189,3 +1189,32 @@ html[data-motion="reduced"] .ics-drop[data-over] .ics-drop-border {
   animation-duration: 460ms;
   height: 100%;
 }
+
+/* ---- Backdrop image slots (components/art/backdrop.tsx) ----
+   An image of the owner's choice, masked into the paper at its left edge and kept faint so it
+   never competes with text. Light and dark files swap with the theme. */
+.backdrop-img {
+  mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+  opacity: 0.35;
+  transition: opacity 300ms ease-out;
+}
+html[data-theme="dark"] .backdrop-img {
+  opacity: 0.22;
+}
+html:not([data-theme="dark"]) .backdrop-img[data-theme-image="dark"],
+html[data-theme="dark"] .backdrop-img[data-theme-image="light"] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-img {
+    transition-duration: 0.01ms;
+  }
+}
+html[data-motion="reduced"] .backdrop-img {
+  transition-duration: 0.01ms;
+}
+
+/* The entry curtain (components/motion/entry-curtain.tsx) is the desk colour, not Motion+'s default black */
+.motion-curtain {
+  background: var(--bg);
+}

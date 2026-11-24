@@ -1,0 +1,82 @@
+"use client";
+
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
+import type { RefObject } from "react";
+import { useLanding } from "./landing-context";
+
+/**
+ * GSAP runs the landing timelines (docs/v3/ARCHITECTURE.md §2.1): this is the only place the app
+ * sets GSAP up. The two CustomEases mirror the app's own curves (`gsapEase` in lib/motion.ts).
+ */
+let registered = false;
+function register() {
+  if (registered) return;
+  gsap.registerPlugin(useGSAP, CustomEase);
+  CustomEase.create("cadence.out", "0.16, 1, 0.3, 1");
+  CustomEase.create("cadence.inout", "0.65, 0, 0.35, 1");
+  registered = true;
+}
+
+export type TimelineBuild = {
+  gsap: typeof gsap;
+  /** the paused master timeline; add tweens to it */
+  tl: gsap.core.Timeline;
+  /** a phone or a touch screen: no parallax, no pointer-following, no ambient motion (§2.3.7) */
+  phone: boolean;
+  /** reduced motion: the timeline is jumped to its end state, so build the final composition */
+  reduced: boolean;
+};
+
+/**
+ * Builds a landing's intro as one GSAP timeline, scoped to `scope`, and hands the frame its
+ * controls (Skip intro, Replay, Esc).
+ *
+ * - Normal: the timeline plays from the first paint.
+ * - Reduced motion (OS, Cadence's switch or `?motion=reduced`): the timeline jumps to its end,
+ *   so the final composition is on screen at once, and the page fades in over 200 ms.
+ * - Everything the timeline animates must carry `data-engine="gsap"`; Motion is never put on it.
+ *
+ * `build` receives `{ gsap, tl, phone, reduced }`; matchMedia reverts everything when the
+ * breakpoint, the reduced flag or the component changes.
+ */
+export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: (b: TimelineBuild) => void) {
+  const { reduced, register: registerControls, setDone } = useLanding();
+  register();
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      // matchMedia only runs the function when at least one named condition matches, so `all`
+      // keeps it running on a desktop; `phone` changes re-run it
+      mm.add({ all: "all", phone: "(max-width: 767px), (pointer: coarse)" }, (ctx) => {
+        const phone = !!ctx.conditions?.phone;
+        setDone(false);
+        const tl = gsap.timeline({ paused: true, onComplete: () => setDone(true) });
+        build({ gsap, tl, phone, reduced });
+        if (reduced) {
+          tl.progress(1, true);
+          setDone(true);
+          if (scope.current) gsap.fromTo(scope.current, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", clearProps: "opacity" });
+        } else {
+          tl.play(0);
+        }
+        registerControls({
+          skip: () => {
+            // a seek does not fire onComplete unless events are allowed, so say so ourselves
+            tl.progress(1, false);
+            setDone(true);
+          },
+          replay: () => {
+            setDone(false);
+            tl.restart();
+          },
+        });
+        return () => registerControls(null);
+      });
+      return () => mm.revert();
+    },
+    { scope, dependencies: [reduced], revertOnUpdate: true },
+  );
+}

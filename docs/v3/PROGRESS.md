@@ -70,3 +70,26 @@
 **Checkpoint 1 pictures**: `docs/v3/cp1/index.html` (before = the V2 reference pack, after = this build; tablet has no "before" because V2 had no rail). The PNGs (about 37 MB) are not committed.
 
 **Not done / known**: the Today screen still uses its old card styles until T9; the focus ring on the ⌘K search field is the same rectangle it always was (rounded-corner polish is T15).
+
+
+## T3: landing foundation (Sonnet 5.5, High). Done 2026-11-24
+
+**Built**
+- Dependencies: `gsap` 3.15 and `@gsap/react` 2.1 (free licence). React stays pinned at 19.3.0. GSAP and its helper (about 65 KB) load only on the four concept pages; Today, Subjects, Schedule, `/welcome` and onboarding do not load them (checked in the production build). The engine-ownership lint rule already keeps GSAP inside `components/landing/**`.
+- `lib/landing/destination.ts`: `enterHref`, `rootHref`, `readHasUser`, extracted from `RootGate` (which now uses it) and unit-tested, including storage that cannot be read.
+- `components/motion/entry-curtain.tsx`: `useEntryCurtain()` and `EnterLink` over Motion+ `useCurtains` + `iris` (from `motion-plus/curtains`), iris origin at the click (or at the control's centre for a keyboard press), 0.6 s cover and 0.7 s reveal, in the desk colour (`.motion-curtain { background: var(--bg) }`). Reduced motion (OS or Cadence's switch): a plain `router.push`. Modified clicks and no-JavaScript fall back to the plain link.
+- `routeMove`: a concept page → anywhere outside `/welcome*` is `none` (the curtain covers it); the V2 `/welcome` still crossfades. `isConceptPath()` added; the route tests cover both.
+- `components/landing/shared/`: `LandingFrame` (wordmark "Cadence.", Skip intro after 600 ms and on Esc, theme toggle, Enter), `useLandingTimeline` (GSAP `matchMedia`, the two CustomEases, reduced motion jumps to the end state and fades in over 200 ms, `{ skip, replay }`), `useAmbient` (visible, in view, not hovered or focused, motion allowed; the rule is a unit-tested pure function), `useDestination`, `LandingSections` (the V2 week, exams, PDFs and sky sections under every hero) and `ConceptStub`.
+- `components/art/backdrop.tsx` + `lib/art/backdrops.ts` (A2): the image slot, with an empty list, plus `Arch` and `Colonnade` engravings as the fallback for the Today and Gate slots (the other slots get theirs with their concepts). A unit test checks every listed file exists in `public/art/` and is at most 200 KB. `public/art/` exists (`.gitkeep`).
+- Routes: `/welcome/gate`, `/welcome/orbit`, `/welcome/blueprint`, `/welcome/desk` (noindex stubs with the real frame and a real GSAP tagline timeline, labelled "concept in progress") and `/dev/landings` (toolbar for concept, device, motion, Replay and Open full page; one iframe at a real device size, scaled to fit; a strip of the four, with posters marked as arriving with each concept). `?motion=reduced` previews the reduced version without touching the saved preference.
+
+**Deviations**
+1. GSAP's `matchMedia` only runs its function when at least one named condition matches; the first version listed only `phone` and never ran on a desktop. It now also names an always-true `all` condition (caught by the e2e tests).
+2. A GSAP `progress(1)` jump does not fire `onComplete` by default, so `skip()` sets the finished state itself.
+3. The concept pages are stubs by design: they are not mock-ups of the final scenes. The posters strip in the gallery says so, rather than showing invented images.
+
+**Tests**: unit +14 (destination 4, route moves 8, backdrops 2, ambient 1; 391 in all). New `e2e/landings.spec.ts` (23): each route loads its tagline and Enter, finishes its intro, never scrolls sideways and is noindex; Skip intro and Esc; Enter goes to onboarding on a new device and to Today on a seeded one, and the iris overlay really appears during the hand-over; keyboard Enter; reduced motion (no Skip, no curtain, final state at once); `?motion=reduced`; axe in light and dark; the V2 landing untouched; the gallery's toolbar, iframe and Replay, all four listed, no sideways scroll at 390.
+
+**Checks**: typecheck, lint, 391 unit tests, contrast, OCR bundle, production build. Screenshots: `shots-t3-gate-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `shots-t3-gallery.png`, `shots-t3-iris-midway.png`.
+
+**Not done / known**: none of the four scenes exist yet (Blueprint is Task 4, Desk Task 5, Orbit Task 6, Gate Task 7); the gallery posters arrive with them; `/welcome` is still the production landing page.

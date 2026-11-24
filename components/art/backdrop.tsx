@@ -1,0 +1,72 @@
+"use client";
+
+import { useState } from "react";
+import { BACKDROPS, backdropUrl, type BackdropSlot } from "@/lib/art/backdrops";
+import { cx } from "@/lib/cx";
+import { Arch } from "./arch";
+import { Colonnade } from "./colonnade";
+
+/**
+ * The image slot (A2). A named place that shows a picture of Sid's own if one is listed in
+ * `lib/art/backdrops.ts`, and the slot's engraving otherwise. It is decoration: `aria-hidden`,
+ * never behind a text column, masked into the paper at its left edge, capped at 0.35 opacity in
+ * the light theme and 0.22 in the dark one, loaded with low priority and faded in once it has
+ * arrived. Nothing is generated or fetched at run time.
+ *
+ * Engravings: the arch and colonnade for `today` and `gate`. `blueprint` and `desk` get theirs
+ * (drafting grid; desk lamp and book stack) with their landing pages, and `orbit` has none, so
+ * those slots are empty until then.
+ *
+ * The parent must be `position: relative`; the backdrop fills its right half.
+ */
+function Engraving({ slot }: { slot: BackdropSlot }) {
+  switch (slot) {
+    case "today":
+    case "gate":
+      return (
+        <div className="absolute inset-y-0 right-0 flex w-full items-end justify-end gap-[4%] pr-[4%] text-stone">
+          <Colonnade className="h-[52%] max-h-72 w-auto opacity-70" />
+          <Arch className="h-[88%] max-h-[26rem] w-auto" />
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+export function Backdrop({ slot, className }: { slot: BackdropSlot; className?: string }) {
+  const files = BACKDROPS[slot];
+  const [loaded, setLoaded] = useState({ light: false, dark: false });
+  const has = !!(files?.light || files?.dark);
+  return (
+    <div
+      aria-hidden
+      data-backdrop={slot}
+      data-backdrop-source={has ? "image" : "engraving"}
+      className={cx("backdrop pointer-events-none absolute inset-y-0 right-0 w-1/2 overflow-hidden", className)}
+    >
+      {has ? (
+        (["light", "dark"] as const).map((theme) => {
+          const file = files?.[theme] ?? files?.light ?? files?.dark;
+          return (
+            // eslint-disable-next-line @next/next/no-img-element -- a local static file that the owner chose; sized by the slot
+            <img
+              key={theme}
+              src={backdropUrl(file as string)}
+              alt=""
+              fetchPriority="low"
+              decoding="async"
+              draggable={false}
+              onLoad={() => setLoaded((l) => ({ ...l, [theme]: true }))}
+              data-theme-image={theme}
+              className="backdrop-img absolute inset-0 size-full object-cover"
+              style={{ opacity: loaded[theme] ? undefined : 0 }}
+            />
+          );
+        })
+      ) : (
+        <Engraving slot={slot} />
+      )}
+    </div>
+  );
+}
