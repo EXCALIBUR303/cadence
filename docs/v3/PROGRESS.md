@@ -164,3 +164,17 @@
 **Tests**: unit +13 (410 in all). New `e2e/orbit.spec.ts` (17): five real buttons on a tilted ring with a perspective stage and upright text; new-visitor sentences with no digits; a returning visitor's numbers; the ring turns, stops under the pointer, starts again, stops when hidden; the keyboard; drag; selection (the sheet appears, the iris runs, onboarding); Space; Skip intro; no GSAP or Three.js loaded; reduced motion; phone (flat, 64 px, no autorotation, tap then tap); tablet; axe in light and dark; **budget 18.9 KB** compressed over the V2 landing (limit 20).
 
 **Checks**: typecheck, lint, 410 unit tests, contrast, production build. Screenshots: `shots-t6-orbit-{700ms,1500ms,2500ms,3400ms}.png`, `-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `-reduced.png`, `-hover.png`, `-select-midway.png`.
+
+
+## ★ Checkpoints 2 and 3: Blueprint, Desk and Orbit reviewed together (2026-11-24, Sonnet 5.5, High)
+
+Done in one pass because you asked for tasks 4 to 15 straight through. Everything a checkpoint asks for was produced.
+
+- **Full browser suite** (`npm run e2e:all`, run after T5): every spec passes on retry except the Orbit stub test, which failed only because I was writing the Orbit while a later spec process rebuilt the app from half-written files; the finished Orbit has its own spec (17 tests, all passing). Blueprint, Desk and Orbit specs: 12 + 12 + 17 tests, plus the foundation's 23.
+- **Recordings** (`docs/v3/cp2/*.mp4`, 12 files, 2.3 MB): each concept on desktop (1440), tablet (834), phone (390) and reduced motion, with a little pointer interaction on desktop and tablet. Script: `e2e-shots/recordings.spec.ts`.
+- **Measured frame times** (production build, 6.5 s from first paint, headless Chrome): all six runs (three concepts, desktop and a phone profile) have a median and 95th percentile of 16.7 ms (60 fps). Frames over 33 ms: 0 to 2 per run (of about 390); the longest long task is 54 to 83 ms, during page load.
+- **MotionScore** (static audit by tier; report `dr_2a5517cfe455`): **Orbit A**, with one B (the chosen card growing to fill the screen is one shared-layout move). **Desk: mostly A**, B for Open today, **C** for the drawn ink and lamp strokes and the 800 ms focus-pull blur. **Blueprint: C overall** by design: the concept is stroke drawing (DrawSVG) and an outline-to-preview reveal (clip-path), both of which are paint; its opacity and transform parts are A. I changed the Orbit's dashed path from a `pathLength` draw to a fade to keep it at A. No runtime profile was run (it needs the Motion+ runtime tool); the frame-time numbers above are the measured evidence.
+- **Budgets**: Blueprint 50.9 KB (limit 60), Desk 48.9 KB (60), Orbit 18.9 KB (20).
+- **Pre-existing, unchanged**: the V2 sample-week section logs a React hydration warning on `/welcome` and under every concept; it is on the list for T15.
+
+Still to come for the landings: the Campus Gate (T7), then you choose the production concept (a separate step; `/welcome` is untouched).

@@ -234,7 +234,7 @@ export function OrbitStage({
         <motion.div className="pointer-events-none absolute inset-0" style={{ rotateX: geo.tilt, transformStyle: "preserve-3d" }}>
           {/* the orbit's path, drawn on the ring's plane */}
           <svg aria-hidden className="absolute left-1/2 top-1/2 text-stone-faint" width={geo.radius * 2} height={geo.radius * 2} style={{ marginLeft: -geo.radius, marginTop: -geo.radius }} viewBox="0 0 100 100" fill="none">
-            <motion.circle cx={50} cy={50} r={49.5} stroke="currentColor" strokeWidth={0.25} strokeDasharray="1 1.2" initial={reduced || instant ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={tweens.ink} />
+            <motion.circle cx={50} cy={50} r={49.5} stroke="currentColor" strokeWidth={0.25} strokeDasharray="1 1.2" initial={reduced || instant ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={tweens.ink} />
           </svg>
           {/* the dial, upright in the middle */}
           <motion.div
