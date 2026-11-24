@@ -103,7 +103,7 @@
 - Hover (after the intro, full motion only): a callout brings each block's annotation back (Motion, on a separate element from the GSAP-driven blocks). The same five annotations are numbered pins on the sheet and a real-text legend under it, which is also what reduced motion shows.
 - Reduced motion: the finished preview with pins and legend, Enter at once, no hover callout. Phone: a vertical 348 × 750 sheet on a 6 / 30 grid, a one-line register, three annotations, no compass or title block. Tablet: the sheet scales to the width.
 - `components/art/drafting-grid.tsx` and `compass-rose.tsx`; the Backdrop slot's engraving for `blueprint` is now the drafting grid, faded at its edges.
-- `lib/…/sheet-config.ts` holds the drawing as data (blocks, dimensions, title block, compass) with `sheetProblems()`: every edge on the grid, inside the sheet, nothing overlapping.
+- `components/landing/blueprint/sheet-config.ts` holds the drawing as data (blocks, dimensions, title block, compass) with `sheetProblems()`: every edge on the grid, inside the sheet, nothing overlapping.
 - Shared: `Tagline` + `taglineIn` (all concepts will use them), `registerGsapPlugins()`, and a `root` element passed to timeline builders (for SplitText).
 - Before the script runs, the drawing's parts are hidden by CSS (and shown when scripting is off, `@media (scripting: none)`); every tween is `fromTo`, so the end state never depends on the stylesheet.
 
@@ -117,3 +117,25 @@
 **Checks**: typecheck, lint, 397 unit tests, contrast. Screenshots: `shots-t4-blueprint-{700ms,1500ms,2500ms,3400ms}.png`, `-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `-reduced.png`.
 
 **Known (pre-existing, not from this task)**: the V2 sample-week section (`components/welcome/week-section.tsx`, shown on `/welcome` and under every concept) logs a React hydration warning (#418 in production, harmless to the user). It is on the production landing page today. To fix in T15.
+
+
+## T5: the Desk (Sonnet 5.5, High). Done 2026-11-24
+
+**Built**
+- `/welcome/desk` (tagline "A focused semester."): a desk seen from above under warm lamplight (`--sunlight` radial from the top left), an open notebook that is Today on paper, a stack of books, a pencil, a sticky note with the real date and a mug ring. Engraved line art with paper fills and level 2/3 shadows: new `components/art/desk-lamp.tsx`, `book-stack.tsx`, `paper-sheet.tsx`.
+- The notebook writes **today** (`use-desk-day.ts`): for a browser with a semester, its own date, next class, nearest exam and the day's classes, read from the local database (nothing leaves the device); for everyone else the same labelled sample as the other landings ("A sample day", "Sample data. Nothing here is yours yet").
+- One GSAP master timeline, about 3.8 s, following §5.4: the lamp light rises and grain fades in (0–0.8); books slide in from the right, the notebook from below, the pencil rolls in, the sticky note drops (0.4–1.8); the focus pull blurs the back and middle layers to 2 px while the notebook and sticky note stay sharp (1.8–2.6); ink underlines draw and the lines appear in turn (2.6–3.8); "Open today" (3.8). Skip intro and Esc jump to the end.
+- Idle: pointer parallax on three depth layers (±4, 8 and 12 px) with Motion springs, desktop pointers only, off for reduced motion and on phones.
+- "Open today": the notebook's page grows to fill the screen (Motion shared layout, `layoutId`, 0.4 s), then the iris curtain, then Today. Reduced motion: straight in. If the layout move cannot run, a 0.9 s fallback goes in anyway.
+- Phone: a top-down crop with the notebook across the width and a single page; books and pencil are edge details; no lamp, no parallax. Tablet: the desk scales to the width. Shared `useStageScale` (the Blueprint now uses it too).
+- Backdrop: the `desk` slot has no engraving of its own (the scene already draws a lamp and books), so it shows only an image of your own if you list one.
+
+**Deviations**
+1. The page-sheet is in the page, not in a portal: when the route keeps the landing alive but hidden, a portal's sheet would stay in `<body>` over the app.
+2. The sticky note is in the front (sharp) layer, so its date is legible during the focus pull.
+3. "Open today" reads "Start your semester" on a device with no semester (same destination, onboarding).
+4. In the tests, a frozen `Date` stops GSAP (it reads `Date.now()`), so the tests that need the intro to play do not freeze the clock.
+
+**Tests**: new `e2e/desk.spec.ts` (12): the sample day labelled with the real date on the sticky note; a seeded device gets its own day (no sample label); the intro (lines hidden early, back and middle layers blurred and notebook sharp at the end); parallax (front moves most, never beyond 12 px); Open today (the sheet appears, the iris runs, Today is not covered); Skip intro; reduced motion (no parallax, straight in); phone (notebook across the width, no lamp, no parallax, no sideways scroll); tablet; axe in light and dark; **budget 48.9 KB** compressed over the V2 landing (limit 60).
+
+**Checks**: typecheck, lint, 397 unit tests, contrast, production build; landings, blueprint and desk specs pass (one test in each can be closed by the harness when the three are run in one process, and passes alone, as `e2e:all` already allows for). Screenshots: `shots-t5-desk-{700ms…3400ms}.png`, `-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `-reduced.png`.

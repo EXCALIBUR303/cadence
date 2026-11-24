@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { SplitText } from "gsap/SplitText";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { CompassRose } from "@/components/art/compass-rose";
 import { DraftingGrid } from "@/components/art/drafting-grid";
 import { useNow } from "@/lib/clock";
@@ -11,26 +11,11 @@ import { gsapEase, springs } from "@/lib/motion";
 import { useLanding } from "../shared/landing-context";
 import type { TimelineBuild } from "../shared/use-landing-timeline";
 import { registerGsapPlugins } from "../shared/use-landing-timeline";
+import { useStageScale } from "../shared/use-stage-scale";
 import { PreviewBlock } from "./preview-blocks";
 import type { Block, SheetConfig } from "./sheet-config";
 
 registerGsapPlugins(DrawSVGPlugin, SplitText);
-
-/** Scale the 1:1 sheet to the width it is given (never above 1), measured before first paint. */
-function useStageScale(designW: number) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => setScale(Math.min(1, el.clientWidth / designW));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [designW]);
-  return { ref, scale };
-}
 
 /** Where a block's pin sits: a corner of its outline, clear of the sheet's edge (the header's goes at its centre, where it has no controls). */
 function pinAt(b: Block): { left: number; top: number } {

@@ -15,8 +15,8 @@ import { DraftingGrid } from "./drafting-grid";
  * arrived. Nothing is generated or fetched at run time.
  *
  * Engravings: the arch and colonnade for `today` and `gate`, the drafting grid for `blueprint`.
- * `desk` gets its own (desk lamp and book stack) with its landing page, and `orbit` has none, so
- * those two slots are empty until then.
+ * `desk` and `orbit` have none (the Desk's scene already draws its own lamp and books), so those
+ * slots show only an image of your own, if you list one.
  *
  * The parent must be `position: relative`; the backdrop fills its right half.
  */

@@ -1229,3 +1229,13 @@ html[data-motion="reduced"] .backdrop-img {
     opacity: 1 !important;
   }
 }
+
+/* ---- Desk landing: the scene's parts stay hidden until the timeline owns them (see Blueprint above) ---- */
+[data-landing="desk"][data-intro="playing"] [data-desk-hide] {
+  opacity: 0;
+}
+@media (scripting: none) {
+  [data-landing="desk"] [data-desk-hide] {
+    opacity: 1 !important;
+  }
+}
