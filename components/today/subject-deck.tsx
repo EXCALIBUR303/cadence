@@ -15,6 +15,7 @@ import { useSubjectFocusProps } from "@/lib/today/focus";
 import type { DeckSubjectModel } from "@/lib/today/model";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { useTransition } from "@/lib/use-transition";
+import { ProgressRule } from "@/components/ds/progress-rule";
 import { Contour } from "./contour";
 
 export type DeckSubject = DeckSubjectModel;
@@ -73,8 +74,10 @@ function RegisterRow({
   onOpenChange,
   flight,
   enter,
+  readOnly,
 }: {
   enter: boolean;
+  readOnly: boolean;
   s: DeckSubject;
   index: number;
   now: number;
@@ -161,6 +164,22 @@ function RegisterRow({
               </motion.span>
             </button>
           </div>
+          {(s.units.length > 0 || s.exam || s.nextDeadline) && (
+            <div className="relative flex flex-col gap-2 pb-3.5 pl-5 pr-4" data-register-meta>
+              {s.units.length > 0 && <ProgressRule value={s.coverage ?? 0} ticks={s.units.length} tint={color} label={`${s.name} units revised`} />}
+              {(s.exam || s.nextDeadline) && (
+                <p className="tabular flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-text-faint">
+                  {s.exam && <span>Next: {s.exam.title} · {format(s.exam.at, "EEE d MMM")}</span>}
+                  {s.nextDeadline && <span>Due: {s.nextDeadline.title} · {format(s.nextDeadline.at, "EEE d MMM")}</span>}
+                </p>
+              )}
+            </div>
+          )}
+          {s.units.length === 0 && s.coverage === null && !readOnly && (
+            <p className="relative pb-3.5 pl-5 pr-4 text-xs text-text-faint" data-register-empty>
+              No materials yet. <button type="button" onClick={() => useShell.getState().setQuickAdd("upload")} className="relative z-10 text-accent underline-offset-4 hover:underline">Add PDFs</button>
+            </p>
+          )}
           <div className="absolute inset-x-0 bottom-0 h-[2px] bg-border" aria-hidden>
             <motion.div
               className="h-full origin-left"
@@ -172,6 +191,14 @@ function RegisterRow({
           </div>
         </motion.div>
       </ViewTransition>
+
+      {!readOnly && (
+        <div className="absolute -top-3 right-3 z-10 hidden items-center gap-1 text-xs group-focus-within/row:flex group-hover/row:flex pointer-coarse:hidden" data-register-actions>
+          <Link href={subjectHref(s.id)} className="rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3">Open</Link>
+          {s.materials?.next && <Link href={studyHref(s.id, s.materials.next.id)} className="rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3">Study next</Link>}
+          <button type="button" onClick={() => useShell.getState().setQuickAdd("deadline")} className="rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3">Add deadline</button>
+        </div>
+      )}
 
       <AnimatePresence initial={false}>
         {open && (
@@ -221,6 +248,15 @@ function RegisterRow({
                 )}
                 {s.lastStudiedAt !== undefined && <Fact label="Studied">{format(s.lastStudiedAt, "EEE d MMM")}</Fact>}
               </dl>
+              {s.materials && s.materials.recent.length > 0 && (
+                <ul className="flex flex-col gap-1" aria-label="Recent materials">
+                  {s.materials.recent.map((m) => (
+                    <li key={m.id}>
+                      <Link href={studyHref(s.id, m.id)} className="block truncate rounded-chip px-2 py-1 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text">{m.title.replace(/\.pdf$/i, "")}</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {s.resume ? (
                 <Link
                   href={studyHref(s.id, s.resume.materialId)}
@@ -252,7 +288,7 @@ const addRow =
  * One row open at a time. `flight` (onboarding only) staggers the flight and switches the
  * page-morph off, since nothing is navigating.
  */
-export function SubjectDeck({ subjects, now, flight = false, enter = false }: { subjects: DeckSubject[]; now: number; flight?: boolean; enter?: boolean }) {
+export function SubjectDeck({ subjects, now, flight = false, enter = false, readOnly = false }: { subjects: DeckSubject[]; now: number; flight?: boolean; enter?: boolean; readOnly?: boolean }) {
   const headingId = useId(); // hidden copies of a route can coexist in the DOM (Activity)
   const [openId, setOpenId] = useState<string | null>(null);
   const addSubject = () => useShell.getState().setQuickAdd("subject");
@@ -273,13 +309,15 @@ export function SubjectDeck({ subjects, now, flight = false, enter = false }: { 
       ) : (
         <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {subjects.map((s, i) => (
-            <RegisterRow key={s.id} s={s} index={i} now={now} flight={flight} enter={enter} open={openId === s.id} onOpenChange={(o) => setOpenId(o ? s.id : openId === s.id ? null : openId)} />
+            <RegisterRow key={s.id} s={s} index={i} now={now} flight={flight} enter={enter} readOnly={readOnly} open={openId === s.id} onOpenChange={(o) => setOpenId(o ? s.id : openId === s.id ? null : openId)} />
           ))}
-          <li>
-            <button type="button" onClick={addSubject} className={addRow}>
-              + Add subject
-            </button>
-          </li>
+          {!readOnly && (
+            <li>
+              <button type="button" onClick={addSubject} className={addRow}>
+                + Add subject
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </section>

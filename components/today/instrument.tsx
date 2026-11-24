@@ -1,6 +1,6 @@
 "use client";
 
-import { differenceInCalendarDays } from "date-fns";
+import { differenceInCalendarDays, format } from "date-fns";
 import { animate, motion, useMotionValue } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -159,9 +159,12 @@ export function Instrument({
   onMove,
   interactive = true,
   enter = false,
+  readOnlyDay,
   className = "",
 }: {
   now: number;
+  /** another day, read-only (`?date=`): the day's arcs with no sun, no clock, and a date in the centre */
+  readOnlyDay?: boolean;
   classes: StripClass[];
   pins: { id: string; title: string; at: number }[];
   /** the nearest upcoming exam, if any */
@@ -198,7 +201,7 @@ export function Instrument({
   }, [nowAngle, rotate, allowed]);
 
   const next = classes.find((c) => c.status !== "cancelled" && c.end > now);
-  const label = !hasTimetable ? "Today" : next ? (next.start <= now ? `Class till ${formatClock(next.end)}` : `Next ${formatClock(next.start)}`) : "Classes done";
+  const label = readOnlyDay ? (hasTimetable ? `${classes.filter((c) => c.status !== "cancelled").length || "No"} ${classes.filter((c) => c.status !== "cancelled").length === 1 ? "class" : "classes"}` : "Day") : !hasTimetable ? "Today" : next ? (next.start <= now ? `Class till ${formatClock(next.end)}` : `Next ${formatClock(next.start)}`) : "Classes done";
   const examLeft = exam ? Math.max(0, exam.at - now) : 0;
   // calendar days, as in the summary line above ("Thermodynamics exam in 3 days")
   const examDays = exam ? differenceInCalendarDays(exam.at, now) : 0;
@@ -211,7 +214,7 @@ export function Instrument({
   const fade = (delay: number) => (enter ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.4, delay } } : {});
 
   return (
-    <figure className={`relative [container-type:inline-size] ${className}`} aria-label="Today as a 24-hour dial">
+    <figure className={`relative [container-type:inline-size] ${className}`} aria-label={readOnlyDay ? `${format(now, "EEEE d MMMM")} as a 24-hour dial` : "Today as a 24-hour dial"}>
       <svg viewBox={`0 0 ${V} ${V}`} className="block h-auto w-full overflow-visible" role="group">
         {/* the sky: day, twilight, night */}
         <motion.g aria-hidden {...fade(0)}>
@@ -293,8 +296,8 @@ export function Instrument({
           </g>
         )}
 
-        {/* the sun (or the moon), at the real time */}
-        <motion.g style={{ rotate }} aria-hidden {...fade(0.15)}>
+        {/* the sun (or the moon), at the real time; another day has none */}
+        {!readOnlyDay && <motion.g style={{ rotate }} aria-hidden {...fade(0.15)}>
           <circle cx={C} cy={C} r={C} fill="none" stroke="none" />
           {sunUp ? (
             <g data-sun-origin="" data-body="sun">
@@ -307,7 +310,7 @@ export function Instrument({
               <circle cx={C + 4.5} cy={C - R_SKY - 3} r={8.5} fill="color-mix(in oklab, var(--text) 16%, var(--bg))" />
             </g>
           )}
-        </motion.g>
+        </motion.g>}
       </svg>
 
       {/* the centre: what's next, the time, the exam */}
@@ -315,7 +318,11 @@ export function Instrument({
         <motion.span className="max-w-full truncate font-mono uppercase text-text-faint" style={{ fontSize: "max(9px, 2.7cqw)", letterSpacing: "0.14em" }} {...fade(0.1)}>
           {label}
         </motion.span>
-        <CentreClock now={now} enter={enter} />
+        {readOnlyDay ? (
+          <span className="font-display leading-none text-text" style={{ fontSize: "10cqw", fontWeight: 400 }} data-dial-date>{format(now, "EEE d")}</span>
+        ) : (
+          <CentreClock now={now} enter={enter} />
+        )}
         {exam ? (
           <motion.span className="tabular whitespace-nowrap text-text-muted" style={{ fontSize: "max(10.5px, 3.1cqw)" }} {...fade(0.6)} title={`${exam.title} · ${exam.subject}`}>
             {examDays <= 0 ? (

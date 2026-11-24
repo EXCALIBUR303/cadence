@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { addDays } from "date-fns";
 import { useMemo } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { getRepositories } from "@/lib/repositories";
 import { useLiveQuery } from "@/lib/repositories/react";
 import { useSubjectsData } from "@/lib/subjects/use-subjects-data";
+import { expandOccurrences } from "@/lib/schedule/recurrence";
 import { loadTodayExtras } from "@/lib/today/extras";
+import { useViewDate } from "@/lib/today/use-view-date";
 import { buildTodayModel } from "@/lib/today/model";
 import { TodayView } from "./today-view";
 
@@ -16,7 +19,29 @@ export const TODAY_EXTRAS_KEY = "today-extras";
 /** Live Today. Reads the shell's reminder feed plus study-progress extras — no duplicate subscriptions. */
 export function TodayScreen() {
   const feed = useReminderFeed();
-  const { data, occurrences, skipped, now, ready } = feed;
+  const { data, occurrences: feedOccurrences, skipped: feedSkipped, now, ready } = feed;
+  // `/today?date=…` shows another day, read-only. The feed only covers the next week, so that day's
+  // classes are expanded here from the same timetable.
+  const { viewing } = useViewDate();
+  const dayBundle = useLiveQuery(
+    async (r) => {
+      if (viewing === undefined) return undefined;
+      const user = await r.users.current();
+      const semester = user ? await r.semesters.current(user.id) : undefined;
+      if (!semester) return undefined;
+      const slots = await r.slots.listBySemester(semester.id);
+      return { semester, slots, exceptions: await r.slotExceptions.listForSlots(slots.map((x) => x.id)) };
+    },
+    [viewing],
+    { cacheKey: `today-day-${viewing ?? "none"}` },
+  );
+  const dayOcc = useMemo(() => {
+    if (viewing === undefined || !dayBundle) return undefined;
+    const all = expandOccurrences({ slots: dayBundle.slots, exceptions: dayBundle.exceptions, semester: dayBundle.semester, from: viewing, to: addDays(new Date(viewing), 1), includeCancelled: true });
+    return { occurrences: all.filter((o) => o.status !== "cancelled"), skipped: all.filter((o) => o.status === "cancelled") };
+  }, [viewing, dayBundle]);
+  const occurrences = useMemo(() => (viewing === undefined ? feedOccurrences : (dayOcc?.occurrences ?? [])), [viewing, feedOccurrences, dayOcc]);
+  const skipped = useMemo(() => (viewing === undefined ? feedSkipped : (dayOcc?.skipped ?? [])), [viewing, feedSkipped, dayOcc]);
   const extras = useLiveQuery((r) => loadTodayExtras(r), [], { cacheKey: TODAY_EXTRAS_KEY });
   // Keeps the Subjects data cache warm, so a Register row's page renders in the same commit as the
   // click and React can morph the row into the page header (a page that suspends first can't pair).
@@ -34,9 +59,10 @@ export function TodayScreen() {
             skipped,
             hasTimetable: data.hasTimetable,
             extras,
+            viewDate: viewing,
           })
         : undefined,
-    [data, extras, occurrences, skipped, now],
+    [data, extras, occurrences, skipped, now, viewing],
   );
 
   // no user yet → invite to onboarding (once the first read has finished)
@@ -52,7 +78,8 @@ export function TodayScreen() {
     );
   }
 
-  if (!model || !data) return <TodaySkeleton />;
+  // another day: wait for its classes so the ribbon never flashes empty
+  if (!model || !data || (viewing !== undefined && !dayOcc)) return <TodaySkeleton />;
 
   return (
     <TodayView
@@ -69,7 +96,7 @@ export function TodayScreen() {
 }
 
 /** Same skeleton of the page as the real thing: masthead, exam card, ribbon, register + ledger. */
-function TodaySkeleton() {
+export function TodaySkeleton() {
   return (
     <div className="flex flex-col gap-10" aria-busy="true" aria-label="Loading Today">
       <div className="flex flex-col gap-3">

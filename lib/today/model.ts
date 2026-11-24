@@ -5,6 +5,10 @@ import { formatClock } from "@/lib/schedule/format";
 import { DAY } from "@/lib/schedule/time";
 import { examRailSize, urgencyFor, type ExamRailSize, type Urgency } from "@/lib/schedule/urgency";
 import { EMPTY_EXTRAS, type Coverage, type ExamUnit, type TodayExtras, type UnitProgress } from "./extras";
+import { viewSummary } from "./summary";
+import { referenceNow } from "./date-view";
+import { buildTasks, type TaskList } from "./tasks";
+import { buildTiles, registerExtras, type RegisterExtra, type TodayTiles } from "./tiles";
 import { todaySummary } from "./summary";
 
 type SubjectLite = Pick<Subject, "id" | "name" | "color" | "glyph">;
@@ -23,6 +27,8 @@ export interface TodayModelInput {
   skipped?: OccurrenceLike[];
   hasTimetable: boolean;
   extras?: TodayExtras;
+  /** start of another day to show read-only (`/today?date=`); the occurrences then cover that day */
+  viewDate?: number;
 }
 
 export interface StripClass {
@@ -60,6 +66,10 @@ export interface DeckSubjectModel {
   lastStudiedAt?: number;
   /** the PDF and page to Resume from */
   resume?: { materialId: ID; title: string; page: number };
+  /** the soonest deadline not yet done, if any */
+  nextDeadline?: { id: ID; title: string; at: number };
+  /** the PDF to study next and the three last touched */
+  materials?: RegisterExtra;
 }
 
 export interface RailExam {
@@ -102,6 +112,13 @@ export interface WeekDay {
 
 export interface TodayModel {
   summary: string;
+  /** set when another day is shown: read-only, with no Now, no sun and no editing */
+  viewing?: { date: number };
+  /** the instant the day's ribbon and dial measure against (the real now on today) */
+  refNow: number;
+  /** Today's tasks tile: real deadlines and exams, most urgent first */
+  tasks: TaskList;
+  tiles: TodayTiles;
   hasTimetable: boolean;
   /** today's classes */
   classes: StripClass[];
@@ -132,8 +149,8 @@ export const EXAMS_SOON_DAYS = 14;
 export function buildTodayModel(i: TodayModelInput): TodayModel {
   const extras = i.extras ?? EMPTY_EXTRAS;
   const byId = new Map(i.subjects.map((s) => [s.id, s]));
-  const dayStart = startOfDay(i.now).getTime();
-  const dayEnd = endOfDay(i.now).getTime();
+  const dayStart = startOfDay(i.viewDate ?? i.now).getTime();
+  const dayEnd = endOfDay(i.viewDate ?? i.now).getTime();
   const colorOf = (id?: ID) => {
     const s = id ? byId.get(id) : undefined;
     return s ? `var(--${s.color})` : "var(--accent)";
@@ -213,14 +230,30 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
     };
   });
 
-  const summary = todaySummary({
-    now: i.now,
-    hasTimetable: i.hasTimetable,
-    classesLeft: today.filter((o) => o.start > i.now).length,
-    dueToday: pending.filter((d) => d.dueAt > i.now && d.dueAt <= dayEnd).length,
-    nextExam: upcomingExams[0] ? { title: upcomingExams[0].title, at: upcomingExams[0].startsAt } : undefined,
-  });
+  const summary =
+    i.viewDate !== undefined
+      ? viewSummary({
+          date: i.viewDate,
+          now: i.now,
+          hasTimetable: i.hasTimetable,
+          classes: today.length,
+          due: pending.filter((d) => d.dueAt >= dayStart && d.dueAt <= dayEnd).length,
+          exams: upcomingExams.filter((e) => e.startsAt >= dayStart && e.startsAt <= dayEnd).length,
+        })
+      : todaySummary({
+          now: i.now,
+          hasTimetable: i.hasTimetable,
+          classesLeft: today.filter((o) => o.start > i.now).length,
+          dueToday: pending.filter((d) => d.dueAt > i.now && d.dueAt <= dayEnd).length,
+          nextExam: upcomingExams[0] ? { title: upcomingExams[0].title, at: upcomingExams[0].startsAt } : undefined,
+        });
 
+  const nextFor: Record<ID, { id: ID; subjectId: ID } | undefined> = {};
+  for (const e of upcomingExams) nextFor[e.id] = extras.examCoverage[e.id]?.next;
+  const tasks = buildTasks({ now: i.now, deadlines: i.deadlines, exams: i.exams, subjects: i.subjects, nextFor, date: i.viewDate });
+  const tiles = buildTiles({ now: i.now, subjects: i.subjects, tiles: extras.tiles });
+
+  const reg = registerExtras(extras.tiles, i.subjects.map((s) => s.id));
   const subjects: DeckSubjectModel[] = i.subjects.map((s) => {
     const cov = extras.subjectCoverage[s.id];
     const nextOcc = live.filter((o) => o.subjectId === s.id && o.end > i.now).sort((a, b) => a.start - b.start)[0];
@@ -235,11 +268,20 @@ export function buildTodayModel(i: TodayModelInput): TodayModel {
       exam: exam ? { id: exam.id, title: exam.title, at: exam.startsAt } : undefined,
       lastStudiedAt,
       resume: extras.resumeBySubject[s.id],
+      nextDeadline: (() => {
+        const d = pending.find((x) => x.subjectId === s.id && x.dueAt > i.now);
+        return d ? { id: d.id, title: d.title, at: d.dueAt } : undefined;
+      })(),
+      materials: reg[s.id],
     };
   });
 
   return {
     summary,
+    viewing: i.viewDate !== undefined ? { date: i.viewDate } : undefined,
+    refNow: referenceNow(i.viewDate, i.now),
+    tasks,
+    tiles,
     hasTimetable: i.hasTimetable,
     classes: shownToday.map(toStrip),
     pins: pending.filter((d) => d.dueAt > i.now && d.dueAt <= dayEnd).map((d) => ({ id: d.id, title: d.title, at: d.dueAt })),

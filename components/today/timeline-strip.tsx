@@ -185,6 +185,7 @@ export function TimelineStrip({
   pins,
   hasTimetable,
   interactive = true,
+  showNow = true,
   enter = false,
   onSkipClass = () => {},
   onRestoreClass = () => {},
@@ -192,6 +193,8 @@ export function TimelineStrip({
   onCompleteDeadline = () => {},
 }: {
   now: number;
+  /** false for another day (`?date=`): no Now tab, no hairline through the day */
+  showNow?: boolean;
   classes: StripClass[];
   pins: { id: string; title: string; at: number }[];
   hasTimetable: boolean;
@@ -219,7 +222,7 @@ export function TimelineStrip({
   const real = hasTimetable && interactive;
   const shown = hasTimetable ? classes : ghost;
   const lanes = dayLanes(shown);
-  const nowIn = g.contains(now);
+  const nowIn = showNow && g.contains(now);
   const nowFrac = g.frac(now);
 
   // On a phone the day is wider than the screen: it scrolls sideways and opens with Now centred.

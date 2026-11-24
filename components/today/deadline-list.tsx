@@ -9,13 +9,12 @@ import { URGENCY_COLOR } from "@/lib/schedule/urgency";
 import { useShell } from "@/lib/shell";
 import { LEDGER_FILTERS, applyLedgerFilter, ledgerCounts, ledgerRows, type LedgerFilter, type LedgerRow } from "@/lib/today/ledger";
 import type { DeadlineRow } from "@/lib/today/model";
-import { useMotionAllowed } from "@/lib/use-motion-allowed";
 import { useTransition } from "@/lib/use-transition";
+import { CheckBox } from "./check-box";
 import { Linked } from "./linked";
 import { DeadlineDetailPopover } from "./ribbon-popover";
 
-/** The tick draws for this long, then the row holds a beat before it leaves the list. */
-const TICK_S = 0.22;
+/** The row holds a beat (the tick is drawn, the title struck) before it leaves the list. */
 const STRIKE_MS = 450;
 /** How long "marked done · Undo" stays on screen. */
 const UNDO_MS = 6000;
@@ -25,32 +24,6 @@ const EMPTY: Record<LedgerFilter, string> = {
   Overdue: "Nothing overdue.",
   "This week": "Nothing due in the next seven days.",
 };
-
-/** A checkbox whose tick is drawn on, stroke by stroke. */
-function CheckBox({ done, label, onClick }: { done: boolean; label: string; onClick: () => void }) {
-  const allowed = useMotionAllowed();
-  return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={done}
-      aria-label={label}
-      onClick={onClick}
-      className={`grid size-5 shrink-0 place-items-center rounded-chip border transition-colors ${
-        done ? "border-transparent bg-accent text-accent-fg" : "border-border-strong hover:border-accent"
-      }`}
-    >
-      <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <motion.path
-          d="m5 12.5 4.5 4.5L19 7.5"
-          initial={false}
-          animate={{ pathLength: done ? 1 : 0, opacity: done ? 1 : 0 }}
-          transition={allowed ? { duration: TICK_S, ease: "easeOut" } : { duration: 0 }}
-        />
-      </svg>
-    </button>
-  );
-}
 
 /**
  * Deadlines. Overdue first, then by due time, with All / Overdue / This week filters that

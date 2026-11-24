@@ -233,3 +233,29 @@ Still to come for the landings: the Campus Gate (T7), then you choose the produc
 **Checks**: typecheck, lint, 449 unit tests, contrast, OCR bundle, production build, charts spec 16 of 16. Screenshots: `docs/v3/shots-t8-charts-{light,dark,phone}.png`.
 
 **Lesson from the T8 full run**: my first label for the new Pulse button ("8 subjects · 3 exams · 28 days of study") contained the old button's name, so seven older spec files that pick the button by that name found two matches and failed. Renamed to "A month of study history, busy semester". After that all 28 spec files pass (a few single tests need a re-run when the harness closes the browser mid-run; they pass alone).
+
+
+## T9: the Today redesign (Sonnet 5.5, High). Done 2026-11-24
+
+**Layout (A2, A3, A4).** The masthead now has the Backdrop slot behind it (the engraved arches by default; a picture of your own if one is listed in `lib/art/backdrops.ts`), the greeting, a summary line, and the dial. Under it, two tile rows, then Recent materials, then everything that was there before: the exam card, Ribbon, Register, Ledger and footer rail. Every tile is a level-2 card with a `.type-label` title and one real action:
+- **Semester**: two arcs (time elapsed, reading revised), days left, "n of m PDFs revised". The tile opens Progress (`/progress`, built in T11).
+- **Today · N tasks**: up to 5 real deadlines and exams, most urgent first, with a chip that says only what the dates say: **Overdue**, **Today**, **Exam in 2d**, **This week**. There is no priority (Cadence stores none). A deadline's checkbox completes it with the 6-second Undo; a close exam becomes "Revise Thermodynamics", linking to its next PDF to revise.
+- **Next class**: the class in progress, the next today (with a minutes countdown under two hours), or the next on another day; the stack of books engraved at the corner; an arrow opens the subject.
+- **This week**: seven bars of reading time with completed focus blocks as dots, today in the accent. **Academic progress**: units complete of units with PDFs, a rule with one tick per unit. **Subject overview**: a donut of the revised PDFs by subject (top three by PDF count plus Others), with each subject's own share in the legend.
+- **Recent materials**: up to three PDFs last opened, and **Add material**, which runs the existing upload dialog (not the future import flow).
+- Each tile has an empty state in its own shape (no zeros pretending to be data). The Focus tile has no placeholder: it arrives in T10 (row 2 has three tiles until then).
+- Every number comes from `lib/analytics` (`semesterProgress`, `revisionProgress`, `weeklyActivity`, `focusBlocks`) through `lib/today/tiles.ts`, the same functions the Progress page will use.
+
+**The richer Register.** Each row now has a progress rule cut into one tick per unit, the next exam and the nearest deadline, and context actions that appear on hover or keyboard focus (**Open**, **Study next**, **Add deadline**); the unfolded row lists three related PDFs. A subject with no materials is one quiet line with "Add PDFs" instead of a broken-looking card.
+
+**Another day (`/today?date=YYYY-MM-DD`), read-only.** A day stepper in the top bar (arrows step; Today returns; the arrow keys work inside it, and quick presses build on each other). The page shows a banner ("Viewing Thu 26 Nov · read-only · Back to today"), that day's classes on the Ribbon with no Now tab, the dial with no sun and no clock, the Tasks tile listing what falls on that day, and no editing anywhere: Skip, Move, Mark done, the Ledger, Add material and Add subject are hidden, not disabled. A value that is not a real date, or is today, shows plain Today.
+
+**Phone.** The masthead is the greeting, the day stepper and a **Now strip** (a 56 px mini-arc with the sun, the time, the next class which jumps to the Ribbon). The full dial is one tap away in a bottom sheet. Tiles: Semester and Next class side by side, Tasks full width, then This week, then Academic progress and Subject overview side by side. Tiles are container-aware, so the narrow ones stack their content. Recent materials scrolls sideways inside its own row; the page never does.
+
+**Kept**: the entrance, linked highlighting, moving a class, exam stepping, D / W, the shared-layout Register morph.
+
+**Found by looking, fixed.** The hover actions first sat over the row's click target (a real Register test failed); they now float on the row's top edge. A held arrow key in the stepper stepped twice from the same day; steps now build on each other. The Semester ring's label clipped; it is shorter. The Semester tile's definition list had a bare text line (axe `definition-list`); moved out of the list.
+
+**Tests**: unit +21 (`tests/today-tiles.test.ts`: task order and caps, the date helpers, tile numbers from the same fixtures as the charts, the Next class rules, the model with a viewed day; 470 in all). New `e2e/today-tiles.spec.ts` (20): the tile order, task order and chips, completion with Undo, the Revise task, tile numbers agree with each other, tile links, Recent materials, countdown, empty states, `?date=` read-only (and every item hidden), the stepper and arrow keys, invalid dates, a day with classes, phone stacking and the stepper's place, tablet's three-across row, the Backdrop slot, axe in light and dark for Today and another day. One existing phone test (the dial under the greeting) now checks the Now strip and the sheet instead.
+
+**Checks**: typecheck, lint, 470 unit tests, contrast, production build. Screenshots: `docs/v3/shots-t9-{today,date}-{desktop,phone}-{light,dark}.png` and `shots-t9-today-tablet-light.png`.

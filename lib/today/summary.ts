@@ -52,3 +52,24 @@ export function todaySummary(i: SummaryInput): string {
 
   return parts.join(" ");
 }
+
+export interface ViewSummaryInput {
+  /** the day shown (start of day) */
+  date: number;
+  now: number;
+  hasTimetable: boolean;
+  classes: number;
+  /** not-done deadlines due that day */
+  due: number;
+  exams: number;
+}
+
+/** The line under the greeting while another day is shown: what that day holds, in the same plain words. */
+export function viewSummary(i: ViewSummaryInput): string {
+  const parts: string[] = [];
+  if (i.hasTimetable) parts.push(i.classes === 0 ? "No classes." : `${cap(word(i.classes))} ${i.classes === 1 ? "class" : "classes"}.`);
+  if (i.exams > 0) parts.push(`${cap(word(i.exams))} ${i.exams === 1 ? "exam" : "exams"}.`);
+  if (i.due > 0) parts.push(`${cap(word(i.due))} ${i.due === 1 ? "deadline" : "deadlines"} due.`);
+  if (parts.length === 0) parts.push("Nothing on it yet.");
+  return parts.join(" ");
+}

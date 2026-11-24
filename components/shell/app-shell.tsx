@@ -4,13 +4,14 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId } from "react";
+import { Suspense, useId } from "react";
 import { Pulse } from "@/components/pulse/pulse";
 import { ReminderProvider } from "@/components/pulse/reminder-provider";
 import { usePrefs, type ThemeMode } from "@/lib/prefs";
 import { formatClock } from "@/lib/schedule/format";
 import { NAV, isActive, isChromeHidden, useShell, type QuickAddKind } from "@/lib/shell";
 import { useTransition } from "@/lib/use-transition";
+import { DateStepper } from "@/components/today/date-stepper";
 import { BackupDialog } from "./backup-dialog";
 import { CommandPalette } from "./command-palette";
 import { QuickAddHost } from "./quick-add-host";
@@ -269,6 +270,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
               <div className="flex items-center gap-6">
                 <Wordmark className="text-[1.3rem] min-[380px]:text-[1.45rem] md:hidden" />
+                {/* Today's day stepper lives here from tablet up; on a phone it sits in the masthead (one row, ≤ 64 px) */}
+                {isActive(pathname, "/today") && (
+                  <Suspense fallback={null}>
+                    <DateStepper className="hidden md:flex" />
+                  </Suspense>
+                )}
               </div>
 
               <div className="min-w-0">

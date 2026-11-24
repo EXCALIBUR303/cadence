@@ -221,15 +221,26 @@ test.describe("responsive", () => {
     expect(hasNow).toBe(true);
   });
 
-  test("on a phone the instrument sits under the greeting, inside the screen", async ({ page }) => {
+  test("on a phone the masthead is a Now strip under the greeting, with the full dial one tap away in a sheet", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedBusyToday(page);
-    const box = (await page.getByRole("figure", { name: "Today as a 24-hour dial" }).boundingBox())!;
+    const strip = page.locator("[data-now-strip]");
     const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    const box = (await strip.boundingBox())!;
     expect(box.y).toBeGreaterThan(h1.y + h1.height);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(375);
-    expect(Math.abs(box.x + box.width / 2 - 375 / 2)).toBeLessThan(4); // centred
+    // the dial is not squeezed onto the page: it opens in a sheet
+    await expect(page.getByRole("figure", { name: "Today as a 24-hour dial" })).toHaveCount(0);
+    await strip.getByRole("button", { name: "Full dial" }).click();
+    const sheet = page.getByRole("dialog");
+    const dial = sheet.getByRole("figure", { name: "Today as a 24-hour dial" });
+    await expect(dial).toBeVisible();
+    const d = (await dial.boundingBox())!;
+    expect(d.x).toBeGreaterThanOrEqual(0);
+    expect(d.x + d.width).toBeLessThanOrEqual(375);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
   });
 
   test("on a phone the header is one row, ≤ 64 px, and More (in the bottom bar) holds Study, search, theme and settings", async ({ page }) => {

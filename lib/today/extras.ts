@@ -1,4 +1,4 @@
-import type { ID, Material, MaterialGroup, Subject } from "@/lib/db/types";
+import type { FocusLogEntry, ID, Material, MaterialGroup, StudySession, Subject } from "@/lib/db/types";
 import type { Repositories } from "@/lib/repositories/create";
 
 /** Study-progress data Today needs on top of the reminder feed. */
@@ -26,6 +26,20 @@ export interface ExamUnit extends UnitProgress {
   next?: NextMaterial;
 }
 
+/**
+ * What the Today tiles need that the Register does not: the semester's dates and the raw rows the
+ * analytics functions read (`lib/analytics`). Today's tiles and the Progress page share those
+ * functions, so a number can never differ between the two screens.
+ */
+export interface TileInputs {
+  semester?: { startDate: string; endDate: string };
+  groups: MaterialGroup[];
+  materials: Material[];
+  sessions: StudySession[];
+  /** every focus block (a small table; the analytics pick the days they need) */
+  focus: FocusLogEntry[];
+}
+
 export interface TodayExtras {
   /** revised / total materials per subject (ring on each card) */
   subjectCoverage: Record<ID, Coverage>;
@@ -41,6 +55,8 @@ export interface TodayExtras {
   resumeBySubject: Record<ID, { materialId: ID; title: string; page: number }>;
   /** the most recent study session, if the material still exists */
   resume?: { materialId: ID; subjectId: ID; subjectName: string; title: string; page: number; pageCount: number };
+  /** the rows behind the tiles (absent until the first read, or before a semester exists) */
+  tiles?: TileInputs;
 }
 
 export const EMPTY_EXTRAS: TodayExtras = { subjectCoverage: {}, examCoverage: {}, examUnits: {}, subjectUnits: {}, lastStudied: {}, resumeBySubject: {} };
@@ -161,5 +177,14 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
     }
   }
 
-  return { subjectCoverage, examCoverage, examUnits, subjectUnits, lastStudied, resumeBySubject, resume };
+  const allSessions = await repos.studySessions.listAll();
+  const tiles: TileInputs = {
+    semester: { startDate: semester.startDate, endDate: semester.endDate },
+    groups: [...perSubject.values()].flatMap((p) => p.groupList),
+    materials: [...perSubject.values()].flatMap((p) => p.materials),
+    sessions: allSessions,
+    focus: await repos.focusLog.listAll(),
+  };
+
+  return { subjectCoverage, examCoverage, examUnits, subjectUnits, lastStudied, resumeBySubject, resume, tiles };
 }

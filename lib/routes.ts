@@ -15,3 +15,6 @@ export const subjectTitleName = (id: string) => `subject-${id}-title`;
 export const studyTitleName = (materialId: string) => `study-${materialId}-title`;
 /** The landing page's hero dial and onboarding's wordmark: "Start your semester" morphs one into the other. */
 export const BRAND_MARK = "brand-mark";
+
+/** The Progress page and its sections (built in V3 task 11); Today's tiles link into it. */
+export const progressHref = (section?: "activity" | "units") => (section ? `/progress#${section}` : "/progress");
