@@ -160,6 +160,7 @@ export function CommandPalette() {
   const actions: Action[] = [
     ...(resume ? [{ id: "resume", group: "Jump back in", label: `Continue: ${resume.title}`, hint: resume.subjectName, keywords: "resume study continue last", run: () => go(resume.href) }] : []),
     ...NAV.map((n) => ({ id: `go-${n.label}`, group: "Go to", label: n.label, hint: "Open", keywords: "go open page", run: () => go(n.href) })),
+    { id: "go-focus", group: "Go to", label: "Focus mode", hint: "A full-screen focus timer", keywords: "focus pomodoro timer deep work concentrate", run: () => go("/focus") },
     { id: "add-deadline", group: "Quick add", label: "Add deadline", hint: "Assignment, record, submission", keywords: "new create due assignment homework", run: quick("deadline") },
     { id: "add-exam", group: "Quick add", label: "Add exam", hint: "Midsem, final, quiz", keywords: "new create test midsem viva", run: quick("exam") },
     { id: "add-extra", group: "Quick add", label: "Extra class…", hint: "A one-off class", keywords: "new create extra additional makeup make-up class lecture lab one-off", run: quick("extra") },

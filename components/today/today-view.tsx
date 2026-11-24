@@ -23,6 +23,7 @@ import { Instrument } from "./instrument";
 import { Ledger } from "./ledger";
 import { NowStrip } from "./now-strip";
 import { AcademicTileCard } from "./tiles/academic-tile";
+import { FocusTile } from "./tiles/focus-tile";
 import { NextClassTile } from "./tiles/next-class-tile";
 import { OverviewTile } from "./tiles/overview-tile";
 import { RecentMaterials } from "./tiles/recent-materials";
@@ -200,7 +201,7 @@ export function TodayView({
           )}
         </AnimatePresence>
 
-        {/* the tiles (A4): three on the first row, three on the second (the Focus tile joins in task 10) */}
+        {/* the tiles (A4): three on the first row, four on the second (the Focus tile is hidden on another day, when there are three) */}
         <motion.div {...reveal} className="flex flex-col gap-3 md:gap-4" data-tiles>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-6 md:gap-4 lg:grid-cols-12">
             <SemesterTileCard tile={tiles.semester} span="col-span-1 md:col-span-2 lg:col-span-4" />
@@ -208,9 +209,10 @@ export function TodayView({
             <NextClassTile next={next} hasTimetable={model.hasTimetable} viewing={readOnly} span="col-span-1 md:col-span-2 lg:col-span-4" />
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-6 md:gap-4 lg:grid-cols-12">
-            <WeekTile week={tiles.week} span="col-span-2 md:col-span-3 lg:col-span-4" />
-            <AcademicTileCard tile={tiles.academic} span="col-span-1 md:col-span-3 lg:col-span-4" />
-            <OverviewTile slices={tiles.overview} span="col-span-1 md:col-span-6 lg:col-span-4" />
+            <WeekTile week={tiles.week} span={readOnly ? "col-span-2 md:col-span-3 lg:col-span-4" : "col-span-2 md:col-span-3 lg:col-span-3"} />
+            <AcademicTileCard tile={tiles.academic} span={readOnly ? "col-span-1 md:col-span-3 lg:col-span-4" : "col-span-1 md:col-span-3 lg:col-span-3"} />
+            <OverviewTile slices={tiles.overview} span={readOnly ? "col-span-1 md:col-span-6 lg:col-span-4" : "col-span-1 md:col-span-3 lg:col-span-3"} />
+            {!readOnly && <FocusTile span="col-span-2 md:col-span-3 lg:col-span-3 max-md:order-first" />}
           </div>
         </motion.div>
 

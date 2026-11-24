@@ -259,3 +259,42 @@ Still to come for the landings: the Campus Gate (T7), then you choose the produc
 **Tests**: unit +21 (`tests/today-tiles.test.ts`: task order and caps, the date helpers, tile numbers from the same fixtures as the charts, the Next class rules, the model with a viewed day; 470 in all). New `e2e/today-tiles.spec.ts` (20): the tile order, task order and chips, completion with Undo, the Revise task, tile numbers agree with each other, tile links, Recent materials, countdown, empty states, `?date=` read-only (and every item hidden), the stepper and arrow keys, invalid dates, a day with classes, phone stacking and the stepper's place, tablet's three-across row, the Backdrop slot, axe in light and dark for Today and another day. One existing phone test (the dial under the greeting) now checks the Now strip and the sheet instead.
 
 **Checks**: typecheck, lint, 470 unit tests, contrast, production build. Screenshots: `docs/v3/shots-t9-{today,date}-{desktop,phone}-{light,dark}.png` and `shots-t9-today-tablet-light.png`.
+
+
+## T10: Focus mode and the shared timer (Sonnet 5.5, High). Done 2026-11-24
+
+**One timer for the whole app.** The focus timer used to live inside Study. It is now a single store (`lib/focus.ts`, on the existing pure machine in `lib/study/focus-timer.ts`), advanced once a second by `FocusTicker` in the shell and saved for the tab in `sessionStorage`, so a block carries on while you move between Today, Study and `/focus`, and survives a reload. A block started in any one of them shows in the others. While a block runs (or is paused) non-urgent nudges are held, exactly as before.
+
+**`/focus`** (header, dock and sidebar hidden; Esc or Leave returns):
+- A large dial: one 25-minute arc that shrinks as time passes (it is redrawn each second with no tween: no ambient motion), the time in `.type-figure` with rolling digits.
+- Controls: Start / Pause / Resume, Reset, Skip break, Start next block. A session track of four blocks.
+- "What are you studying?": a subject, and optionally a PDF of it, so the block is logged against it (locked while a block runs).
+- When a block completes the arc closes, the ink check draws (700 ms; just there with reduced motion), the words say which block ("Block 2 of 4 done. Take five."), and the break runs. After the fourth: "That is a full set". The break ends on its own and the next block is your choice.
+- No system notification: Cadence has no notifications setting for one to be "turned on" (so none is sent).
+- Reached from Today's Focus tile, Study's timer, and ⌘K ("Focus mode"). `routeMove`: the same room-like dim and fade as Study.
+
+**Logging to `focusLog`** (rules in `lib/focus-session.ts`, pure and tested): a block that runs out is one completed row (25 minutes, with the subject and PDF if chosen). Reset part-way logs the whole minutes run as stopped early (not a completed block, but its minutes count in the charts); under a minute logs nothing. Skip break logs nothing. The Progress charts and Today's This week tile read these rows. Study sessions still record their own `focusBlocks` (now only those finished during the visit, since the count is shared).
+
+**Today's Focus tile** (row 2, fourth tile; hidden on another day): 25:00 in rolling digits, a play / pause button, reset, the session track, "Deep work", and "Open focus mode". On a phone it sits full width above This week.
+
+**Study's timer** is now a small popover (Start, Pause, Resume, Reset, Skip break, and "Open focus mode"), on the same shared timer. Study stays still: no new motion.
+
+**Found by testing, fixed.** In the narrow four-across tile the rolling digits sat over the Reset button and swallowed its click (a real defect, found when Playwright's click was intercepted); the tile now wraps and lifts its controls. The Academic progress line wrapped "6 /" and "17" onto two lines; it no longer does. The `/focus` pickers use a colour, not opacity, for disabled (opacity had failed contrast).
+
+**Tests**: unit +11 (`tests/focus.test.ts`: the block rules, the track, the store rolling into a break and writing one row, Reset, Skip break; plus three `routeMove` cases; 481 in all). New `e2e/focus.spec.ts` (12), with the clock installed so 25 minutes pass in an instant: the tile's play / pause / resume and Reset (and its log row), a block started on Today running on `/focus` with the chrome hidden and Esc returning, a finished block (arc closed, ink check, "Block 1 of 4 done. Take five.", the track, one completed row, the break ending by itself, a second block), Skip break logs nothing, the picker logs against the subject, Study's popover and the same timer, a reload mid-block, reduced motion (no transition on the arc), 390 px, axe in light and dark (idle, running, after a block). The Today tiles spec now expects the Focus tile.
+
+**Checks**: typecheck, lint, 481 unit tests, contrast, production build. Screenshots: `docs/v3/shots-t10-today-*.png` and `shots-t10-focus-{idle,running,done}-*.png` (desktop light and dark, tablet, phone light and dark).
+
+
+## ★ Checkpoint 5 (after T10): Today and Focus on three devices (Sonnet 5.5, High). 2026-11-24
+
+**Pictures** (`docs/v3/`): Today with all tiles at desktop (light and dark), tablet and phone (light and dark): `shots-t10-today-*.png`; the read-only day at `shots-t9-date-*.png`; `/focus` idle, running and after a block at the same five sizes: `shots-t10-focus-{idle,running,done}-*.png`. (Progress arrives in T11, so it is not in this set.)
+
+**Full `npm run e2e:all`**: 29 spec files. Seven tests in four older files failed on the redesign itself, and all were old selectors or premises, not product defects:
+- `changes`: `getByText("Lab 3")` now also matches the Next class tile (which, nicely, shows the moved time); scoped to the popover, and the tile's new time is asserted.
+- `today` (touch): the Subject overview tile has a Thermodynamics link too; the Register row is now picked by its own container.
+- `motion`: "the rings sit behind the dial" was checked at 390 px, where the dial is now the Now strip; the rings check runs at tablet width, and a phone test asserts no rings and no sideways scroll.
+- `perf-a11y` (Tab order): tiles side by side mean one tile's last link (a legend row) comes before the next tile's first (a head action); the allowed upward jump is now a tile's height (260 px) instead of a row's (130 px).
+After those updates all four files pass; the few single tests that fail on the first run pass alone (the harness closes the browser mid-run).
+
+**Not yet seen**: Progress (T11). The checkpoint's Progress frames are taken at ★6.

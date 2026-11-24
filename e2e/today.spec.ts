@@ -293,7 +293,8 @@ test.describe("touch", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   test("a Register row takes two taps: the first unfolds it, the second opens the subject", async ({ page }) => {
     await seedBusyToday(page);
-    const link = page.getByRole("link", { name: /^Thermodynamics / });
+    // (the Subject overview tile has a Thermodynamics link too: this is the Register row's)
+    const link = page.locator("ul > li [data-subject]").getByRole("link", { name: /^Thermodynamics / });
     await link.tap();
     await expect(page.getByRole("region", { name: "Thermodynamics details" })).toBeVisible();
     await expect(page).toHaveURL(/\/today$/);

@@ -12,6 +12,7 @@ import { formatClock } from "@/lib/schedule/format";
 import { NAV, isActive, isChromeHidden, useShell, type QuickAddKind } from "@/lib/shell";
 import { useTransition } from "@/lib/use-transition";
 import { DateStepper } from "@/components/today/date-stepper";
+import { FocusTicker } from "./focus-ticker";
 import { BackupDialog } from "./backup-dialog";
 import { CommandPalette } from "./command-palette";
 import { QuickAddHost } from "./quick-add-host";
@@ -329,6 +330,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Dock />
       </motion.div>
 
+      <FocusTicker />
       <CommandPalette />
       <QuickAddHost />
       <BackupDialog />

@@ -24,6 +24,9 @@ describe("which way a navigation moves", () => {
     ["/subjects/abc/study/m1", "/subjects/abc", "study-out"],
     ["/subjects/abc/study/m1", "/today", "study-out"],
     ["/subjects/abc/study/m1", "/subjects/abc/study/m2", "side"],
+    ["/today", "/focus", "study-in"],
+    ["/focus", "/today", "study-out"],
+    ["/subjects/abc/study/m1", "/focus", "side"],
     // onboarding's hand-off is an instant swap, both ways
     ["/onboarding", "/today", "none"],
     ["/today", "/onboarding", "none"],

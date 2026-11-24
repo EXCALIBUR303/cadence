@@ -19,8 +19,11 @@ export function AcademicTileCard({ tile, span }: { tile?: AcademicTile; span?: s
   return (
     <Tile title="Academic progress" href={progressHref("units")} testId="academic" span={span}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-sm text-text-muted">Completed units <span className="tabular text-lg font-medium text-text" data-units-line><RollingNumber value={tile.completed} /> / {tile.total}</span></p>
-        <span className="tabular font-display text-2xl" data-units-pct>{pct}%</span>
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-sm text-text-muted">
+          <span>Completed units</span>
+          <span className="tabular flex items-baseline gap-1 whitespace-nowrap text-lg font-medium text-text" data-units-line><RollingNumber value={tile.completed} /> <span>/ {tile.total}</span></span>
+        </p>
+        <span className="tabular shrink-0 font-display text-2xl" data-units-pct>{pct}%</span>
       </div>
       <ProgressRule value={tile.share ?? 0} ticks={tile.total} label="Units completed" thick />
       <p className="text-xs text-text-faint">A unit is complete when every PDF in it is revised.</p>

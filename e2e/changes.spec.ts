@@ -51,7 +51,8 @@ test("moving today's class shows the new time in the Ribbon, the instrument, the
   // the popover says what happened
   await block.click();
   await expect(page.getByText("Moved, for today only.")).toBeVisible();
-  await expect(page.getByText("Lab 3")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Lab 3")).toBeVisible(); // (the Next class tile shows the room too)
+  await expect(page.locator("[data-tile='next-class']")).toContainText("12:46");
   await page.keyboard.press("Escape");
 
   // the Changes list under the Schedule's week matches

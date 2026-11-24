@@ -1,47 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useFocus } from "@/lib/focus";
-import { IDLE, isFocusing, pause, resume, startFocus, stop, tick, type FocusTimer } from "./focus-timer";
+import type { FocusTarget } from "@/lib/focus-session";
 
 /**
- * React wrapper around the pure focus-timer machine. Ticks once a second only while
- * a block or break is running, mirrors "focusing" into `useFocus` (so the reminder
- * engine queues nudges) and always releases it when Study Mode closes.
+ * The focus timer as Study's top bar, Today's Focus tile and `/focus` use it: a thin reading of the
+ * shared store (`lib/focus.ts`). The store is advanced once a second by `FocusTicker` in the shell,
+ * and releases the reminder engine's hold itself, so nothing here owns an interval.
  */
 export function useFocusTimer() {
-  const [timer, setTimer] = useState<FocusTimer>(IDLE);
-  const [now, setNow] = useState(0);
-  const running = timer.phase === "focus" || timer.phase === "break";
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      const t = Date.now();
-      setNow(t);
-      setTimer((prev) => tick(prev, t));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  const focusing = isFocusing(timer);
-  useEffect(() => {
-    useFocus.getState().setActive(focusing);
-  }, [focusing]);
-  useEffect(() => () => useFocus.getState().setActive(false), []);
-
-  const act = useCallback((fn: (t: FocusTimer, now: number) => FocusTimer) => {
-    const t = Date.now();
-    setNow(t);
-    setTimer((prev) => fn(prev, t));
-  }, []);
-
+  const timer = useFocus((s) => s.timer);
+  const now = useFocus((s) => s.now);
+  const target = useFocus((s) => s.target);
+  const blocks = timer.blocks;
   return {
     timer,
     now,
-    start: useCallback(() => act((t, n) => startFocus(t, n)), [act]),
-    pause: useCallback(() => act(pause), [act]),
-    resume: useCallback(() => act(resume), [act]),
-    stop: useCallback(() => act((t) => stop(t)), [act]),
+    target,
+    blocks,
+    start: useCallback((t?: FocusTarget) => useFocus.getState().start(Date.now(), t), []),
+    pause: useCallback(() => useFocus.getState().pause(Date.now()), []),
+    resume: useCallback(() => useFocus.getState().resume(Date.now()), []),
+    /** back to 25:00 (what was run is logged if it was a minute or more) */
+    reset: useCallback(() => useFocus.getState().reset(Date.now()), []),
+    /** skip the break */
+    stop: useCallback(() => useFocus.getState().endBreak(Date.now()), []),
+    setTarget: useCallback((t: FocusTarget) => useFocus.getState().setTarget(t), []),
   };
 }

@@ -4,7 +4,8 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { AnimatePresence, motion } from "motion/react";
 import { ViewTransition, useLayoutEffect, useRef, useState } from "react";
 import type { Exam, Material, Subject } from "@/lib/db/types";
-import { formatTimer, remainingMs, type FocusTimer } from "@/lib/study/focus-timer";
+import type { FocusTimer } from "@/lib/study/focus-timer";
+import { TimerPopover, type TimerActions } from "./timer-popover";
 import type { StudyLayout } from "@/lib/study/layout";
 import { studyTitleName } from "@/lib/routes";
 import { formatExamUntil } from "@/lib/schedule/format";
@@ -58,7 +59,7 @@ export interface TopBarProps {
   onZoomReset: () => void;
   onDim: (v: boolean) => void;
   onRevised: (revised: boolean) => void;
-  onTimer: { start: () => void; pause: () => void; resume: () => void; stop: () => void };
+  onTimer: TimerActions;
   /** the bar must stay while the pointer, focus or a menu is inside it */
   onHold: (hold: boolean) => void;
 }
@@ -203,7 +204,7 @@ export function StudyTopBar(p: TopBarProps) {
           </button>
         )}
 
-        <TimerButton timer={p.timer} now={p.timerNow} actions={p.onTimer} />
+        <TimerPopover timer={p.timer} now={p.timerNow} actions={p.onTimer} />
 
         <Dropdown.Root onOpenChange={p.onHold}>
           <Dropdown.Trigger ref={options} className={iconBtn} aria-label="Study options">
@@ -311,60 +312,6 @@ export function StudyTopBarLoading({ color, subjectName, title, materialId }: { 
         </div>
       </div>
     </header>
-  );
-}
-
-function TimerButton({
-  timer,
-  now,
-  actions,
-}: {
-  timer: FocusTimer;
-  now: number;
-  actions: TopBarProps["onTimer"];
-}) {
-  const ms = remainingMs(timer, now);
-  if (timer.phase === "idle") {
-    return (
-      <button
-        type="button"
-        onClick={actions.start}
-        className="tabular inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-border px-3 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
-        aria-label={`${formatTimer(ms)}, start a focus block`}
-      >
-        <span className="size-1.5 rounded-pill bg-text-faint" aria-hidden />
-        {formatTimer(ms)}
-      </button>
-    );
-  }
-  const label =
-    timer.phase === "break" ? `Break, ${formatTimer(ms)} left` : timer.phase === "paused" ? `Focus paused at ${formatTimer(ms)}` : `Focusing, ${formatTimer(ms)} left`;
-  return (
-    <span className="inline-flex shrink-0 items-center rounded-pill border border-border">
-      <button
-        type="button"
-        onClick={timer.phase === "focus" ? actions.pause : timer.phase === "paused" ? actions.resume : actions.stop}
-        aria-label={`${label}. ${timer.phase === "focus" ? "Pause" : timer.phase === "paused" ? "Resume" : "End break"}`}
-        className="tabular inline-flex h-9 items-center gap-2 rounded-l-pill pl-3 pr-2 text-xs transition-colors hover:bg-surface-2"
-        style={{ color: timer.phase === "break" ? "var(--text-muted)" : "var(--text)" }}
-      >
-        <span
-          className="size-1.5 rounded-pill"
-          style={{ background: timer.phase === "break" ? "var(--subject-5)" : timer.phase === "paused" ? "var(--text-faint)" : "var(--accent)" }}
-          aria-hidden
-        />
-        {timer.phase === "break" ? "Break " : ""}
-        {formatTimer(ms)}
-      </button>
-      <button
-        type="button"
-        onClick={actions.stop}
-        aria-label="Stop the timer"
-        className="grid h-9 w-7 place-items-center rounded-r-pill text-text-faint hover:bg-surface-2 hover:text-text"
-      >
-        <span aria-hidden className="text-xs">✕</span>
-      </button>
-    </span>
   );
 }
 

@@ -20,12 +20,10 @@ const ymd = (offsetDays: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-test("the tiles come in the A4 order: semester, tasks, next class, this week, progress, overview, recent materials", async ({ page }) => {
+test("the tiles come in the A4 order: semester, tasks, next class, this week, progress, overview, focus, recent materials", async ({ page }) => {
   await seed(page);
   const ids = await page.locator("[data-tile]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tile")));
-  expect(ids).toEqual(["semester", "tasks", "next-class", "week", "academic", "overview", "recent"]);
-  // the Focus tile arrives in task 10: no placeholder for it now
-  await expect(page.locator("[data-tile='focus']")).toHaveCount(0);
+  expect(ids).toEqual(["semester", "tasks", "next-class", "week", "academic", "overview", "focus", "recent"]);
 });
 
 test("the tasks are real deadlines and exams, most urgent first, with a chip each", async ({ page }) => {

@@ -60,8 +60,9 @@ export const useShell = create<ShellState>((set) => ({
   setBackupOpen: (backupOpen) => set({ backupOpen }),
 }));
 
-/** Shell chrome is hidden on onboarding until the assembly reveals it, and always in Study Mode. */
+/** Shell chrome is hidden on onboarding until the assembly reveals it, and always in Study Mode and focus mode. */
 export function isChromeHidden(pathname: string, revealed: boolean): boolean {
   if (/^\/subjects\/[^/]+\/study\//.test(pathname)) return true;
+  if (pathname === "/focus") return true;
   return pathname.startsWith("/onboarding") && !revealed;
 }

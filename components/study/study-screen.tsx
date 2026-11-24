@@ -226,10 +226,18 @@ function Study({
   }, [repos, material.id, page]);
 
   const timer = useFocusTimer();
+  // the focus timer is shared with the rest of the app, so its block count started before this
+  // visit: a session records only the blocks finished during it
   const blocksRef = useRef(0);
+  const baseBlocks = useRef(timer.timer.blocks);
   useEffect(() => {
-    blocksRef.current = timer.timer.blocks;
+    blocksRef.current = Math.max(0, timer.timer.blocks - baseBlocks.current);
   });
+  // the timer logs its blocks against what you are reading
+  const { setTarget } = timer;
+  useEffect(() => {
+    setTarget({ subjectId: material.subjectId, materialId: material.id });
+  }, [setTarget, material.subjectId, material.id]);
 
   useEffect(() => {
     let sessionId: string | undefined;
@@ -568,7 +576,7 @@ function Study({
         onZoomReset={() => savePrefs({ zoom: 1 })}
         onDim={setDim}
         onRevised={setRevised}
-        onTimer={timer}
+        onTimer={{ start: () => timer.start({ subjectId: material.subjectId, materialId: material.id }), pause: timer.pause, resume: timer.resume, reset: timer.reset, stop: timer.stop }}
         onHold={(h) => {
           hold.current = h;
           if (h) showBar();

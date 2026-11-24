@@ -125,8 +125,18 @@ test("the in-app Reduce motion setting alone makes every route change instant, S
   expect(await takeLog(page)).toEqual([]);
 });
 
-test("the rings sit behind Today's dial, above the dotted desk, and add no sideways scroll", async ({ page }) => {
+test("a phone has no dial behind its Now strip, so no rings and no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page);
+  await page.goto("/today");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-now-strip]")).toBeVisible();
+  await expect(page.locator("[data-dial-rings]")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test("the rings sit behind Today's dial, above the dotted desk, and add no sideways scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 1112 });
   await seed(page);
   await page.goto("/today");
   await page.keyboard.press("Escape"); // an exam-morning interrupt may be up
