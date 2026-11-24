@@ -91,7 +91,9 @@ function Frame({ concept, children }: { concept: ConceptId; children: ReactNode 
         <div className="flex items-center gap-2">
           <SkipIntro />
           <ThemeToggle />
-          <EnterButton className="hidden sm:inline-flex" />
+          <div className="hidden sm:block">
+            <EnterButton />
+          </div>
         </div>
       </header>
       <main id="landing-main" className="flex flex-col">

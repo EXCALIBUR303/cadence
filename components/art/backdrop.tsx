@@ -5,6 +5,7 @@ import { BACKDROPS, backdropUrl, type BackdropSlot } from "@/lib/art/backdrops";
 import { cx } from "@/lib/cx";
 import { Arch } from "./arch";
 import { Colonnade } from "./colonnade";
+import { DraftingGrid } from "./drafting-grid";
 
 /**
  * The image slot (A2). A named place that shows a picture of Sid's own if one is listed in
@@ -13,9 +14,9 @@ import { Colonnade } from "./colonnade";
  * the light theme and 0.22 in the dark one, loaded with low priority and faded in once it has
  * arrived. Nothing is generated or fetched at run time.
  *
- * Engravings: the arch and colonnade for `today` and `gate`. `blueprint` and `desk` get theirs
- * (drafting grid; desk lamp and book stack) with their landing pages, and `orbit` has none, so
- * those slots are empty until then.
+ * Engravings: the arch and colonnade for `today` and `gate`, the drafting grid for `blueprint`.
+ * `desk` gets its own (desk lamp and book stack) with its landing page, and `orbit` has none, so
+ * those two slots are empty until then.
  *
  * The parent must be `position: relative`; the backdrop fills its right half.
  */
@@ -27,6 +28,12 @@ function Engraving({ slot }: { slot: BackdropSlot }) {
         <div className="absolute inset-y-0 right-0 flex w-full items-end justify-end gap-[4%] pr-[4%] text-stone">
           <Colonnade className="h-[52%] max-h-72 w-auto opacity-70" />
           <Arch className="h-[88%] max-h-[26rem] w-auto" />
+        </div>
+      );
+    case "blueprint":
+      return (
+        <div className="absolute inset-0 text-stone opacity-80 [mask-image:radial-gradient(ellipse_at_100%_50%,#000_0%,transparent_72%)]">
+          <DraftingGrid width={600} height={400} minor={8} major={40} preserveAspectRatio="xMaxYMid slice" className="size-full" />
         </div>
       );
     default:

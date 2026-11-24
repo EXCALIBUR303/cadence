@@ -93,3 +93,27 @@
 **Checks**: typecheck, lint, 391 unit tests, contrast, OCR bundle, production build. Screenshots: `shots-t3-gate-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `shots-t3-gallery.png`, `shots-t3-iris-midway.png`.
 
 **Not done / known**: none of the four scenes exist yet (Blueprint is Task 4, Desk Task 5, Orbit Task 6, Gate Task 7); the gallery posters arrive with them; `/welcome` is still the production landing page.
+
+
+## T4: the Blueprint (Sonnet 5.5, High). Done 2026-11-24
+
+**Built**
+- `/welcome/blueprint` (tagline "Build your academic flow."): a sheet of drafting paper that draws the dashboard's own layout (header bar, exam card, four register rows, the dial, the ribbon), then turns into a live preview of Today. One GSAP master timeline of about 4.6 s, following §5.3: the major grid draws (DrawSVG, x then y, 15 ms stagger) and the minor grid fades to 0.6; outlines trace in; dimension lines draw and their numbers ("1240", "24 h", "08–20") are typed with SplitText; hatch fills; each block lifts 4 px off the sheet; each outline crossfades while its live preview opens from the outline's box (header last); then numbered pins, the legend and Enter appear. Skip intro and Esc jump to the end.
+- The preview is built from the **real** `Instrument` (dial) and `TimelineStrip` (ribbon) in their non-interactive preview mode, plus the header, exam card (`ExamCountdown`, `ProgressRule`) and register rows made from the labelled sample semester in `lib/welcome/demo.ts`. The title block says "Sample data. Nothing here is yours yet", and the stage is one labelled image for assistive technology.
+- Hover (after the intro, full motion only): a callout brings each block's annotation back (Motion, on a separate element from the GSAP-driven blocks). The same five annotations are numbered pins on the sheet and a real-text legend under it, which is also what reduced motion shows.
+- Reduced motion: the finished preview with pins and legend, Enter at once, no hover callout. Phone: a vertical 348 × 750 sheet on a 6 / 30 grid, a one-line register, three annotations, no compass or title block. Tablet: the sheet scales to the width.
+- `components/art/drafting-grid.tsx` and `compass-rose.tsx`; the Backdrop slot's engraving for `blueprint` is now the drafting grid, faded at its edges.
+- `lib/…/sheet-config.ts` holds the drawing as data (blocks, dimensions, title block, compass) with `sheetProblems()`: every edge on the grid, inside the sheet, nothing overlapping.
+- Shared: `Tagline` + `taglineIn` (all concepts will use them), `registerGsapPlugins()`, and a `root` element passed to timeline builders (for SplitText).
+- Before the script runs, the drawing's parts are hidden by CSS (and shown when scripting is off, `@media (scripting: none)`); every tween is `fromTo`, so the end state never depends on the stylesheet.
+
+**Deviations**
+1. "Enter and 'Open your own' appear": Enter is the one primary action; the second link is "How it works ↓" (to the sample sections), because "Open your own" and Enter would be the same destination.
+2. The legend and pins are an addition: the spec's hover annotations are not reachable on a touch screen or with reduced motion, so the same text is always available.
+3. The header's Enter button was visible on phones because of a class conflict from T3; it is now hidden below 640 px (the hero's Enter is the one).
+
+**Tests**: unit +6 (`tests/blueprint-sheet.test.ts`; 397 in all). New `e2e/blueprint.spec.ts` (12): the drawing's parts, the intro (clipped early, open and outline-free at the end), sample data labelled, annotations listed, hover callout, Skip intro, engine markers, reduced motion, phone (vertical, three annotations, inside the screen, no sideways scroll), tablet, axe in light and dark, and the **budget: 50.9 KB compressed** over the V2 landing for everything the Blueprint loads, GSAP, DrawSVG and SplitText included (limit 60).
+
+**Checks**: typecheck, lint, 397 unit tests, contrast. Screenshots: `shots-t4-blueprint-{700ms,1500ms,2500ms,3400ms}.png`, `-desktop-light.png`, `-desktop-dark.png`, `-tablet-light.png`, `-phone-light.png`, `-reduced.png`.
+
+**Known (pre-existing, not from this task)**: the V2 sample-week section (`components/welcome/week-section.tsx`, shown on `/welcome` and under every concept) logs a React hydration warning (#418 in production, harmless to the user). It is on the production landing page today. To fix in T15.

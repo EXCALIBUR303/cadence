@@ -19,6 +19,12 @@ function register() {
   registered = true;
 }
 
+/** Register more GSAP plugins (DrawSVG, SplitText …) for a concept; safe to call again. */
+export function registerGsapPlugins(...plugins: object[]) {
+  register();
+  gsap.registerPlugin(...plugins);
+}
+
 export type TimelineBuild = {
   gsap: typeof gsap;
   /** the paused master timeline; add tweens to it */
@@ -27,6 +33,8 @@ export type TimelineBuild = {
   phone: boolean;
   /** reduced motion: the timeline is jumped to its end state, so build the final composition */
   reduced: boolean;
+  /** the scope element, for APIs that take elements rather than selector text (SplitText) */
+  root: HTMLElement | null;
 };
 
 /**
@@ -54,7 +62,7 @@ export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: 
         const phone = !!ctx.conditions?.phone;
         setDone(false);
         const tl = gsap.timeline({ paused: true, onComplete: () => setDone(true) });
-        build({ gsap, tl, phone, reduced });
+        build({ gsap, tl, phone, reduced, root: scope.current });
         if (reduced) {
           tl.progress(1, true);
           setDone(true);

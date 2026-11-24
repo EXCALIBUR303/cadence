@@ -1218,3 +1218,14 @@ html[data-motion="reduced"] .backdrop-img {
 .motion-curtain {
   background: var(--bg);
 }
+
+/* ---- Blueprint landing: before the script runs (or in no-JS) the drawing's parts stay hidden;
+   the timeline owns their state from then on (inline styles win). A <noscript> rule shows them. ---- */
+[data-landing="blueprint"][data-intro="playing"] [data-bp-hide] {
+  opacity: 0;
+}
+@media (scripting: none) {
+  [data-landing="blueprint"] [data-bp-hide] {
+    opacity: 1 !important;
+  }
+}
