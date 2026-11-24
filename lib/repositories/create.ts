@@ -5,6 +5,7 @@ import type {
   EpochMs,
   Exam,
   ExamStatus,
+  FocusLogEntry,
   Highlight,
   HHmm,
   ID,
@@ -374,6 +375,11 @@ export function createRepositories(db: CadenceDB) {
     listByMaterial: (materialId: ID) => db.studySessions.where("materialId").equals(materialId).toArray(),
     /** Every session, oldest first: Today derives "last studied" and per-subject Resume from it. */
     listAll: () => db.studySessions.orderBy("startedAt").toArray(),
+    /**
+     * Add finished sessions as they were (a dev demo history, and later an import): nothing is
+     * started or ended, so the rows keep their own times.
+     */
+    addMany: (rows: StudySession[]) => db.studySessions.bulkAdd(rows),
     /** Most recently started session overall — powers the "Continue" strip. */
     async latest(): Promise<StudySession | undefined> {
       return db.studySessions.orderBy("startedAt").last();
@@ -629,6 +635,20 @@ export function createRepositories(db: CadenceDB) {
     remove: (id: ID) => db.reminders.delete(id),
   };
 
+  // -------------------------------------------------------------- focus log
+  /** One row per focus block, finished or stopped early (schema v3); the Progress charts read it. */
+  const focusLog = {
+    async add(entry: Input<FocusLogEntry>): Promise<FocusLogEntry> {
+      const row: FocusLogEntry = { ...entry, id: entry.id ?? uid() };
+      await db.focusLog.add(row);
+      return row;
+    },
+    addMany: (rows: FocusLogEntry[]) => db.focusLog.bulkAdd(rows),
+    listAll: () => db.focusLog.orderBy("startedAt").toArray(),
+    listSince: (from: EpochMs) => db.focusLog.where("startedAt").aboveOrEqual(from).toArray(),
+    clear: () => db.focusLog.clear(),
+  };
+
   // -------------------------------------------------------------- page text
   /** The text of each PDF page, for ⌘K (schema v2). See `PageText`. */
   const pageText = {
@@ -731,6 +751,7 @@ export function createRepositories(db: CadenceDB) {
     deadlines,
     reminders,
     pageText,
+    focusLog,
     search,
     backup,
     /**

@@ -4,6 +4,7 @@ import { formatClock } from "@/lib/schedule/format";
 import { toISODate, DAY, MINUTE } from "@/lib/schedule/time";
 import type { SlotKind, Subject } from "@/lib/db/types";
 import { buildSeedSubjects, subjectColorAt } from "@/lib/seeds/catalog";
+import { buildStudyHistory } from "./demo-history";
 
 /**
  * Dev-only helpers that put believable data into the local database so reminders
@@ -111,6 +112,8 @@ export interface TodayDemoOptions {
   materials: boolean;
   /** HW3 today 18:00, one overdue, and two later ones */
   deadlines: boolean;
+  /** days of study sessions and focus blocks before today (needs `materials`); 0 or absent for none */
+  history?: number;
 }
 
 const DEMO_SUBJECTS = [
@@ -243,6 +246,14 @@ export async function seedTodayDemo(repos: Repositories, noon: number, o: TodayD
       }
       await repos.exams.update(e.id, { syllabusGroupIds: groups.map((g) => g.id) });
     }
+  }
+
+  if (o.materials && o.history && o.history > 0) {
+    const materialIds: string[] = [];
+    for (const s of subjects) for (const m of await repos.materials.listBySubject(s.id)) materialIds.push(m.id);
+    const { sessions, focus } = buildStudyHistory({ noon, days: o.history, materialIds });
+    await repos.studySessions.addMany(sessions);
+    await repos.focusLog.addMany(focus);
   }
 
   if (o.deadlines) {

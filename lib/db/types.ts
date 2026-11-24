@@ -163,6 +163,22 @@ export interface StudySession {
   focusBlocks: number;
 }
 
+/**
+ * One focus block, finished or stopped early (schema v3). Written from Study and from /focus; the
+ * Progress charts count the completed ones. `StudySession.focusBlocks` keeps being written as before.
+ */
+export interface FocusLogEntry {
+  id: ID;
+  startedAt: EpochMs;
+  endedAt: EpochMs;
+  /** whole minutes actually focused (a stopped block counts what it ran) */
+  minutes: number;
+  subjectId?: ID;
+  materialId?: ID;
+  /** false when stopped early */
+  completed: boolean;
+}
+
 export type SlotKind = "lecture" | "lab" | "tutorial" | "studio" | "other";
 export type WeekFilter = "all" | "A" | "B";
 

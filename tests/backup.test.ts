@@ -35,7 +35,7 @@ describe("backup round trip", () => {
     const zip = await packBackup({ ...exported, now: 42 });
 
     const manifest = await readManifest(zip);
-    expect(manifest).toMatchObject({ app: "cadence", version: 2, schema: 2, exportedAt: 42 });
+    expect(manifest).toMatchObject({ app: "cadence", version: 3, schema: 3, exportedAt: 42 });
     expect(manifest.counts.subjects).toBe(1);
     expect(manifest.blobs.map((b) => b.id).sort()).toEqual([m.id, `thumb:${m.id}`].sort());
 

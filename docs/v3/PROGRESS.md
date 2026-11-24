@@ -205,3 +205,31 @@ Still to come for the landings: the Campus Gate (T7), then you choose the produc
 **Tests**: unit +10 (420 in all). New `e2e/gate.spec.ts` (15): the poster first with every piece present and no canvas; LCP under 1.5 s and the 3D chunk requested after first paint; the 3D scene (fades in over the poster, at most 30 draw calls, a canvas that is not one flat colour, no page errors); the sequence and Skip intro; dusk; Enter in 3D (the wordmark fades, the frame fills with the page colour, the iris runs, onboarding); a device with a semester goes to Today; fallbacks (reduced motion, low memory, no WebGL); phone (pixel ratio ≤ 1.5, ≤ 12 draw calls, no sideways scroll); tablet; axe in light and dark on the poster; budgets (3D ≤ 220 KB, poster ≤ 60 KB). The foundation spec's stub-specific checks now point at the Desk's GSAP words.
 
 **Checks**: typecheck, lint, 420 unit tests, contrast, OCR bundle, production build. Screenshots: `shots-t7-gate-{poster-first,fading-in,desktop-light,desktop-dark,tablet-light,phone-light,reduced,poster,dolly-midway}.png`; recordings in `docs/v3/cp2/gate-*.mp4`.
+
+
+## ★ Checkpoint 4 (after T7): full e2e run (Sonnet 5.5, High). 2026-11-24
+
+`npm run e2e:all` after T7 passed: all 27 spec files, including the four landings and their budgets. Nothing to fix. The landing gallery at `/dev/landings` shows all four finished concepts; choosing the production landing page is still a separate step for you.
+
+
+## T8: analytics core, charts and Dexie v3 (Sonnet 5.5, High). Done 2026-11-24
+
+**Analytics core** (`lib/analytics/*`, pure functions, the only source of chart numbers)
+- `semesterProgress` (days elapsed against days in the semester), `revisionProgress` (PDFs only: revised, in progress, not started, per subject and overall), `weeklyActivity` (minutes per day over 7 or 28 days, with focus blocks), `consistency` (12-week grid, days studied, current and longest streak), `examReadiness` (the share of an exam's syllabus revised; uses the same `examScope` as Today's exam coverage), `deadlineLoad` (the next 14 days, with what is late).
+- Rules: a study session is capped at 4 h; an unfinished session counts only if it is the live one; a day counts as "studied" from 10 minutes. With no data a series is empty and the chart shows an empty state, never zeros.
+
+**Dexie v3 and backup**
+- New table `focusLog` (`id, startedAt, subjectId, materialId`; entries carry `minutes` and `completed`). Repository `focusLog` (`add`, `addMany`, `listAll`, `listSince`, `clear`) and `studySessions.addMany`.
+- Backup export and restore pick up the new table automatically; `BACKUP_VERSION` is 3. A v1 or v2 database upgrades in place with data kept; an older backup restores with an empty focus log. (Two earlier tests that hard-coded schema 2 and format 2 now say 3.)
+
+**Charts** (`components/charts/*`, Recharts v3, the only place Recharts may be imported)
+- Semester ring, subject progress bars, unit grid, weekly activity (7 or 28 days, bars plus a focus-block dot), consistency grid, exam readiness, deadline load. Every chart sits in a `ChartFrame` with a title, a legend, a "Show as table" toggle (`aria-pressed`, the same numbers as a real table) and an empty state. Animation follows reduced motion. Hatching, never colour alone, marks "not done".
+- `/dev/charts` shows them all on fixed data dated 24 Nov 2026, and again with nothing yet. Demo data: `?demo=busy&history=28`, and a new Pulse button "8 subjects · 3 exams · 28 days of study".
+
+**Found by looking**: the consistency grid's "no study" cells were solid black, because `--hatch` is a CSS gradient and an SVG `fill` cannot use it. They now use an SVG `<pattern>` with the same diagonal rule. Fixed and re-checked in light and dark.
+
+**Tests**: unit 449 in all (`analytics` 20, `focus-log` 5 including the v2 to v3 upgrade and the backup round-trip, `demo-history` 4). `e2e/charts.spec.ts` (16): numbers match the pure functions, empty states, table toggle, keyboard reach, animate-once, reduced motion, no sideways scroll, axe in light and dark.
+
+**Checks**: typecheck, lint, 449 unit tests, contrast, OCR bundle, production build, charts spec 16 of 16. Screenshots: `docs/v3/shots-t8-charts-{light,dark,phone}.png`.
+
+**Lesson from the T8 full run**: my first label for the new Pulse button ("8 subjects · 3 exams · 28 days of study") contained the old button's name, so seven older spec files that pick the button by that name found two matches and failed. Renamed to "A month of study history, busy semester". After that all 28 spec files pass (a few single tests need a re-run when the harness closes the browser mid-run; they pass alone).

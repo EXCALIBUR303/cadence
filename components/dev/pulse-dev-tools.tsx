@@ -55,7 +55,9 @@ export function PulseDevTools() {
     void (async () => {
       const noon = noonToday(Date.now());
       useClock.getState().setOffset(noon - Date.now());
-      await seedTodayDemo(getRepositories(), noon, { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true });
+      // &history=28 adds 28 days of study sessions and focus blocks (for the Progress charts)
+      const history = Number(q.get("history") ?? 0) || 0;
+      await seedTodayDemo(getRepositories(), noon, { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true, history });
       if (demo === "study") {
         // ?demo=study also adds a 100-page PDF and opens it in Study Mode (the stage 12 audit of Study)
         const pdf = makeSamplePdf({ title: "Unit 4 - Entropy", pages: 100, prose: true });
@@ -82,6 +84,7 @@ export function PulseDevTools() {
         {(
           [
             ["8 subjects · 3 exams", { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true }],
+            ["A month of study history, busy semester", { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true, history: 28 }],
             ["1 subject · no exams", { subjects: 1, exams: 0, timetable: true, materials: false, deadlines: false }],
             ["Fresh (as after onboarding)", { subjects: 7, exams: 0, timetable: false, materials: false, deadlines: false }],
             ["Quiet (exams 9 d+ only)", { subjects: 5, exams: 2, timetable: true, materials: true, deadlines: true, skipSeason: true }],

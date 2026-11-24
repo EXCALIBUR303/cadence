@@ -54,7 +54,7 @@ describe("schema v2", () => {
 
     const db = new CadenceDB(name);
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
     const r = createRepositories(db);
     expect((await r.materials.get("m1"))?.lastPage).toBe(2);
     expect(await r.notes.forMaterial("m1")).toMatchObject({ id: "n1" });
@@ -97,14 +97,14 @@ describe("page text", () => {
 });
 
 describe("backup", () => {
-  it("round-trips the page text, and the manifest says format 2, schema 2", async () => {
+  it("round-trips the page text, and the manifest says format 3, schema 3", async () => {
     const { m } = await seed(repos, 2);
     await repos.pageText.put(m.id, [
       { page: 1, text: "Szilard engine" },
       { page: 2, text: "" },
     ]);
     const zip = await packBackup({ ...(await repos.backup.export()), now: 7 });
-    expect(await readManifest(zip)).toMatchObject({ version: 2, schema: 2 });
+    expect(await readManifest(zip)).toMatchObject({ version: 3, schema: 3 });
     expect((await readManifest(zip)).counts.pageText).toBe(2);
 
     const fresh = createRepositories(new CadenceDB(`cadence-pagetext-restore-${n}`));

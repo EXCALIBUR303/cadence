@@ -15,8 +15,9 @@ export const BACKUP_APP = "cadence";
 /**
  * 2 (stage 7b): adds the `pageText` table. A version-1 file still restores: its missing table
  * restores empty and the PDFs' text is read again in the background.
+ * 3 (V3 task 8): adds the `focusLog` table. Older files still restore: it restores empty.
  */
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 export interface BackupManifest {
   app: typeof BACKUP_APP;

@@ -56,6 +56,15 @@ export function inReadingOrder(materials: Material[], groupOrder: Map<ID, number
 }
 
 /**
+ * The materials that count towards an exam: those in the units it covers, or the whole subject
+ * while no units are chosen yet. Today's exam card and the Progress page both use this, so the
+ * two can never disagree about what an exam covers.
+ */
+export function examScope<M extends Pick<Material, "groupId">>(exam: { syllabusGroupIds: ID[] }, materials: M[]): M[] {
+  return exam.syllabusGroupIds.length ? materials.filter((m) => m.groupId !== undefined && exam.syllabusGroupIds.includes(m.groupId)) : materials;
+}
+
+/**
  * Read everything Today needs about study progress. Used inside a live query, so it
  * re-runs when materials, sessions, exams or subjects change.
  */
@@ -98,9 +107,7 @@ export async function loadTodayExtras(repos: Repositories): Promise<TodayExtras>
   for (const e of exams) {
     const entry = perSubject.get(e.subjectId);
     if (!entry) continue;
-    const scope = e.syllabusGroupIds.length
-      ? entry.materials.filter((m) => m.groupId !== undefined && e.syllabusGroupIds.includes(m.groupId))
-      : entry.materials; // no syllabus chosen yet → the whole subject counts
+    const scope = examScope(e, entry.materials);
     const ordered = inReadingOrder(scope, entry.groups);
     examUnits[e.id] = entry.groupList
       .filter((g) => !e.syllabusGroupIds.length || e.syllabusGroupIds.includes(g.id))

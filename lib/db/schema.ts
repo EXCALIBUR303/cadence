@@ -3,6 +3,7 @@ import type {
   BlobRecord,
   Deadline,
   Exam,
+  FocusLogEntry,
   Highlight,
   Material,
   MaterialGroup,
@@ -38,6 +39,7 @@ export class CadenceDB extends Dexie {
   deadlines!: EntityTable<Deadline, "id">;
   reminders!: EntityTable<Reminder, "id">;
   pageText!: EntityTable<PageText, "id">;
+  focusLog!: EntityTable<FocusLogEntry, "id">;
 
   constructor(name = "cadence") {
     // Dexie 4 shares query results between live queries. Two live queries that run an
@@ -66,6 +68,12 @@ export class CadenceDB extends Dexie {
     // v1 data needs rewriting: the new table starts empty and is filled in the background.
     this.version(2).stores({
       pageText: "id, materialId, page",
+    });
+    // v3 (V3 task 8): one row per focus block, finished or stopped early, for the Progress charts
+    // (docs/v3/ARCHITECTURE.md §4.2). Additive: nothing in v2 data needs rewriting, and the new
+    // table starts empty.
+    this.version(3).stores({
+      focusLog: "id, startedAt, subjectId, materialId",
     });
   }
 }
