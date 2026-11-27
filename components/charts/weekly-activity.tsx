@@ -4,8 +4,7 @@ import { useState } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Segmented } from "@/components/ds/segmented";
 import type { DayActivity, DayFocus } from "@/lib/analytics";
-import { chart } from "@/lib/motion";
-import { ChartFrame, ChartTooltip, useChartMotion, type LegendItem } from "./chart-frame";
+import { ChartFrame, ChartTooltip, type LegendItem } from "./chart-frame";
 import { dayLabel, minutesLabel } from "./format";
 
 const LEGEND: LegendItem[] = [
@@ -20,7 +19,6 @@ type Range = "7 days" | "28 days";
  * `28 days` views are windows onto the same two series (the 28-day series is the one passed in).
  */
 export function WeeklyActivityChart({ activity, focus, testId = "weekly-activity" }: { activity: DayActivity[]; focus: DayFocus[]; testId?: string }) {
-  const animate = useChartMotion();
   const [range, setRange] = useState<Range>("7 days");
   const n = range === "7 days" ? 7 : 28;
   const days = activity.slice(-n);
@@ -52,7 +50,7 @@ export function WeeklyActivityChart({ activity, focus, testId = "weekly-activity
                   return active && p ? <ChartTooltip active payload={[{ name: "Read", value: minutesLabel(p.minutes), color: "var(--accent)" }, { name: "Focus blocks", value: p.blocks, color: "var(--text)" }]} label={p.full} /> : null;
                 }}
               />
-              <Bar dataKey="minutes" name="Minutes read" fill="var(--accent)" radius={[3, 3, 0, 0]} isAnimationActive={animate} animationDuration={chart.enterMs} />
+              <Bar dataKey="minutes" name="Minutes read" fill="var(--accent)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
               <Line dataKey="dot" name="Focus blocks" stroke="none" dot={{ r: 3.5, fill: "var(--text)", stroke: "var(--surface-1)", strokeWidth: 1.5 }} activeDot={false} isAnimationActive={false} connectNulls={false} legendType="none" />
             </ComposedChart>
           </ResponsiveContainer>

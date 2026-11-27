@@ -55,8 +55,14 @@ function Outline({ b, className }: { b: Block; className: string }) {
  */
 export function sheetIn({ tl, gsap, phone, root }: Pick<TimelineBuild, "tl" | "gsap" | "phone" | "root">, at = 0): number {
   // grid
-  tl.fromTo('[data-major="x"]', { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.45, stagger: 0.015, ease: "none" }, at);
-  tl.fromTo('[data-major="y"]', { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.45, stagger: 0.015, ease: "none" }, at + 0.3);
+  // The grid lines (`x` = the vertical ones, `y` = the horizontal ones) are straight, so they "draw" by scaling along their own axis
+  // (a transform) instead of DrawSVG's per-frame dash writes: there are over a hundred of them,
+  // and MotionScore graded that frame thrashing (F). The look is the same: a line extending.
+  // `svgOrigin` is each line's own start point, read from its attributes: GSAP then never measures
+  // the element (getBBox on every line is what made the first version thrash too).
+  const start = (_i: number, el: Element) => `${el.getAttribute("x1")} ${el.getAttribute("y1")}`;
+  tl.fromTo('[data-major="x"]', { scaleY: 0, svgOrigin: start }, { scaleY: 1, svgOrigin: start, duration: 0.45, stagger: 0.015, ease: "none" }, at);
+  tl.fromTo('[data-major="y"]', { scaleX: 0, svgOrigin: start }, { scaleX: 1, svgOrigin: start, duration: 0.45, stagger: 0.015, ease: "none" }, at + 0.3);
   tl.fromTo("[data-minor]", { opacity: 0 }, { opacity: 0.6, duration: 0.6, ease: "none" }, at + 0.3);
   // outlines
   tl.fromTo("[data-outline]", { drawSVG: "0%", opacity: 1 }, { drawSVG: "100%", duration: 0.7, stagger: 0.08, ease: gsapEase.inOut }, at + 0.6);

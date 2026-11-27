@@ -72,7 +72,7 @@ async function session(o: Opts = {}) {
     }
   };
   const seedBusy = async (go = "/today") => {
-    await page.goto(`/dev/pulse?demo=busy&go=${go}`);
+    await page.goto(`/dev/pulse?demo=busy&history=28&go=${go}`);
     await page.waitForURL(`**${go}`, { timeout: 30_000 });
   };
   const seedButton = async (label: string) => {
@@ -165,12 +165,62 @@ for (const theme of ["light", "dark"] as const) {
           await s.shot(`screen-schedule-${file}-${tag}`, true);
         });
       }
+      await s.step("schedule month", async () => {
+        await page.getByRole("radio", { name: "Calendar", exact: true }).click();
+        await page.getByRole("radio", { name: "Month", exact: true }).click();
+        await page.locator("[data-month]").waitFor();
+        await s.settle(900);
+        await s.shot(`screen-schedule-month-${tag}`, true);
+      });
       await s.step("study", async () => {
         await page.goto("/dev/pulse?demo=study");
         await page.waitForURL(/\/study\//, { timeout: 30_000 });
         await expect(page.locator(".pdf-page canvas").first()).toBeVisible({ timeout: 25_000 });
         await s.settle(1500);
         await s.shot(`screen-study-${tag}`);
+      });
+      await s.finish();
+    });
+  }
+}
+
+// V3: the routes the redesign added (Analytics, Pulse, Focus, the read-only day)
+for (const theme of ["light", "dark"] as const) {
+  for (const device of ["desktop", "phone"] as const) {
+    const phone = device === "phone";
+    const tag = `${theme}-${device}`;
+    test(`matrix F ${tag}: analytics, pulse, focus, another day, the bell`, async () => {
+      const s = await session({ theme, phone });
+      const { page } = s;
+      await s.seedBusy("/progress");
+      await page.locator("[data-chart='deadline-load']").waitFor({ timeout: 20_000 });
+      await s.settle(2600);
+      await s.step("analytics", () => s.shot(`screen-analytics-${tag}`, true));
+      await s.step("pulse", async () => {
+        await page.goto("/pulse");
+        await page.locator("[data-pulse-page]").waitFor();
+        await s.settle(1200);
+        await s.shot(`screen-pulse-${tag}`, true);
+      });
+      await s.step("focus", async () => {
+        await page.goto("/focus");
+        await s.settle(1400);
+        await s.shot(`screen-focus-${tag}`);
+      });
+      await s.step("another day", async () => {
+        const t = new Date();
+        t.setDate(t.getDate() + 1);
+        await page.goto(`/today?date=${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`);
+        await page.locator("[data-day-banner]").waitFor();
+        await s.settle(1600);
+        await s.shot(`screen-today-another-day-${tag}`, true);
+      });
+      await s.step("the bell", async () => {
+        await page.goto("/today");
+        await page.getByRole("button", { name: /^Inbox/ }).click();
+        await page.getByLabel("Pulse inbox").waitFor();
+        await s.settle(700);
+        await s.shot(`screen-inbox-popover-${tag}`);
       });
       await s.finish();
     });
@@ -580,7 +630,8 @@ test("video 09: Schedule, painting the week", async () => {
   });
   await s.step("tabs", async () => {
     await page.mouse.move(700, 130);
-    for (const r of ["Exams", "Deadlines", "Semester", "Week"] as const) {
+    // V3: the first tab is Calendar (Week | Month); finish on its Month view, then back to Week
+    for (const r of ["Exams", "Deadlines", "Semester", "Calendar", "Month", "Week"] as const) {
       await page.getByRole("radio", { name: r, exact: true }).click();
       await s.settle(1200);
     }

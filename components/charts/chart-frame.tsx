@@ -1,9 +1,11 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useId, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/ds/empty-state";
 import { Surface } from "@/components/ds/surface";
 import { cx } from "@/lib/cx";
+import { chart } from "@/lib/motion";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 
 /** The same numbers as the chart, as a table: for screen readers, for exact values, and as the tested form of every chart. */
@@ -41,6 +43,7 @@ export function ChartFrame({
   children: ReactNode;
 }) {
   const id = useId();
+  const animate = useMotionAllowed();
   const [asTable, setAsTable] = useState(false);
   return (
     <Surface as="section" level={2} radius="panel" aria-labelledby={`${id}-t`} data-chart={testId} className={cx("flex min-w-0 flex-col gap-3 p-4 sm:p-5", className)}>
@@ -94,7 +97,16 @@ export function ChartFrame({
         </div>
       ) : (
         <>
-          {children}
+          {/* The plot arrives by opacity and a small rise (compositor only). Recharts' own bar growth
+              animates each bar's size and path, which is layout and paint on every frame (MotionScore
+              D), so it is switched off in every chart: `isAnimationActive={false}`. */}
+          <motion.div
+            initial={animate ? { opacity: 0, y: 8 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: chart.enterMs / 1000, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
           {legend && legend.length > 0 && (
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted" aria-label="Legend">
               {legend.map((l) => (

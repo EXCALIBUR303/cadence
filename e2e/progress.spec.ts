@@ -1,9 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { fixClock, seedFreshSemester } from "./helpers";
 
 /** The Progress page, /progress, in the nav as Analytics (V3 task 11). */
-const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 async function seed(page: Page, hour = 12) {
   await fixClock(page, hour);
@@ -146,26 +144,3 @@ test("tablet: the two-up rows sit side by side", async ({ page }) => {
   const ys = await Promise.all(["weekly-activity", "consistency"].map(async (id) => (await chart(page, id).boundingBox())!.y));
   expect(Math.abs(ys[0] - ys[1])).toBeLessThan(4);
 });
-
-for (const hour of [12, 22]) {
-  test(`axe: Analytics, with data and with the tables shown, at ${hour}:00 (${hour === 12 ? "light" : "dark"})`, async ({ page }) => {
-    await seed(page, hour);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const run = async (label: string) => {
-      await page.evaluate(axeSource);
-      const found = await page.evaluate(async () => {
-        // @ts-expect-error injected above
-        const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
-        return r.violations
-          .map((v: { id: string; nodes: { html: string }[] }) => ({ id: v.id, nodes: v.nodes.filter((n) => !(v.id === "label-content-name-mismatch" && n.html.includes("data-pulse"))) })) // the Pulse's clipped digits (see a11y.spec.ts)
-          .filter((v: { nodes: unknown[] }) => v.nodes.length > 0)
-          .map((v: { id: string; nodes: { html: string }[] }) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 140)).join(" | ")}`);
-      });
-      expect(found, label).toEqual([]);
-    };
-    await run("charts");
-    const toggles = page.getByRole("button", { name: "Show as table" });
-    while ((await toggles.count()) > 0) await toggles.first().click();
-    await run("tables");
-  });
-}

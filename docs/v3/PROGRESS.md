@@ -393,3 +393,59 @@ The Today ledger's drawn checkbox stays 20 px; the button around it is 44 (its m
 **Checks**: typecheck, lint, production build, the new specs. Full `e2e:all` is run for this task because the shared controls changed on every screen.
 
 **Found by the full run, fixed.** `find` (phone) failed: with Study's top-bar buttons at 44 px on a 375 px phone, the PDF title was squeezed to 29 px (the spec wants it to keep its room). The bar's gaps are tighter on a phone now, the timer button is narrower there, and the small Pulse dot (next class) is left out of Study's phone bar (it has no room at 44 px beside the title; interrupts and held nudges still reach Study as before). `find`, `study` and `responsive-study` pass. Every other file passed (the usual harness browser kills on `blueprint`, `desk`, `gate`, `landings`, `orbit` and `today` cleared on their retries).
+
+
+## T15: Motion refinement (Sonnet 5.5, High). Done 2026-11-28
+
+**MotionScore, a runtime audit of every route** (`npx motionscore <url> --agent` with the system Chrome, on the production build, with the busy demo and a month of study; the methodology is the Motion+ `performance-audit` resource):
+
+| Route | Overall | Notes |
+|---|---|---|
+| Today | **S** (83) | |
+| Subjects | **S** (93) | |
+| Schedule, Week | **S** (92) | |
+| Schedule, Month | **S** (92) | |
+| Analytics | **A** (76 → **85**; desktop S, phone A) | fixed, see below |
+| Pulse | **S** (92) | |
+| Focus | **S** (92) | |
+| Study | **A** (92) | phone: pdf.js's text layer writes and reads in a frame (the viewer, left alone by the brief) |
+| Landing /welcome | A (85) | |
+| Gate | A (84) | |
+| Orbit | B (74) | budget says A; its A-tier ring turn and the dial's stroke draw (the same Instrument as Today) cost it |
+| Desk | B (43) | GSAP ink strokes and the title reveal thrash |
+| Blueprint | C (-145 → **-48**) | stroke drawing is the concept; improved, not fixed, see below |
+
+Every app route is S, except Analytics and Study at A, which meets "S where it is S now, A or better at worst". The one D on every route is the same element: `html`, animated by the browser's view transition (the route crossfade between pages), which is the V2 page-motion design and is skipped under reduced motion.
+
+**Fixed.**
+- **Analytics (B → A).** Recharts animated each bar's size and path (layout and paint every frame, D). Its own animation is off in every chart; each chart now arrives by opacity and a small rise (compositor only, 700 ms) in `ChartFrame`. As a side effect, full-page screenshots no longer restart the chart animations.
+- **Today's Now bookmark** moved along the Ribbon by `left` (D). It moves by `transform` now, from the track's measured width, so Today's one D is gone.
+- **Blueprint's grid** drew over a hundred lines with DrawSVG (frame thrashing, F). They now extend by `scale` from an explicit `svgOrigin` read from each line's attributes, so GSAP never measures them. Thrash fell from 198 to 88 patterns but Blueprint stays C: its outlines, dimension lines and typed numbers are stroke drawing and SplitText, which are the concept. Left as it is, as T6's note said; if Sid picks Blueprint, that is where the next work goes.
+- **Orbit, Desk**: not changed (above); both stay inside their design.
+
+**Engine ownership.** ESLint's `no-restricted-imports` passes and a grep finds GSAP only in `components/landing/**` (and its easing constants in `lib/motion.ts`), Three only in the Gate, Recharts only in `components/charts/**`. Two landing files use both GSAP and Motion (`desk-scene`, `blueprint-sheet`), on different elements (a pointer-parallax wrapper and an annotation panel), so no element has two engines.
+
+**Reduced-motion walkthrough** (`e2e/reduced-walk-{os,app}-{a,b}.spec.ts`, shared `reduced-lib.ts`): all 13 routes, twice (the OS asking for reduced motion, and Cadence's own switch alone). After the page settles, no CSS or Web Animations animation loops and none is still moving. Honest limit: `getAnimations()` sees CSS and WAAPI, not GSAP or Motion's JS-driven springs; those are covered by `useMotionAllowed` gating and `e2e/motion.spec.ts`.
+
+**The V2 hydration warning** (the sample-week section on `/welcome` and under every concept) is fixed. Found in a development build: Motion writes the server's transform with 4 decimals and the client's with full precision (`translateX(68.396px)` against `68.39602997303882px`), and the difference alone is a mismatch. The block transforms are rounded to a tenth (opacity to a hundredth), the same string either way. A dev-build console sweep of 15 routes is clean. `e2e/hydration.spec.ts` guards the landing pages in production; React checks style attributes only in development, so it cannot see that exact case (I confirmed that by undoing the fix and watching it still pass), and it says so. The dev-only seeding page also no longer seeds twice under React's double effect run (a Dexie "BulkError" on `/dev/pulse?demo=...`).
+
+**A mistake of mine, found and fixed.** T14's touch CSS went into `app/globals.css` inside the dark `:root` block (a string replace hit the first match of a comment), which still worked (CSS nesting) but broke 7 unit tests that parse that file. T14's gates did not include the unit tests. Moved to the top level; 505 unit tests pass.
+
+**Reference pack** (`docs/reference`, not committed: 114 MB of media): re-recorded all of it against the V3 app: the screen matrix (every screen, light and dark, desktop and phone) plus the new Month, another day, Analytics, Pulse, Focus and the bell; the landing, the Auto palette through the day, the tokens page, the closeups, and all 12 videos (video 09's tab step was updated for the Calendar tab). `build_reference.py` lists the new screens and `index.html` and `REFERENCE.md` are rebuilt.
+
+**Tests**: new `e2e/reduced-walk-*.spec.ts` (6 tests), `e2e/hydration.spec.ts` (5). Unit tests 505.
+
+## ★ Checkpoint 7 (after T15): end of Phase 3 (Sonnet 5.5, High). 2026-11-28
+
+**Full `npm run e2e:all`**: 38 spec files (the new ones: `calendar`, `pulse-inbox`, `responsive-{390,834,1024,1280,1440}`, `responsive-study`, `reduced-walk-*` ×4, `hydration`, `progress-axe`). Unit tests 505, typecheck, lint, contrast and the production build are clean. After the retries one file was left: `progress`. It had two real causes, both mine and both fixed:
+- The Analytics axe tests failed because each chart now arrives by a 700 ms fade (T15): axe read a half-faded axis label as low contrast. The spec waits the fade out. (As with the Pulse nudge before it, this is a test of contrast, not of a transition.)
+- The "⌘K finds Analytics" test is the old harness flake (a browser closed about 30 s into a file): the file had grown to 14 tests. The two axe tests now live in their own file, `progress-axe.spec.ts`; both files pass alone and together.
+The usual first-run failures on `blueprint`, `desk`, `gate`, `landings`, `orbit` and `today` (a browser closed mid-run) cleared on their retries, as at every checkpoint since ★1.
+
+**Phase 3 is complete: T1 to T15 and ★1 to ★7.** What was built, in one list: the V3 design system and the dark sidebar shell; the four landing concepts behind a dev gallery (Gate, Orbit, Blueprint, Desk); Today as bento tiles with a read-only day, the Now strip and the Focus tile; the shared focus timer and `/focus`; the analytics core, the Recharts charts and the Analytics page; the Pulse inbox (bell and `/pulse`); Schedule's Calendar (Week and Month); the responsive pass (44 px touch targets); and motion refinement.
+
+**Not done, by design.** The file-import workflow (laptop import, then pick subject and unit) was never built, as the brief says. Choosing the production landing page is Sid's decision and is a separate step.
+
+**Known and left**: Blueprint scores C and Desk and Orbit B on MotionScore (above); Study's phone score is limited by pdf.js's text layer (the viewer was out of scope). The `docs/reference` pack is on disk but not in git (114 MB of media).
+
+**Next (Sid's call):** Phase 4, refinement, on Sonnet 5.5 High, then Phase 5, the final audit, on Opus 5.5 High. Each starts only when Sid has switched the model and confirmed.

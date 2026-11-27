@@ -122,16 +122,21 @@ function Row({ label, day, isToday, progress, spread }: { label: string; day: nu
   );
 }
 
+const round = (n: number, to: number) => Math.round(n * to) / to;
+
 function Block({ b, index, progress, spread }: { b: WeekBlock; index: number; progress: MotionValue<number>; spread: number }) {
   const s = scatter(index);
   // each block settles in its own window of the scroll, a little after the one before
   const from = 0.06 + index * 0.025;
   const to = from + 0.42;
   const k = useTransform(progress, [from, to], [1, 0], { ease: (t) => 1 - (1 - t) ** 3 });
-  const x = useTransform(k, (v) => v * s.x * spread);
-  const y = useTransform(k, (v) => v * s.y * spread);
-  const rotate = useTransform(k, (v) => v * s.r);
-  const opacity = useTransform(k, (v) => 1 - v * 0.35);
+  // Rounded: Motion writes the server's styles with 4 decimals and the client's with full
+  // precision, and the difference alone is a hydration mismatch. Whole tenths are the same string
+  // both ways (and invisible: a tenth of a pixel, a tenth of a degree, a hundredth of opacity).
+  const x = useTransform(k, (v) => round(v * s.x * spread, 10));
+  const y = useTransform(k, (v) => round(v * s.y * spread, 10));
+  const rotate = useTransform(k, (v) => round(v * s.r, 10));
+  const opacity = useTransform(k, (v) => round(1 - v * 0.35, 100));
   const time = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
   return (
     <motion.div

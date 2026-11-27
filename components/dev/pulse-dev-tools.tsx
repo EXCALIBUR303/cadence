@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { useClock } from "@/lib/clock";
 import { addAlarmIn, addClassIn, addDeadlineIn, addExamIn, clearAll, ensureDemoBase, noonToday, seedStudyDemo, seedTodayDemo, type TodayDemoOptions } from "@/lib/dev/demo";
@@ -48,10 +48,14 @@ export function PulseDevTools() {
   const repos = () => getRepositories();
 
   // /dev/pulse?demo=busy&go=/today seeds the busy demo and moves on: lets an auditor with a fresh browser land on a populated screen
+  const seeded = useRef(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const demo = q.get("demo");
     if (demo !== "busy" && demo !== "study") return;
+    // React's development double-run of effects would seed twice (and Dexie reports duplicate keys)
+    if (seeded.current) return;
+    seeded.current = true;
     void (async () => {
       const noon = noonToday(Date.now());
       useClock.getState().setOffset(noon - Date.now());

@@ -224,6 +224,15 @@ export function TimelineStrip({
   const lanes = dayLanes(shown);
   const nowIn = showNow && g.contains(now);
   const nowFrac = g.frac(now);
+  // The Now bookmark moves by `transform` (compositor), so it needs the track's width in pixels.
+  const [trackEl, setTrackEl] = useState<HTMLDivElement | null>(null);
+  const [trackW, setTrackW] = useState(0);
+  useEffect(() => {
+    if (!trackEl) return;
+    const ro = new ResizeObserver(([e]) => setTrackW(e.contentRect.width));
+    ro.observe(trackEl);
+    return () => ro.disconnect();
+  }, [trackEl]);
 
   // On a phone the day is wider than the screen: it scrolls sideways and opens with Now centred.
   // Measure in Motion's read phase and scroll in its render phase, so this never interleaves a
@@ -270,7 +279,7 @@ export function TimelineStrip({
       onKeyDown={real ? onKeyDown : undefined}
     >
       <div className={`h-full px-5 ${hasTimetable ? "min-w-[760px] md:min-w-0" : ""}`}>
-      <div className="relative h-full">
+      <div ref={setTrackEl} className="relative h-full">
         {/* the ruled scale: hour labels, a baseline, a tick every 15 minutes */}
         <motion.div
           aria-hidden
@@ -357,13 +366,13 @@ export function TimelineStrip({
               );
             })}
 
-        {nowIn && (
+        {nowIn && trackW > 0 && (
           // the Now bookmark: a tab hanging from the top, a hairline down through the day; it springs to each new minute
           <motion.div
             aria-hidden
-            className="pointer-events-none absolute top-0 bottom-0 z-20 w-0"
+            className="pointer-events-none absolute left-0 top-0 bottom-0 z-20 w-0"
             initial={false}
-            animate={{ left: `${nowFrac * 100}%` }}
+            animate={{ x: nowFrac * trackW }}
             transition={allowed ? slide : { duration: 0 }}
           >
             <motion.span
