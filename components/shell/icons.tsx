@@ -123,3 +123,16 @@ export const StarIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 2.5c.6 4.6 2.9 6.9 9.5 9.5-6.6 2.6-8.9 4.9-9.5 9.5-.6-4.6-2.9-6.9-9.5-9.5 6.6-2.6 8.9-4.9 9.5-9.5z" />
   </svg>
 );
+
+export const BellIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+    <path d="M10 21a2 2 0 0 0 4 0" />
+  </svg>
+);
+
+export const NavPulseIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
+  </svg>
+);

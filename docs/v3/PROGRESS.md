@@ -321,3 +321,29 @@ Empty data shows an empty state in the frame, never zeros; no semester shows a n
 **Tests**: unit 484 (new: `studyTotalMs`, `bySoonestExam`, `studyTimeLabel`; the nav test now expects four destinations; the chord table has `a` and `f`). New `e2e/progress.spec.ts` (14): row order, nav and `G A`, ⌘K, numbers agree with Today, exam-date ordering and table link, bar click, tile hash link, empty states, no-semester state, phone and tablet layout, axe in light and dark. `shell` and `today` specs updated for the Analytics item and the dock's link count.
 
 **Checks**: typecheck, lint, 484 unit tests, contrast, OCR bundle, production build (includes `/progress`). Screenshots: `docs/v3/shots-t11-progress-{desktop-light,desktop-dark,tablet-light,phone-light}.png`.
+
+
+## T12: Bell, inbox, `/pulse` and the profile menu (Sonnet 5.5, High). Done 2026-11-28
+
+**One inbox, two places.** `components/pulse/pulse-inbox.tsx` renders the Pulse inbox as the bell's popover and as the `/pulse` page (A7). Its sections come from a pure function, `lib/pulse/inbox.ts` (`buildInbox`), over what the reminder engine already knows, so nothing is invented and an empty section is simply left out:
+- **Now**: the class in progress, reminders that have come due, and deadlines already past.
+- **Held during focus**: nudges kept back while a focus block runs (no Snooze or Skip until the break).
+- **Later today**: what is still to come today and has no reminder yet.
+- **Earlier** (the page only): today's classes that are over; skipped classes never appear.
+Each row names the subject, says what it is ("Due 13:40 · in 1 h 40 m", "In class until 13:00", "Was due 09:00"), and offers only real actions: Mark done (a deadline), Skipping (a class), Snooze 10m (a due reminder). The popover shows the first five and "Open the inbox".
+
+**The count.** The bell, the sidebar's Pulse item and the phone's More menu share one badge. It counts the items in Now and Held that are not in a seen list kept in this browser (`lib/pulse/seen.ts`, `localStorage`). Opening the popover, or being on `/pulse`, marks what is there as seen, and anything new afterwards (a reminder that comes due, a deadline added) counts again. First built as "since a time"; testing showed a new deadline's reminder window had opened before the last look, so it never counted. It tracks ids now. Nothing is counted until the stored list has been read, so the first paint shows no badge.
+
+**Navigation (A8).** The sidebar gets **Pulse** after Analytics (badge inline at full width, a corner dot on the icon rail). The phone's More menu gets Pulse with the badge. The dock stays at four destinations. `G P` opens it and ⌘K has "Pulse"; both are in the shortcuts sheet. The bell sits in the top bar between the theme button and Quick add, on phones too (wordmark, capsule, bell, +).
+
+**Profile menu.** Headed by the initial, the name and "Semester N" (one `useMe()` shared with the sidebar block). The items under it are unchanged.
+
+**Top bar.** It was already sticky; it now steps up to the level-3 shadow once the page has scrolled (`data-scrolled`), and `html` has `scroll-padding-top` so a focused control scrolled into view is never under it.
+
+**Moved to T13, on purpose.** The date stepper on Schedule ("moves the visible week or month"): the Schedule tabs today are the timetable editor, with no visible week to move. The stepper is built with the Calendar and its Week and Month views, where it will move something real, not before.
+
+**Found by testing, fixed.** A deadline due in 25 minutes is inside the final-30-minutes window, so it raises the interrupt sheet and covers the page; the specs use the 100-minute one, which is a nudge. The in-memory focus flag is lost on reload, so that test moves by link. The live countdown wrapped ("in" at a line end and the figures on the next); it is kept together now.
+
+**Tests**: unit 496 (new `tests/pulse-inbox.test.ts`, 12: sections, held, earlier, unseen by id, trim, labels; the chord table has `p`). New `e2e/pulse-inbox.spec.ts` (11): empty inbox, the count clearing on open and returning for a new reminder (and surviving a reload), popover to page and Mark done, `G P` and ⌘K, held during focus, keyboard order (bell, then Quick add; Escape returns to the bell), the profile head, the top-bar shadow and focus clearance, phone (bell, More, no sideways scroll, the popover inside the screen), axe in light and dark for the page and the open popover.
+
+**Checks**: typecheck, lint, unit tests, contrast, production build. Screenshots: `docs/v3/shots-t12-{pulse,bell}-*.png` (desktop light and dark, phone light and dark; the page also at tablet).

@@ -15,7 +15,7 @@ async function seed(page: Page, theme: "light" | "dark" = "light", withStudy = t
 
 const sidebar = (page: Page) => page.locator("aside[data-theme=dark]");
 
-test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subjects, Study, Schedule, Analytics", async ({ page }) => {
+test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subjects, Study, Schedule, Analytics, Pulse", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const theme of ["light", "dark"] as const) {
     await seed(page, theme);
@@ -26,7 +26,7 @@ test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subj
     const [r, g, b] = bg.match(/\d+/g)!.map(Number);
     expect(Math.max(r, g, b)).toBeLessThan(60);
     const nav = sidebar(page).getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Today", "Subjects", "Study", "Schedule", "Analytics"]);
+    await expect(nav.getByRole("link")).toHaveText(["Today", "Subjects", "Study", "Schedule", "Analytics", /^Pulse\d*\+?$/]);
     await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Semester 3")).toBeVisible();
   }

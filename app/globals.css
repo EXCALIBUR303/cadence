@@ -287,6 +287,8 @@
 
 /* ---- Base ----------------------------------------------------------------- */
 html {
+  /* the sticky top bar is about 4 rem tall: a focused control scrolled into view stays below it */
+  scroll-padding-top: 5.5rem;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -402,6 +404,13 @@ input[type="datetime-local"] {
 }
 .surface-l3 {
   background: var(--surface-1);
+  box-shadow: var(--shadow-l2);
+}
+.shell-header {
+  transition: box-shadow 0.18s ease;
+}
+/* level 3 once the page has scrolled under it (docs/v3 §6.1) */
+.shell-header[data-scrolled] {
   box-shadow: var(--shadow-l2);
 }
 .surface-l4 {

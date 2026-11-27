@@ -4,35 +4,42 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, type ReactNode } from "react";
-import { useLiveQuery } from "@/lib/repositories/react";
+import { UnseenBadge } from "@/components/pulse/bell";
+import { useMe } from "@/lib/me";
 import { isActive } from "@/lib/shell";
 import { useStudyLink } from "@/lib/study/use-study-link";
 import { useTransition } from "@/lib/use-transition";
 import { cx } from "@/lib/cx";
-import { NavAnalyticsIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon } from "./icons";
+import { NavAnalyticsIcon, NavPulseIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon } from "./icons";
 import { Wordmark } from "./wordmark";
 
-type Item = { key: string; href: string; label: string; Icon: typeof NavTodayIcon; active: boolean; title?: string };
+type Item = { key: string; href: string; label: string; Icon: typeof NavTodayIcon; active: boolean; title?: string; badge?: boolean };
 
 /**
  * The desktop and tablet navigation (docs/v3/ARCHITECTURE.md §6.1, A1). Always dark: the
  * `data-theme="dark"` subtree resolves the Lamplight tokens inside it, in either theme. 232 px
  * with labels from `xl` (1280), a 72 px icon rail from `md` (768); phones have the dock instead.
- * Items for pages that do not exist yet (Calendar, Analytics, Pulse) are added with those pages.
+ * An item for a page that does not exist yet (Calendar) is added with that page (A8). Pulse carries the inbox's unseen count.
  *
  * `hidden` (onboarding before its reveal, Study) slides it out and takes it out of the tab order,
  * but its space stays reserved so the page never shifts when it comes in.
  */
+/** The unseen count: a small corner badge on the icon rail, inline at the end of the row at full width. */
+function PulseBadge() {
+  return (
+    <span className="absolute right-1.5 top-1.5 xl:static xl:ml-auto">
+      <UnseenBadge />
+    </span>
+  );
+}
+
 export function Sidebar({ hidden, settings }: { hidden: boolean; settings: ReactNode }) {
   const pathname = usePathname();
   const study = useStudyLink();
   const spring = useTransition("snappy");
   const drop = useTransition("gentle");
   const id = useId();
-  const me = useLiveQuery(async (r) => {
-    const u = await r.users.current();
-    return u ? { name: u.name, semester: u.semester } : null;
-  }, [], { cacheKey: "sidebar-me" });
+  const me = useMe();
 
   const items: Item[] = [
     { key: "today", href: "/today", label: "Today", Icon: NavTodayIcon, active: isActive(pathname, "/today") },
@@ -47,6 +54,7 @@ export function Sidebar({ hidden, settings }: { hidden: boolean; settings: React
     },
     { key: "schedule", href: "/schedule", label: "Schedule", Icon: NavScheduleIcon, active: isActive(pathname, "/schedule") },
     { key: "analytics", href: "/progress", label: "Analytics", Icon: NavAnalyticsIcon, active: isActive(pathname, "/progress") },
+    { key: "pulse", href: "/pulse", label: "Pulse", Icon: NavPulseIcon, active: isActive(pathname, "/pulse"), badge: true },
   ];
 
   return (
@@ -87,6 +95,7 @@ export function Sidebar({ hidden, settings }: { hidden: boolean; settings: React
               )}
               <n.Icon width={20} height={20} />
               <span className="sr-only xl:not-sr-only">{n.label}</span>
+              {n.badge && <PulseBadge />}
             </Link>
           ))}
         </nav>

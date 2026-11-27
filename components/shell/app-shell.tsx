@@ -4,9 +4,11 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useId } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
+import { Bell, UnseenBadge } from "@/components/pulse/bell";
 import { Pulse } from "@/components/pulse/pulse";
 import { ReminderProvider } from "@/components/pulse/reminder-provider";
+import { useMe } from "@/lib/me";
 import { usePrefs, type ThemeMode } from "@/lib/prefs";
 import { formatClock } from "@/lib/schedule/format";
 import { NAV, isActive, isChromeHidden, useShell, type QuickAddKind } from "@/lib/shell";
@@ -19,7 +21,7 @@ import { QuickAddHost } from "./quick-add-host";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
-import { CheckIcon, GearIcon, MoreIcon, NavAnalyticsIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
+import { CheckIcon, GearIcon, MoreIcon, NavAnalyticsIcon, NavPulseIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
 import { Sidebar } from "./sidebar";
 import { Wordmark } from "./wordmark";
 import { useStudyLink } from "@/lib/study/use-study-link";
@@ -141,6 +143,7 @@ function SunSettings() {
 function Settings({ more = false }: { more?: boolean }) {
   const { mode, setMode, reducedMotion, setReducedMotion } = usePrefs();
   const study = useStudyLink();
+  const me = useMe();
   return (
     <Dropdown.Root>
       <Dropdown.Trigger
@@ -168,6 +171,18 @@ function Settings({ more = false }: { more?: boolean }) {
           collisionPadding={12}
           className={menu}
         >
+          {me && (
+            <Dropdown.Label data-profile-head className="flex items-center gap-3 px-3 py-2">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-pill border border-border-strong bg-surface-2 font-display text-base text-text">
+                {me.name?.[0]?.toUpperCase() ?? "·"}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-text">{me.name || "Your semester"}</span>
+                <span className="type-label block">Semester {me.semester}</span>
+              </span>
+            </Dropdown.Label>
+          )}
+          {me && <Dropdown.Separator className="my-1.5 h-px bg-border" />}
           {more && (
             <>
               <Dropdown.Item asChild className={menuItem}>
@@ -176,6 +191,15 @@ function Settings({ more = false }: { more?: boolean }) {
                     <NavStudyIcon width={15} height={15} />
                     {study.resumable ? "Study" : "Study: open a PDF"}
                   </span>
+                </Link>
+              </Dropdown.Item>
+              <Dropdown.Item asChild className={menuItem}>
+                <Link href="/pulse">
+                  <span className="flex items-center gap-2.5">
+                    <NavPulseIcon width={15} height={15} />
+                    Pulse
+                  </span>
+                  <UnseenBadge />
                 </Link>
               </Dropdown.Item>
               <Dropdown.Item className={menuItem} onSelect={() => useShell.getState().setPaletteOpen(true)}>
@@ -232,6 +256,18 @@ function Settings({ more = false }: { more?: boolean }) {
   );
 }
 
+/** True once the page has scrolled, so the sticky top bar can step up to level 3. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return scrolled;
+}
+
 /**
  * The shell (docs/v3/ARCHITECTURE.md §6.1): a dark sidebar on tablets and desktops, a top bar with
  * the live Pulse, search, theme and Quick add, and below `md` a bottom bar. The top bar's wordmark
@@ -243,6 +279,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const revealed = useShell((s) => s.chromeRevealed);
   const hidden = isChromeHidden(pathname, revealed);
   const drop = useTransition("gentle");
+  const scrolled = useScrolled();
   // The top bar keeps its space while hidden, so the page below never shifts when it drops in.
   const chrome = {
     initial: false as const,
@@ -266,7 +303,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
         <div className="flex min-w-0 flex-1 flex-col">
           {/* shell-header / shell-dock / shell-sidebar: named in globals.css so page transitions slide under them */}
-          <motion.header {...chrome} className="shell-header sticky top-0 z-30 border-b border-border bg-bg">
+          <motion.header {...chrome} data-scrolled={scrolled ? "" : undefined} className="shell-header sticky top-0 z-30 border-b border-border bg-bg">
             {/* One row at every width. Phones: wordmark · Pulse (fills the middle) · +. */}
             <div className="mx-auto grid max-w-[1240px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-8 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
               <div className="flex items-center gap-6">
@@ -304,6 +341,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="hidden md:contents">
                   <ThemeToggle />
                 </div>
+                <Bell />
                 <QuickAdd />
               </div>
             </div>

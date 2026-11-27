@@ -14,8 +14,8 @@ describe("shortcut guards", () => {
 import { CHORD_MS, nextChord } from "@/lib/shortcuts";
 
 describe("the go-to chords", () => {
-  it("G then T / S / C / A / F goes to Today / Subjects / Schedule / Analytics / Focus", () => {
-    for (const [key, to] of [["t", "/today"], ["s", "/subjects"], ["c", "/schedule"], ["a", "/progress"], ["f", "/focus"], ["T", "/today"]] as const) {
+  it("G then T / S / C / A / P / F goes to Today / Subjects / Schedule / Analytics / Pulse / Focus", () => {
+    for (const [key, to] of [["t", "/today"], ["s", "/subjects"], ["c", "/schedule"], ["a", "/progress"], ["p", "/pulse"], ["f", "/focus"], ["T", "/today"]] as const) {
       const armed = nextChord(null, "g", 1000);
       expect(armed).toEqual({ armedAt: 1000 });
       expect(nextChord(armed.armedAt, key, 1000 + CHORD_MS)).toEqual({ armedAt: null, go: to });
