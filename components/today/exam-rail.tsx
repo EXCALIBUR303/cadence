@@ -20,7 +20,7 @@ function ExamCard({ exam, now }: { exam: RailExam; now: number }) {
     <Linked subjectId={exam.subjectId} color={exam.color} source="ledger" className="-mx-3 rounded-card">
     <Link
       href="/subjects"
-      className="flex flex-col gap-3 rounded-card px-3 py-3 transition-colors hover:bg-surface-2"
+      className="flex flex-col gap-3 rounded-card px-3 py-3 transition-colors hover:bg-surface-2 pointer-coarse:min-h-11"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
@@ -46,7 +46,7 @@ function ExamRow({ exam, now }: { exam: RailExam; now: number }) {
     <Linked subjectId={exam.subjectId} color={exam.color} source="ledger" className="rounded-card">
     <Link
       href="/subjects"
-      className="flex items-center justify-between gap-3 rounded-card px-3 py-2.5 text-sm transition-colors hover:bg-surface-2"
+      className="flex items-center justify-between gap-3 rounded-card px-3 py-2.5 text-sm transition-colors hover:bg-surface-2 pointer-coarse:min-h-11"
     >
       <span className="flex min-w-0 items-center gap-2.5">
         <span className="size-2 shrink-0 rounded-pill" style={{ background: exam.color }} aria-hidden />
@@ -81,7 +81,7 @@ export function ExamRail({ exams, now, hasAny }: { exams: RailExam[]; now: numbe
             · <RollingNumber value={exams.length} />
           </span>
         </h2>
-        <Link href="/schedule" className="text-xs text-text-faint transition-colors hover:text-text">
+        <Link href="/schedule" className="relative text-xs text-text-faint transition-colors hover:text-text pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
           View all →
         </Link>
       </div>
@@ -118,7 +118,7 @@ export function ExamRail({ exams, now, hasAny }: { exams: RailExam[]; now: numbe
                 type="button"
                 onClick={() => setLater((v) => !v)}
                 aria-expanded={later}
-                className="flex items-center justify-between rounded-card px-3 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-1 hover:text-text"
+                className="flex items-center justify-between rounded-card px-3 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-1 hover:text-text pointer-coarse:min-h-11"
               >
                 <span>Later · {far.length}</span>
                 <motion.span animate={{ rotate: later ? 90 : 0 }} transition={spring} className="inline-flex">

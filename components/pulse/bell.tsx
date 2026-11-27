@@ -26,7 +26,7 @@ export function Bell() {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={unseen > 0 ? `Inbox, ${unseen} new` : "Inbox"}
-        className="relative grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        className="hit relative grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
       >
         <BellIcon />
         {unseen > 0 && (

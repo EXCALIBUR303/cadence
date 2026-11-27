@@ -35,11 +35,11 @@ function SyllabusPicker({ exam, groups }: { exam: Exam; groups: MaterialGroup[] 
       ) : (
         <fieldset className="flex flex-col gap-1.5">
           <legend className="sr-only">Syllabus for {exam.title}</legend>
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm pointer-coarse:min-h-11">
             <input type="radio" name={`syl-${exam.id}`} checked={whole} onChange={() => set([])} className="accent-[var(--accent)]" />
             Whole subject
           </label>
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm pointer-coarse:min-h-11">
             <input
               type="radio"
               name={`syl-${exam.id}`}
@@ -56,7 +56,7 @@ function SyllabusPicker({ exam, groups }: { exam: Exam; groups: MaterialGroup[] 
                 const onlyOne = on && chosen.size === 1;
                 return (
                   <li key={g.id}>
-                    <label className={`flex items-center gap-2.5 text-sm ${onlyOne ? "opacity-60" : "cursor-pointer"}`}>
+                    <label className={`flex items-center gap-2.5 text-sm pointer-coarse:min-h-11 ${onlyOne ? "opacity-60" : "cursor-pointer"}`}>
                       <input
                         type="checkbox"
                         checked={on}

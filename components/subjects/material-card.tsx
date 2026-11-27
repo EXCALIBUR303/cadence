@@ -135,7 +135,7 @@ export function MaterialCardView({
           onClick={() => actions?.onCycleRevision(material.id, nextRevisionState(material.revisionState))}
           disabled={!actions}
           aria-label={`Revision: ${REVISION_LABEL[material.revisionState]}. Click to change`}
-          className="inline-flex items-center gap-2 rounded-pill border border-border px-2.5 py-1 text-xs transition-colors hover:bg-surface-3"
+          className="relative inline-flex items-center gap-2 rounded-pill border border-border px-2.5 py-1 text-xs transition-colors hover:bg-surface-3 pointer-coarse:min-h-11"
           style={{ color: st.text }}
         >
           <span className="size-2 rounded-pill" style={{ background: st.dot }} aria-hidden />
@@ -146,7 +146,7 @@ export function MaterialCardView({
           <Dropdown.Root onOpenChange={(o) => !o && setConfirmDelete(false)}>
             <Dropdown.Trigger
               aria-label={`More for ${material.title}`}
-              className="grid size-7 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-3 hover:text-text"
+              className="relative grid size-7 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-3 hover:text-text pointer-coarse:size-11"
             >
               <span aria-hidden>⋯</span>
             </Dropdown.Trigger>
@@ -231,7 +231,7 @@ export function SortableMaterialCard({
         {...attributes}
         {...(keyboardOnly as object)}
         aria-label={`Move ${material.title}. Press space to pick up, arrow keys to move, space to drop`}
-        className="absolute right-4 top-4 grid size-7 place-items-center rounded-pill bg-bg/80 text-text-muted opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+        className="absolute right-4 top-4 grid size-7 pointer-coarse:size-11 place-items-center rounded-pill bg-bg/80 text-text-muted opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         style={{ cursor: "grab" }}
       >
         <span aria-hidden>⠿</span>

@@ -83,7 +83,7 @@ function QuickAdd() {
     <Dropdown.Root open={open} onOpenChange={setOpen}>
       <Dropdown.Trigger
         aria-label="Quick add"
-        className="grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        className="hit relative grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
       >
         <PlusIcon />
       </Dropdown.Trigger>
@@ -152,7 +152,7 @@ function Settings({ more = false }: { more?: boolean }) {
         className={
           more
             ? "relative flex min-h-11 flex-col items-center gap-0.5 rounded-pill px-5 py-1 text-xs text-text-muted transition-colors hover:text-text"
-            : "grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            : "hit relative grid size-9 shrink-0 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
         }
       >
         {more ? (
@@ -349,7 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setPaletteOpen(true)}
                   aria-label="Open command palette"
-                  className="hidden size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted md:grid lg:hidden"
+                  className="hit relative hidden size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted md:grid lg:hidden"
                 >
                   <SearchIcon />
                 </button>

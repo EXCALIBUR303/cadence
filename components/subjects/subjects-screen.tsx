@@ -85,7 +85,7 @@ function SortableSubjectCard({ info, index }: { info: CardInfo; index: number })
               {...attributes}
               {...listeners}
               aria-label={`Move ${info.subject.name}. Press space to pick up, arrow keys to move, space to drop`}
-              className="absolute bottom-3 right-3 grid size-7 cursor-grab place-items-center rounded-pill text-text-faint opacity-0 transition-opacity hover:bg-surface-3 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              className="absolute bottom-3 right-3 grid size-7 pointer-coarse:size-11 cursor-grab place-items-center rounded-pill text-text-faint opacity-0 transition-opacity hover:bg-surface-3 hover:text-text focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             >
               <span aria-hidden>⠿</span>
             </button>

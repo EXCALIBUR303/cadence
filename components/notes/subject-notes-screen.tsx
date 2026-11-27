@@ -137,7 +137,7 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
 
   return (
     <div className="flex flex-col gap-8">
-      <Link href={subjectHref(subject.id)} className="w-fit text-sm text-text-muted transition-colors hover:text-text">
+      <Link href={subjectHref(subject.id)} className="hit relative w-fit text-sm text-text-muted transition-colors hover:text-text">
         ← {subject.name}
       </Link>
 
@@ -189,7 +189,7 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
                     <button
                       type="button"
                       onClick={() => open(m.id)}
-                      className="min-w-0 text-left text-sm font-medium transition-colors hover:text-accent"
+                      className="min-w-0 text-left text-sm font-medium transition-colors hover:text-accent pointer-coarse:min-h-11"
                       aria-label={`Open ${m.title}${m.lastPage > 1 ? ` at page ${m.lastPage}` : ""}`}
                     >
                       <span className="line-clamp-2">{m.title}</span>
@@ -203,7 +203,7 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
                         type="button"
                         onClick={() => open(m.id, p)}
                         aria-label={`p.${p} of ${m.title}, open in Study Mode`}
-                        className="tabular rounded-pill border border-border-strong bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent transition-colors hover:border-accent"
+                        className="relative tabular rounded-pill pointer-coarse:min-h-11 border border-border-strong bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent transition-colors hover:border-accent"
                       >
                         p.{p}
                       </button>
@@ -212,7 +212,7 @@ function Notes({ subject, pdfs, note }: { subject: Subject; pdfs: Material[]; no
                       type="button"
                       onClick={() => editor.current?.insertAnchor(m.lastPage || 1, { materialId: m.id, title: m.title })}
                       aria-label={`Link p.${m.lastPage || 1} of ${m.title} at the cursor`}
-                      className="ml-auto inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                      className="relative ml-auto inline-flex items-center gap-1 rounded-pill pointer-coarse:min-h-11 px-2 py-0.5 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
                     >
                       <PlusIcon width={12} height={12} />
                       Link p.{m.lastPage || 1}

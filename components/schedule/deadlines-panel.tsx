@@ -31,9 +31,9 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
           checked={d.done}
           onChange={(e) => void getRepositories().deadlines.setDone(d.id, e.target.checked)}
           aria-label={`${d.done ? "Mark not done" : "Mark done"}: ${d.title}`}
-          className="size-5 shrink-0 accent-[var(--accent)]"
+          className="hit relative size-5 shrink-0 accent-[var(--accent)]"
         />
-        <button type="button" onClick={() => setEditing({ mode: "edit", deadline: d })} aria-label={`Edit ${d.title}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left">
+        <button type="button" onClick={() => setEditing({ mode: "edit", deadline: d })} aria-label={`Edit ${d.title}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left pointer-coarse:min-h-11">
           <span className="size-2 shrink-0 rounded-pill" style={{ background: subject ? `var(--${subject.color})` : "var(--text-faint)" }} aria-hidden />
           <span className="min-w-0 flex-1">
             <span className={`block truncate text-sm ${d.done ? "text-text-faint line-through" : "font-medium"}`}>{d.title}</span>

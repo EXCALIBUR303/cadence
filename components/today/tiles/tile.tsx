@@ -33,7 +33,7 @@ export function Tile({
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="type-label">{title}</h2>
         {action && (
-          <Link href={action.href} className="relative z-10 shrink-0 text-xs text-text-faint transition-colors hover:text-text">
+          <Link href={action.href} className="relative z-10 shrink-0 text-xs text-text-faint transition-colors hover:text-text pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
             {action.label}
           </Link>
         )}
@@ -50,7 +50,7 @@ export function TileEmpty({ children, action }: { children: ReactNode; action?: 
     <div className="flex flex-1 flex-col items-start justify-center gap-2 text-sm text-text-muted">
       <p>{children}</p>
       {action && (
-        <Link href={action.href} className="relative z-10 text-xs text-accent underline-offset-4 hover:underline">
+        <Link href={action.href} className="relative z-10 text-xs text-accent underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
           {action.label}
         </Link>
       )}

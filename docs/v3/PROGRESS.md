@@ -370,3 +370,26 @@ Each row names the subject, says what it is ("Due 13:40 · in 1 h 40 m", "In cla
 **Pictures** (`docs/v3/cp6/index.html`, 49 PNGs): Today, a read-only day, Subjects, a subject, Schedule in Week, Month and Exams, Analytics, Pulse and Focus at desktop (light and dark), tablet (light) and phone (light and dark), on the busy demo with a month of study. The capture logs any page that scrolls sideways: none did. One frame is missing (Focus, phone, dark: the harness killed the browser). Study is not in this set (see `docs/v3/cp1`).
 
 **Full `npm run e2e:all`**: 32 spec files. After the retries two files were left: `progress` (⌘K finds Analytics, passes alone: a harness browser kill) and `palettes` (dusk). The second was the old Pulse flake, now properly fixed: the Pulse's 6-second nudge fades its buttons, and axe read a half-faded Dismiss button as low contrast (it failed twice in a row here). The spec now waits out the nudge before auditing (only when one is showing, so the file stays short enough to avoid the harness's browser kills). Palettes then passed four of four, three runs in a row. No product defect in this checkpoint.
+
+
+## T14: Responsive pass (Sonnet 5.5, High). Done 2026-11-28
+
+**What was checked.** Every route (Today, another day, Subjects, a subject, its notes, Schedule in Week, Month, Exams, Deadlines and Semester, Analytics, Pulse, Focus, and Study) at **390, 834, 1024, 1280 and 1440 px**. A discovery sweep (`e2e-shots/t14-sweep.spec.ts`) first listed the problems; the result is the permanent specs below.
+
+**Sideways scroll: none, at any width, on any route** (the bar was met before this task and stays met; the sweep found nothing to fix there). The Analytics charts fit the screen at every width.
+
+**Touch targets were the real work.** On touch widths (390 and 834) the sweep found 28 to 37 px controls almost everywhere: the top bar's buttons, the Pulse capsule, the segmented controls, Today's tiles and rows, the subject page's unit and material controls, the notes page, the schedule's checkboxes and rows, and Study's top bar. Every control is now 44 px in both directions on a coarse pointer, by one of three means, none of which changes the desktop:
+- **A real minimum on touch** (`pointer-coarse:min-h-11`, `pointer-coarse:size-11`): for rows, chips, tabs and anything that sits in a card or list where an invisible hit area would be clipped or overlapped by a neighbour.
+- **An invisible 44 px hit area** (`.hit` in `globals.css`, coarse only): for a small icon button or link that should keep its drawn size (the wordmark, the Pulse capsule, the bell, Quick add, the theme toggle, back links, "Mark done" ticks on deadline rows).
+- **Form fields** (text, select, textarea): one global rule makes them 44 px tall on touch.
+The Today ledger's drawn checkbox stays 20 px; the button around it is 44 (its margin pulls it back, so rows keep their height).
+
+**Two named exceptions.** The unit ticks on the exam card share one row's width, so at the narrowest they are 24 px wide and 44 px tall (the check allows a 22 px minimum width for exactly those). The dial's clock-face arcs on tablet are small drawn shapes; the same classes are listed, with their times, in the Ribbon below (full-size rows), so they are left as they are.
+
+**How it is measured.** The probe looks at what a finger would land on: it walks outward from a control's centre until another element is under the point, so a padded hit area counts and a clipped one does not (that is how the first pass found hit areas that a card's `overflow: hidden` was cutting off, and why those got real sizes instead).
+
+**Tests**: new `e2e/responsive-{390,834,1024,1280,1440}.spec.ts` (three short parts each, sharing `e2e/responsive-lib.ts`: no sideways scroll on every route, the charts fit, and on touch widths no control under 44 px), and `e2e/responsive-study.spec.ts` (Study's chrome at 390 and 834). Each file is short on purpose: this environment closes a browser about 30 s into a file. No unit tests change.
+
+**Checks**: typecheck, lint, production build, the new specs. Full `e2e:all` is run for this task because the shared controls changed on every screen.
+
+**Found by the full run, fixed.** `find` (phone) failed: with Study's top-bar buttons at 44 px on a 375 px phone, the PDF title was squeezed to 29 px (the spec wants it to keep its room). The bar's gaps are tighter on a phone now, the timer button is narrower there, and the small Pulse dot (next class) is left out of Study's phone bar (it has no room at 44 px beside the title; interrupts and held nudges still reach Study as before). `find`, `study` and `responsive-study` pass. Every other file passed (the usual harness browser kills on `blueprint`, `desk`, `gate`, `landings`, `orbit` and `today` cleared on their retries).

@@ -77,7 +77,7 @@ export function SubjectScreen() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Link href="/subjects" className="w-fit text-sm text-text-muted transition-colors hover:text-text">
+      <Link href="/subjects" className="hit relative w-fit text-sm text-text-muted transition-colors hover:text-text">
         ← Subjects
       </Link>
 

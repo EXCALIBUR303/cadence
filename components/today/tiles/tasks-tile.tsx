@@ -98,7 +98,7 @@ export function TasksTile({
                   )}
                   <span className={`flex min-w-0 flex-1 flex-col text-sm transition-opacity ${done ? "opacity-50" : ""}`}>
                     {r.href && !readOnly ? (
-                      <Link href={r.href} className={`truncate hover:underline ${done ? "line-through" : ""}`}>{r.title}</Link>
+                      <Link href={r.href} className={`truncate hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center ${done ? "line-through" : ""}`}>{r.title}</Link>
                     ) : (
                       <span className={`truncate ${done ? "line-through" : ""}`}>{r.title}</span>
                     )}

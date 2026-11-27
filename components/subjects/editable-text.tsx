@@ -51,7 +51,7 @@ export function EditableText({
           setEditing(true);
         }}
         aria-label={`${label}: ${value}. Edit`}
-        className={`group/edit inline-flex max-w-full items-start gap-2 rounded-chip text-left ${className}`}
+        className={`group/edit inline-flex max-w-full items-start gap-2 rounded-chip text-left pointer-coarse:min-h-11 pointer-coarse:items-center ${className}`}
       >
         {transitionName ? (
           // a shared element: the same title on a card or Today row flies into this one

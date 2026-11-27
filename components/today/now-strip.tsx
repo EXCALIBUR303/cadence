@@ -71,7 +71,7 @@ export function NowStrip({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="tabular font-display text-2xl leading-none" data-now-time>{viewing ? format(now, "EEE d MMM") : formatClock(now)}</span>
         {next || viewing ? (
-          <a href="#ribbon" className="truncate pt-1 text-xs text-text-muted underline-offset-4 hover:underline" data-now-next>{line}</a>
+          <a href="#ribbon" className="truncate pt-1 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center pointer-coarse:pt-0 text-xs text-text-muted underline-offset-4 hover:underline" data-now-next>{line}</a>
         ) : (
           <span className="truncate pt-1 text-xs text-text-muted" data-now-next>{line}</span>
         )}

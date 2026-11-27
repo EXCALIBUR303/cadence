@@ -306,7 +306,7 @@ export function WeekEditor({ data, now, weekStart, selected }: { data: ScheduleD
         {rotating && (
           <Segmented label="Show weeks" options={["all", "A", "B"] as const} value={view} onChange={setView} format={(v) => (v === "all" ? "All weeks" : `Week ${v}`)} />
         )}
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-muted">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-muted pointer-coarse:min-h-11">
           <input type="checkbox" checked={showSunday} onChange={(e) => setShowSunday(e.target.checked)} className="size-4 accent-[var(--accent)]" />
           Sunday
         </label>
@@ -332,7 +332,7 @@ export function WeekEditor({ data, now, weekStart, selected }: { data: ScheduleD
             </button>
           ) : (
             <>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-muted">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-muted pointer-coarse:min-h-11">
                 <input type="checkbox" checked={traceOn} onChange={(e) => { setTraceOn(e.target.checked); if (!e.target.checked) setAligning(false); }} className="size-4 accent-[var(--accent)]" />
                 Photo
               </label>

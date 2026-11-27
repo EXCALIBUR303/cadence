@@ -66,7 +66,7 @@ export function OverviewTile({ slices, span }: { slices: OverviewSlice[]; span?:
             return (
               <li key={s.subjectId ?? "others"} data-slice={s.subjectId ?? "others"}>
                 {s.subjectId ? (
-                  <Link href={subjectHref(s.subjectId)} className="relative z-10 flex items-center gap-2 rounded-chip px-1 py-0.5 transition-colors hover:bg-surface-2">{body}</Link>
+                  <Link href={subjectHref(s.subjectId)} className="relative z-10 flex items-center gap-2 rounded-chip px-1 py-0.5 transition-colors hover:bg-surface-2 pointer-coarse:min-h-11">{body}</Link>
                 ) : (
                   <span className="flex items-center gap-2 px-1 py-0.5">{body}</span>
                 )}

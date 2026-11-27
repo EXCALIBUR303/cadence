@@ -87,7 +87,7 @@ export function DeadlineList({
         <h2 id="deadlines-heading" className="font-mono text-xs uppercase tracking-widest text-text-faint">
           Deadlines <span className="tabular text-text-muted">· <RollingNumber value={counts.All} /></span>
         </h2>
-        <Link href="/schedule" className="text-xs text-text-faint transition-colors hover:text-text">
+        <Link href="/schedule" className="relative text-xs text-text-faint transition-colors hover:text-text pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
           View all →
         </Link>
       </div>
@@ -102,7 +102,7 @@ export function DeadlineList({
         <div className="flex items-center justify-between gap-3 rounded-card px-3 py-2 text-sm text-text-muted">
           <span>{EMPTY[filter]}</span>
           {filter === "All" && (
-            <Link href="/schedule" className="shrink-0 text-xs text-text-faint transition-colors hover:text-text">
+            <Link href="/schedule" className="relative shrink-0 text-xs text-text-faint transition-colors hover:text-text pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
               Add one
             </Link>
           )}
@@ -128,7 +128,7 @@ export function DeadlineList({
                     <DeadlineDetailPopover row={r} onEdit={(id) => useShell.getState().setEditDeadline(id)}>
                       <button
                         type="button"
-                        className={`flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left transition-opacity ${done ? "opacity-50" : ""}`}
+                        className={`flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left transition-opacity pointer-coarse:min-h-11 ${done ? "opacity-50" : ""}`}
                       >
                         <span className="flex min-w-0 flex-1 flex-col text-sm">
                           <span className={`truncate ${done ? "line-through" : ""}`}>{r.title}</span>
@@ -166,7 +166,7 @@ export function DeadlineList({
                 onUndo(undo.id);
                 setUndo(null);
               }}
-              className="shrink-0 rounded-pill px-3 py-1 text-xs text-accent transition-colors hover:bg-accent-soft"
+              className="shrink-0 rounded-pill px-3 py-1 text-xs text-accent transition-colors hover:bg-accent-soft pointer-coarse:min-h-11"
             >
               Undo
             </button>

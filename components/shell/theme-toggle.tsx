@@ -33,7 +33,7 @@ export function ThemeToggle() {
             data-theme-toggle=""
             onClick={toggle}
             aria-label={copy.label}
-            className="grid size-9 place-items-center overflow-hidden rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            className="hit relative grid size-9 place-items-center rounded-pill border border-border bg-surface-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.span

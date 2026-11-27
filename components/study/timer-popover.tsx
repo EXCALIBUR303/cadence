@@ -27,7 +27,7 @@ export function TimerPopover({ timer, now, actions }: { timer: FocusTimer; now: 
           type="button"
           aria-label={label}
           data-focus-timer={phase}
-          className="tabular inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-border px-3 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          className="tabular inline-flex h-9 shrink-0 items-center gap-2 rounded-pill border border-border px-3 pointer-coarse:h-11 pointer-coarse:px-2 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
           style={phase === "focus" ? { color: "var(--text)" } : undefined}
         >
           <span className="size-1.5 rounded-pill" style={{ background: dot }} aria-hidden />

@@ -46,7 +46,7 @@ export function NextClassTile({ next, hasTimetable, viewing, span }: { next?: Ne
           {next.end ? `${formatClock(next.start)} – ${formatClock(next.end)}` : `${format(next.start, "EEE")} ${formatClock(next.start)}`}
           {next.room ? ` · ${next.room}` : ""}
         </p>
-        <Link href={subjectHref(next.subjectId)} aria-label={`Open ${next.title}`} className="mt-1 grid size-9 place-items-center rounded-pill border border-border-strong text-text-muted transition-colors hover:bg-surface-2 hover:text-text">
+        <Link href={subjectHref(next.subjectId)} aria-label={`Open ${next.title}`} className="hit relative mt-1 grid size-9 place-items-center rounded-pill border border-border-strong text-text-muted transition-colors hover:bg-surface-2 hover:text-text">
           <ArrowIcon />
         </Link>
       </div>

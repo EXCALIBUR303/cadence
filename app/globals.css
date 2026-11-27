@@ -69,7 +69,32 @@
   --shadow-l3: 0 16px 48px -16px rgb(0 0 0 / 0.65);
   --blur-l3: 16px;
 
-  /* ---- V3 surfaces (docs/v3/ARCHITECTURE.md §1) ------------------------------------------------
+  /* ---- Touch (docs/v3 §1.6) ----------------------------------------------------------------
+   A control that is drawn smaller than 44 px keeps its look and gets a 44 px hit area on touch
+   screens: an invisible square centred on it, no bigger than the gap to its neighbours allows.
+   Use on small buttons and links that do not already grow with `pointer-coarse:` sizes. The
+   element must be positioned (add `relative` unless it is already absolute or fixed) and needs no
+   ::after of its own. */
+@media (pointer: coarse) {
+  .hit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (pointer: coarse) {
+  /* text fields, selects and the rows that open an editor: 44 px tall on touch */
+  :where(main, [role="dialog"]) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), select, textarea) {
+    min-height: 44px;
+  }
+}
+
+/* ---- V3 surfaces (docs/v3/ARCHITECTURE.md §1) ------------------------------------------------
      Five levels: 0 well (sunken), 1 desk (--bg), 2 paper (--surface-1 + --shadow-l1), 3 lifted
      (--shadow-l2), 4 floating (--surface-3 / --surface-4 + --shadow-l3). The two new surfaces are
      derived from the sun-driven ones, so they follow the Auto palette with no change to skyCore;

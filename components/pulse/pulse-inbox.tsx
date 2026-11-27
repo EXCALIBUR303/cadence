@@ -36,7 +36,7 @@ function Row({ item, compact }: { item: InboxItem; compact: boolean }) {
   const { now, subjects, snooze, skipClass } = useReminderFeed();
   const color = item.subjectId && subjects[item.subjectId] ? `var(--${subjects[item.subjectId].color})` : TONE[item.tone];
   const title = item.subjectId ? (
-    <Link href={subjectHref(item.subjectId)} className="rounded-chip font-medium underline-offset-4 hover:underline focus-visible:underline">
+    <Link href={subjectHref(item.subjectId)} className="hit relative rounded-chip font-medium underline-offset-4 hover:underline focus-visible:underline">
       {item.title}
     </Link>
   ) : (

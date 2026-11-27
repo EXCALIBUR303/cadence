@@ -42,7 +42,7 @@ export function PulseDot({ onOpenChange }: { onOpenChange?: (open: boolean) => v
         aria-expanded={open}
         aria-label={!ready ? "Loading schedule" : next ? `Next: ${next.title} in ${untilLabel(next.at, now)}` : "Nothing coming up"}
         onClick={() => set(!open)}
-        className="grid size-9 place-items-center rounded-pill hover:bg-surface-2"
+        className="grid size-9 place-items-center rounded-pill hover:bg-surface-2 pointer-coarse:size-11"
       >
         <Ring color={color} fraction={ring ? ring.ringFraction : 1} idle={!next} />
       </button>

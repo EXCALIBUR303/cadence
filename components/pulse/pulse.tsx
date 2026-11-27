@@ -103,7 +103,7 @@ export function Pulse() {
           aria-label={label}
           aria-expanded={glanceOpen || !!nudge}
           onClick={() => setPinned((p) => !p)}
-          className="flex max-w-full items-center gap-1.5 whitespace-nowrap border border-border-strong px-2.5 py-1.5 text-sm sm:gap-2 sm:px-3 md:gap-2.5 md:px-4 md:py-2"
+          className="hit relative flex max-w-full items-center gap-1.5 whitespace-nowrap border border-border-strong px-2.5 py-1.5 text-sm sm:gap-2 sm:px-3 md:gap-2.5 md:px-4 md:py-2"
           style={{
             borderRadius: 999,
             background: "var(--surface-3)",

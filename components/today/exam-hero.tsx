@@ -119,13 +119,13 @@ export function ExamHero({
         </p>
         {n > 1 && (
           <div className="flex items-center gap-1 text-xs text-text-muted">
-            <button type="button" aria-label="Previous exam" onClick={() => step(-1)} className="grid size-7 place-items-center rounded-pill transition-colors hover:bg-surface-2 hover:text-text">
+            <button type="button" aria-label="Previous exam" onClick={() => step(-1)} className="hit relative grid size-7 place-items-center rounded-pill transition-colors hover:bg-surface-2 hover:text-text">
               <span aria-hidden>‹</span>
             </button>
             <span className="tabular" aria-live="polite">
               {Math.min(index, n - 1) + 1} of {n}
             </span>
-            <button type="button" aria-label="Next exam" onClick={() => step(1)} className="grid size-7 place-items-center rounded-pill transition-colors hover:bg-surface-2 hover:text-text">
+            <button type="button" aria-label="Next exam" onClick={() => step(1)} className="hit relative grid size-7 place-items-center rounded-pill transition-colors hover:bg-surface-2 hover:text-text">
               <span aria-hidden>›</span>
             </button>
           </div>

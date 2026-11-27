@@ -27,7 +27,7 @@ export function UnitTicks({ exam, enter = false }: { exam: RailExam; enter?: boo
                   <Link
                     href={`${subjectHref(exam.subjectId)}#${unitAnchor(u.groupId)}`}
                     aria-label={`${u.name}: ${u.revised} of ${u.total} ${u.total === 1 ? "PDF" : "PDFs"} revised`}
-                    className="group block rounded-chip py-2.5 outline-offset-0"
+                    className="group block rounded-chip py-2.5 outline-offset-0 pointer-coarse:py-[18px]"
                   >
                     <span className="relative block h-2 overflow-hidden rounded-pill bg-surface-3 transition-[height] duration-150 group-hover:h-2.5 group-focus-visible:h-2.5">
                       <motion.span

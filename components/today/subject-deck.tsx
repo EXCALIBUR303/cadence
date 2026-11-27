@@ -157,7 +157,7 @@ function RegisterRow({
               aria-controls={panelId}
               aria-label={open ? `Collapse ${s.name}` : `Expand ${s.name}`}
               onClick={() => onOpenChange(!open)}
-              className="relative z-10 grid size-8 shrink-0 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-3 hover:text-text"
+              className="relative z-10 grid size-8 shrink-0 pointer-coarse:size-11 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-3 hover:text-text"
             >
               <motion.span animate={{ rotate: open ? 90 : 0 }} transition={settle} className="inline-flex transition-transform group-hover/row:translate-x-0.5">
                 <ArrowIcon width={15} height={15} />
@@ -177,7 +177,7 @@ function RegisterRow({
           )}
           {s.units.length === 0 && s.coverage === null && !readOnly && (
             <p className="relative pb-3.5 pl-5 pr-4 text-xs text-text-faint" data-register-empty>
-              No materials yet. <button type="button" onClick={() => useShell.getState().setQuickAdd("upload")} className="relative z-10 text-accent underline-offset-4 hover:underline">Add PDFs</button>
+              No materials yet. <button type="button" onClick={() => useShell.getState().setQuickAdd("upload")} className="relative z-10 text-accent underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">Add PDFs</button>
             </p>
           )}
           <div className="absolute inset-x-0 bottom-0 h-[2px] bg-border" aria-hidden>
@@ -194,8 +194,8 @@ function RegisterRow({
 
       {!readOnly && (
         <div className="absolute -top-3 right-3 z-10 hidden items-center gap-1 text-xs group-focus-within/row:flex group-hover/row:flex pointer-coarse:hidden" data-register-actions>
-          <Link href={subjectHref(s.id)} className="rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3">Open</Link>
-          {s.materials?.next && <Link href={studyHref(s.id, s.materials.next.id)} className="rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3">Study next</Link>}
+          <Link href={subjectHref(s.id)} className="inline-flex items-center rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3 pointer-coarse:min-h-11">Open</Link>
+          {s.materials?.next && <Link href={studyHref(s.id, s.materials.next.id)} className="inline-flex items-center rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3 pointer-coarse:min-h-11">Study next</Link>}
           <button type="button" onClick={() => useShell.getState().setQuickAdd("deadline")} className="rounded-pill border border-border-strong bg-surface-1 px-2.5 py-1 transition-colors hover:bg-surface-3">Add deadline</button>
         </div>
       )}
@@ -219,7 +219,7 @@ function RegisterRow({
                     <li key={u.groupId}>
                       <Link
                         href={`${subjectHref(s.id)}#${unitAnchor(u.groupId)}`}
-                        className="inline-flex items-center gap-2 rounded-pill border border-border-strong px-2.5 py-1 text-xs transition-colors hover:bg-surface-2"
+                        className="inline-flex items-center gap-2 rounded-pill border border-border-strong px-2.5 py-1 text-xs transition-colors hover:bg-surface-2 pointer-coarse:min-h-11"
                       >
                         {u.name}
                         <span className="tabular" style={{ color: u.total > 0 && u.revised === u.total ? color : "var(--text-faint)" }}>
@@ -252,7 +252,7 @@ function RegisterRow({
                 <ul className="flex flex-col gap-1" aria-label="Recent materials">
                   {s.materials.recent.map((m) => (
                     <li key={m.id}>
-                      <Link href={studyHref(s.id, m.id)} className="block truncate rounded-chip px-2 py-1 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text">{m.title.replace(/\.pdf$/i, "")}</Link>
+                      <Link href={studyHref(s.id, m.id)} className="block truncate rounded-chip px-2 py-1 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center">{m.title.replace(/\.pdf$/i, "")}</Link>
                     </li>
                   ))}
                 </ul>
@@ -267,7 +267,7 @@ function RegisterRow({
                   <ArrowIcon width={13} height={13} className="shrink-0" />
                 </Link>
               ) : (
-                <Link href={subjectHref(s.id)} className="w-fit text-sm text-text-muted underline-offset-4 hover:text-text hover:underline">
+                <Link href={subjectHref(s.id)} className="hit relative w-fit text-sm text-text-muted underline-offset-4 hover:text-text hover:underline">
                   {s.units.length > 0 ? "Open the subject" : "Add PDFs to start revising"}
                 </Link>
               )}

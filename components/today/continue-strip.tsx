@@ -27,7 +27,7 @@ export function ContinueStrip({ resume, hasSubjects }: { resume: TodayExtras["re
   return (
     <Link
       href="/subjects"
-      className="-mx-3 flex items-center justify-between gap-4 rounded-card px-3 py-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      className="-mx-3 flex items-center justify-between gap-4 rounded-card px-3 py-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text pointer-coarse:min-h-11"
     >
       <span>Nothing to resume yet. Open a subject and add your first PDF.</span>
       <ArrowIcon width={14} height={14} className="shrink-0" />

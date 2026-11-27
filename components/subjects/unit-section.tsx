@@ -56,7 +56,7 @@ export function SortableUnitSection(props: UnitSectionProps & { group: MaterialG
       {...attributes}
       {...listeners}
       aria-label={`Move unit ${props.group.name}`}
-      className="grid size-7 shrink-0 cursor-grab place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
+      className="relative grid size-7 shrink-0 pointer-coarse:size-11 cursor-grab place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
     >
       <span aria-hidden>⠿</span>
     </button>
@@ -107,7 +107,7 @@ export function UnitSection({
             type="button"
             onClick={() => onDelete(group.id)}
             aria-label={`Delete unit ${group.name}`}
-            className="grid size-7 shrink-0 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
+            className="relative grid size-7 shrink-0 pointer-coarse:size-11 place-items-center rounded-pill text-text-faint transition-colors hover:bg-surface-2 hover:text-text"
             title={stats.total ? "Materials move to Unsorted" : "Delete unit"}
           >
             <span aria-hidden>✕</span>

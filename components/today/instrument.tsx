@@ -345,7 +345,7 @@ export function Instrument({
 
       {!hasTimetable && (
         <figcaption className="mt-2 text-center text-sm">
-          <Link href="/schedule" className="text-text-muted underline-offset-4 hover:text-text hover:underline">
+          <Link href="/schedule" className="text-text-muted underline-offset-4 hover:text-text hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
             Build your week →
           </Link>
         </figcaption>

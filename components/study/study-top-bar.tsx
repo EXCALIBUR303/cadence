@@ -17,7 +17,7 @@ import type { FindStatus } from "./use-pdf-find";
 import { PulseDot } from "./study-presence";
 
 const iconBtn =
-  "grid size-9 place-items-center rounded-pill text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40";
+  "grid size-9 place-items-center rounded-pill text-text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-40 pointer-coarse:size-11";
 const menu = "surface-pop z-50 min-w-52 rounded-card border border-border-strong surface-l4 p-1.5";
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
@@ -125,7 +125,7 @@ export function StudyTopBar(p: TopBarProps) {
       style={{ filter: "saturate(0.3)" }}
       aria-hidden={!p.visible || undefined}
     >
-      <div ref={bar} className="relative flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-3">
+      <div ref={bar} className="relative flex h-14 items-center gap-1 px-1.5 sm:gap-3 sm:px-3">
         <button type="button" onClick={p.onBack} className={iconBtn} aria-label={`Back to ${p.subject.name}`}>
           <span aria-hidden>‹</span>
         </button>
@@ -180,7 +180,7 @@ export function StudyTopBar(p: TopBarProps) {
               aria-label={`${l.label} (⌘\\ cycles)`}
               title={`${l.label} — ⌘\\ cycles`}
               onClick={() => p.onLayout(l.id)}
-              className={`grid size-8 place-items-center rounded-pill transition-colors ${
+              className={`grid size-8 place-items-center rounded-pill transition-colors pointer-coarse:size-11 ${
                 p.layout === l.id ? "bg-surface-2 text-text" : "text-text-faint hover:text-text"
               }`}
             >
@@ -257,7 +257,10 @@ export function StudyTopBar(p: TopBarProps) {
           </Dropdown.Portal>
         </Dropdown.Root>
 
-        <PulseDot onOpenChange={p.onHold} />
+        {/* a phone has no room for it at 44 px beside the title; interrupts and held nudges still reach Study */}
+        <div className="hidden sm:block">
+          <PulseDot onOpenChange={p.onHold} />
+        </div>
 
         <AnimatePresence>
           {p.findOpen && geometry && (
@@ -303,7 +306,7 @@ function TitleLine({ color, subjectName, title, materialId }: { color: string; s
 export function StudyTopBarLoading({ color, subjectName, title, materialId }: { color: string; subjectName?: string; title: string; materialId: string }) {
   return (
     <header className="absolute inset-x-0 top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md" style={{ filter: "saturate(0.3)" }}>
-      <div className="relative flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-3">
+      <div className="relative flex h-14 items-center gap-1 px-1.5 sm:gap-3 sm:px-3">
         <span className={iconBtn} aria-hidden>
           ‹
         </span>

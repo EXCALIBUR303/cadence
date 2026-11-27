@@ -342,7 +342,7 @@ export function TimelineStrip({
                 <button
                   type="button"
                   aria-label={`${p.title}, due ${formatClock(p.at)}`}
-                  className="group absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-pill"
+                  className="group absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-pill pointer-coarse:size-11"
                   style={{ left: g.pct(p.at), top: RULE_Y }}
                 >
                   <span className="block size-2.5 rotate-45 rounded-[2px] transition-transform group-hover:scale-125" style={{ background: "var(--urgency-now)" }} />
@@ -383,7 +383,7 @@ export function TimelineStrip({
           <div className="absolute inset-0 flex items-center justify-center pt-6">
             <Link
               href="/schedule"
-              className="rounded-pill border border-border-strong bg-surface-2 px-4 py-2 text-sm shadow-elev-2 transition-colors hover:bg-surface-3"
+              className="rounded-pill border border-border-strong bg-surface-2 px-4 py-2 text-sm shadow-elev-2 transition-colors hover:bg-surface-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
             >
               Build your timetable · 2 min
             </Link>
