@@ -68,6 +68,13 @@ export const NavTodayIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+export const NavAnalyticsIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M5 20V10M12 20V4M19 20v-7" />
+    <path d="M3 20h18" />
+  </svg>
+);
+
 export const NavSubjectsIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
     <path d="M5 4.5h10.5A2.5 2.5 0 0 1 18 7v13H8a3 3 0 0 1-3-3z" />

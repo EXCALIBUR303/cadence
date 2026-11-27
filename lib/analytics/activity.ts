@@ -31,3 +31,10 @@ export function focusBlocks(log: Pick<FocusLogEntry, "startedAt" | "minutes" | "
   }
   return series;
 }
+
+/** Total reading time since `from` (ms), counting each session the way every chart does (capped at 4 h; an unfinished one only if it is the live one). */
+export function studyTotalMs(sessions: SessionLike[], from: number, now: number, liveId?: string): number {
+  let total = 0;
+  for (const s of sessions) if (s.startedAt >= from && s.startedAt <= now) total += sessionMs(s, now, liveId);
+  return total;
+}

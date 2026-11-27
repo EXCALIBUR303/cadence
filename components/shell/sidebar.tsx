@@ -9,7 +9,7 @@ import { isActive } from "@/lib/shell";
 import { useStudyLink } from "@/lib/study/use-study-link";
 import { useTransition } from "@/lib/use-transition";
 import { cx } from "@/lib/cx";
-import { NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon } from "./icons";
+import { NavAnalyticsIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon } from "./icons";
 import { Wordmark } from "./wordmark";
 
 type Item = { key: string; href: string; label: string; Icon: typeof NavTodayIcon; active: boolean; title?: string };
@@ -46,6 +46,7 @@ export function Sidebar({ hidden, settings }: { hidden: boolean; settings: React
       title: study.resumable ? `Continue ${study.title}` : "Open a PDF to start studying",
     },
     { key: "schedule", href: "/schedule", label: "Schedule", Icon: NavScheduleIcon, active: isActive(pathname, "/schedule") },
+    { key: "analytics", href: "/progress", label: "Analytics", Icon: NavAnalyticsIcon, active: isActive(pathname, "/progress") },
   ];
 
   return (

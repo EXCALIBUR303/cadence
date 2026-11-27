@@ -5,7 +5,7 @@
  */
 export { ACTIVE_MINUTES, consistency, type Consistency, type GridDay } from "./consistency";
 export { deadlineLoad, type DayLoad, type DeadlineLoad } from "./deadlines";
-export { focusBlocks, weeklyActivity, type DayActivity, type DayFocus } from "./activity";
+export { focusBlocks, studyTotalMs, weeklyActivity, type DayActivity, type DayFocus } from "./activity";
 export { examReadiness, type ExamReadiness, type ExamUnitReadiness } from "./readiness";
 export { ratio, revisionProgress, type RevisionProgress, type SubjectProgress, type Tally, type UnitProgress } from "./revision";
 export { semesterProgress, type SemesterProgress } from "./semester";

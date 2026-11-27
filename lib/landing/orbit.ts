@@ -135,7 +135,7 @@ export function orbitModules(input: OrbitInput): OrbitModule[] {
       : mk("exams", "Exams", NEW.exams, EXPLAIN.exams, "/schedule?tab=exams"),
     returning && input.elapsedPct !== undefined
       ? // Progress has no page of its own until the Progress screen exists: Today carries the semester for now
-        mk("progress", "Progress", `${Math.round(input.elapsedPct)}% of the semester`, "has gone by", "/today")
-      : mk("progress", "Progress", NEW.progress, EXPLAIN.progress, "/today"),
+        mk("progress", "Progress", `${Math.round(input.elapsedPct)}% of the semester`, "has gone by", "/progress")
+      : mk("progress", "Progress", NEW.progress, EXPLAIN.progress, "/progress"),
   ];
 }

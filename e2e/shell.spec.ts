@@ -15,7 +15,7 @@ async function seed(page: Page, theme: "light" | "dark" = "light", withStudy = t
 
 const sidebar = (page: Page) => page.locator("aside[data-theme=dark]");
 
-test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subjects, Study, Schedule", async ({ page }) => {
+test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subjects, Study, Schedule, Analytics", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const theme of ["light", "dark"] as const) {
     await seed(page, theme);
@@ -26,7 +26,7 @@ test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subj
     const [r, g, b] = bg.match(/\d+/g)!.map(Number);
     expect(Math.max(r, g, b)).toBeLessThan(60);
     const nav = sidebar(page).getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Today", "Subjects", "Study", "Schedule"]);
+    await expect(nav.getByRole("link")).toHaveText(["Today", "Subjects", "Study", "Schedule", "Analytics"]);
     await expect(nav.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Semester 3")).toBeVisible();
   }
@@ -83,12 +83,12 @@ test("tablet: a 72 px icon rail with labels for screen readers, and the same lin
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test("phone: no sidebar, a bottom bar of Today, Subjects, Schedule and More, and no sideways scroll", async ({ page }) => {
+test("phone: no sidebar, a bottom bar of Today, Subjects, Schedule, Analytics and More, and no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page);
   await expect(sidebar(page)).toBeHidden();
   const dock = page.locator(".shell-dock");
-  await expect(dock.getByRole("link")).toHaveText(["Today", "Subjects", "Schedule"]);
+  await expect(dock.getByRole("link")).toHaveText(["Today", "Subjects", "Schedule", "Analytics"]);
   await expect(dock.getByRole("button", { name: "More" })).toBeVisible();
   await dock.getByRole("link", { name: "Subjects" }).click();
   await page.waitForURL(/\/subjects$/);

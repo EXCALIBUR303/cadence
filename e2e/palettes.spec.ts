@@ -44,15 +44,15 @@ for (const [phase, family] of [
   ["dusk", "dark"],
   ["predawn", "dark"],
 ] as const) {
-  test(`axe in the ${phase} palette (${family} family): Today, Subjects, Schedule`, async ({ page }) => {
+  test(`axe in the ${phase} palette (${family} family): Today, Subjects, Schedule, Analytics`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.clock.setFixedTime(strongest(phase));
     await page.goto("/dev/pulse");
-    await page.getByRole("button", { name: "8 subjects · 3 exams" }).click();
-    await expect(page.getByText("Seeded: 8 subjects · 3 exams")).toBeVisible();
+    await page.getByRole("button", { name: "A month of study history, busy semester" }).click();
+    await expect(page.getByText("Seeded: A month of study history, busy semester")).toBeVisible();
     await page.evaluate(() => localStorage.setItem("cadence:prefs", JSON.stringify({ mode: "auto", reducedMotion: true, accent: "iris" })));
-    for (const route of ["/today", "/subjects", "/schedule"]) {
+    for (const route of ["/today", "/subjects", "/schedule", "/progress"]) {
       await page.goto(route);
       await expect(page.locator("html")).toHaveAttribute("data-sky", phase);
       await expect(page.locator("html")).toHaveAttribute("data-theme", family);

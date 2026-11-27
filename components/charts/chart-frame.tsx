@@ -7,7 +7,7 @@ import { cx } from "@/lib/cx";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
 
 /** The same numbers as the chart, as a table: for screen readers, for exact values, and as the tested form of every chart. */
-export type ChartTable = { columns: string[]; rows: (string | number)[][] };
+export type ChartTable = { columns: string[]; rows: (string | number | ReactNode)[][] };
 
 /** What a chart's legend shows: a swatch (a colour or a hatch) and a word, so colour is never the only signal. */
 export type LegendItem = { label: string; color: string; hatch?: boolean };

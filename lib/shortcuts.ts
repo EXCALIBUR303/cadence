@@ -15,15 +15,15 @@ export function isPlainKey(e: KeyboardEvent): boolean {
   return !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing;
 }
 
-/** The two-key "go to" chords: press G, then T / S / C within this long. */
+/** The two-key "go to" chords: press G, then T / S / C / A / F within this long. */
 export const CHORD_MS = 1200;
-export const GO_TARGETS = { t: "/today", s: "/subjects", c: "/schedule" } as const;
+export const GO_TARGETS = { t: "/today", s: "/subjects", c: "/schedule", a: "/progress", f: "/focus" } as const;
 
 export type ChordResult = { armedAt: number | null; go?: (typeof GO_TARGETS)[keyof typeof GO_TARGETS]; help?: true };
 
 /**
  * Pure state machine for the single-key shortcuts that aren't tied to one screen:
- * G then T/S/C goes to Today/Subjects/Schedule, ? opens the shortcuts sheet. Any other
+ * G then T/S/C/A/F goes to Today/Subjects/Schedule/Analytics/Focus, ? opens the shortcuts sheet. Any other
  * key (or waiting too long) disarms G, so a stray "g" in the middle of nothing does nothing.
  */
 export function nextChord(armedAt: number | null, key: string, now: number): ChordResult {

@@ -6,6 +6,7 @@ export const NAV = [
   { href: "/today", label: "Today" },
   { href: "/subjects", label: "Subjects" },
   { href: "/schedule", label: "Schedule" },
+  { href: "/progress", label: "Analytics" },
 ] as const;
 
 /** Is `pathname` inside nav item `href`? ("/subjects/abc/study/xyz" is inside "/subjects"). */

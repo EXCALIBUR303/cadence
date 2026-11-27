@@ -19,19 +19,19 @@ import { QuickAddHost } from "./quick-add-host";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
-import { CheckIcon, GearIcon, MoreIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
+import { CheckIcon, GearIcon, MoreIcon, NavAnalyticsIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
 import { Sidebar } from "./sidebar";
 import { Wordmark } from "./wordmark";
 import { useStudyLink } from "@/lib/study/use-study-link";
 
-const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon } as const;
+const NAV_ICON = { "/today": NavTodayIcon, "/subjects": NavSubjectsIcon, "/schedule": NavScheduleIcon, "/progress": NavAnalyticsIcon } as const;
 
 const menu =
   "surface-pop z-50 min-w-48 rounded-card border border-border-strong surface-l4 p-1.5";
 const menuItem =
   "flex cursor-pointer select-none items-center justify-between gap-6 rounded-chip px-3 py-2 text-sm text-text-muted outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-surface-2 data-[highlighted]:text-text";
 
-/** The phone's bottom bar: three destinations and More (the sidebar's job on wider screens). */
+/** The phone's bottom bar: four destinations and More (the sidebar's job on wider screens). */
 function Dock() {
   const pathname = usePathname();
   const spring = useTransition("snappy");
@@ -46,7 +46,7 @@ function Dock() {
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-pill px-5 py-1 text-xs transition-colors ${active ? "text-text" : "text-text-muted hover:text-text"}`}
+            className={`relative flex min-h-11 flex-col items-center gap-0.5 rounded-pill px-3.5 py-1 text-xs transition-colors ${active ? "text-text" : "text-text-muted hover:text-text"}`}
           >
             {active && (
               <motion.span

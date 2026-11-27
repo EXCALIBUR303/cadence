@@ -30,7 +30,7 @@ export function placeOf(pathname: string): Place {
   // focus mode is the same kind of room as Study: the page dims to the paper going in, and comes back going out
   if (parts[0] === "focus") return { kind: "study", depth: 2 };
   if (parts[0] === "subjects" && parts.length >= 2) return { kind: "subject", depth: 1 };
-  if (parts.length === 1 && ["today", "subjects", "schedule"].includes(parts[0])) return { kind: "tab", depth: 0 };
+  if (parts.length === 1 && ["today", "subjects", "schedule", "progress"].includes(parts[0])) return { kind: "tab", depth: 0 };
   return { kind: "other", depth: Math.max(0, parts.length - 1) };
 }
 

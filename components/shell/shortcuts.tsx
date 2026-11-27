@@ -19,6 +19,8 @@ const GROUPS: { title: string; rows: { keys: string[]; then?: boolean; what: str
       { keys: ["G", "T"], then: true, what: "Go to Today" },
       { keys: ["G", "S"], then: true, what: "Go to Subjects" },
       { keys: ["G", "C"], then: true, what: "Go to Schedule" },
+      { keys: ["G", "A"], then: true, what: "Go to Analytics" },
+      { keys: ["G", "F"], then: true, what: "Open focus mode" },
       { keys: ["N"], what: "Quick add (deadline, exam, extra class, PDFs, subject)" },
       { keys: ["?"], what: "Show this sheet" },
     ],

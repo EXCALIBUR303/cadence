@@ -259,7 +259,7 @@ test.describe("responsive", () => {
 
     // More is the last item of the bottom bar, there is no sidebar, and no Settings gear
     const dock = page.locator(".shell-dock");
-    await expect(dock.getByRole("link")).toHaveCount(3);
+    await expect(dock.getByRole("link")).toHaveCount(4);
     await expect(page.getByRole("button", { name: "Settings" })).toHaveCount(0);
 
     // keyboard: More opens with Enter; Study and search are its first items

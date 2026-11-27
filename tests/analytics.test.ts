@@ -188,3 +188,36 @@ describe("deadlineLoad", () => {
     expect(load.overdueEarlier).toBe(0);
   });
 });
+
+import { studyTotalMs } from "@/lib/analytics";
+import { bySoonestExam, studyTimeLabel } from "@/lib/progress/load";
+
+describe("the Progress page's own numbers", () => {
+  const H = 3_600_000;
+  const T = 1_700_000_000_000;
+  it("sums study time since a date with the same caps as the charts", () => {
+    const sessions = [
+      { id: "a", startedAt: T - 5 * H, endedAt: T - 4 * H }, // 1 h
+      { id: "b", startedAt: T - 30 * H, endedAt: T - 20 * H }, // 10 h, capped at 4
+      { id: "c", startedAt: T - 3 * H }, // abandoned: nothing
+      { id: "d", startedAt: T - 100 * H, endedAt: T - 99 * H }, // before the window
+    ];
+    expect(studyTotalMs(sessions, T - 48 * H, T)).toBe(5 * H);
+    expect(studyTotalMs(sessions, T - 48 * H, T, "c")).toBe(8 * H);
+    expect(studyTotalMs([], 0, T)).toBe(0);
+  });
+  it("orders subjects by the nearest upcoming exam, then those with none by name", () => {
+    const subs = [{ id: "z", name: "Zoology" }, { id: "a", name: "Algebra" }, { id: "m", name: "Maths" }, { id: "p", name: "Physics" }];
+    const exams = [
+      { subjectId: "m", startsAt: T + 5 * H, status: "upcoming" as const },
+      { subjectId: "p", startsAt: T + 2 * H, status: "upcoming" as const },
+      { subjectId: "z", startsAt: T - 2 * H, status: "upcoming" as const }, // already past
+      { subjectId: "a", startsAt: T + 1 * H, status: "done" as never },
+    ];
+    expect(bySoonestExam(subs, exams, T).map((s) => s.id)).toEqual(["p", "m", "a", "z"]);
+  });
+  it("labels study time in minutes under an hour and hours (one decimal) after", () => {
+    expect(studyTimeLabel(45 * 60_000)).toEqual({ value: 45, unit: "min" });
+    expect(studyTimeLabel(150 * 60_000)).toEqual({ value: 2.5, unit: "h" });
+  });
+});

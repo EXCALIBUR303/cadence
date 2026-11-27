@@ -91,8 +91,8 @@ describe("route → presentation context", () => {
 });
 
 describe("nav", () => {
-  it("has exactly the three destinations (no sidebar tree)", () => {
-    expect(NAV.map((n) => n.href)).toEqual(["/today", "/subjects", "/schedule"]);
+  it("has the four destinations (no sidebar tree)", () => {
+    expect(NAV.map((n) => n.href)).toEqual(["/today", "/subjects", "/schedule", "/progress"]);
   });
   it("marks a destination active for itself and its children only", () => {
     expect(isActive("/subjects", "/subjects")).toBe(true);
