@@ -56,7 +56,13 @@ for (const [phase, family] of [
       await page.goto(route);
       await expect(page.locator("html")).toHaveAttribute("data-sky", phase);
       await expect(page.locator("html")).toHaveAttribute("data-theme", family);
-      await page.waitForTimeout(500);
+      // The Pulse's 6-second nudge fades its buttons in and out; axe reads a half-faded Dismiss
+      // button as low contrast. Contrast is what is under test, so let the nudge finish first.
+      const nudge = page.getByRole("button", { name: "Dismiss" });
+      if ((await nudge.count()) > 0) {
+        await expect(nudge).toHaveCount(0, { timeout: 12_000 }).catch(() => undefined);
+        await page.waitForTimeout(600);
+      }
       await audit(page, `${route} at ${phase}`);
     }
   });

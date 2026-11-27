@@ -347,3 +347,26 @@ Each row names the subject, says what it is ("Due 13:40 · in 1 h 40 m", "In cla
 **Tests**: unit 496 (new `tests/pulse-inbox.test.ts`, 12: sections, held, earlier, unseen by id, trim, labels; the chord table has `p`). New `e2e/pulse-inbox.spec.ts` (11): empty inbox, the count clearing on open and returning for a new reminder (and surviving a reload), popover to page and Mark done, `G P` and ⌘K, held during focus, keyboard order (bell, then Quick add; Escape returns to the bell), the profile head, the top-bar shadow and focus clearance, phone (bell, More, no sideways scroll, the popover inside the screen), axe in light and dark for the page and the open popover.
 
 **Checks**: typecheck, lint, unit tests, contrast, production build. Screenshots: `docs/v3/shots-t12-{pulse,bell}-*.png` (desktop light and dark, phone light and dark; the page also at tablet).
+
+
+## T13: Schedule Calendar and Month (Sonnet 5.5, High). Done 2026-11-28
+
+**Tabs and URL.** Schedule is now **Calendar | Exams | Deadlines | Semester** (the old "Week" tab became Calendar). The tab, the view and the day are in the URL (`?tab=exams`, `?view=month`, `?date=2026-12-02`; defaults left out so plain `/schedule` stays plain), so the sidebar, ⌘K, Today's links and the Orbit landing's `?tab=exams` link (which used to be ignored) all land in the right place. `lib/schedule/calendar.ts` holds the pure parts (parse, query, step, labels, the Month's numbers) and `lib/schedule/use-schedule-view.ts` the hook, where steps that arrive before the URL has caught up build on each other, as on Today.
+
+**Week** is the existing editor, now tied to a real week: every column header carries its date ("Mon 23"), today's column is marked only when it is in the visible week, a rotating timetable says which week type is shown, and a **red now line** crosses today's column (only in the week that holds now, only inside the grid's hours; placed by `transform: translateY` and moved as the minute changes).
+
+**Month** (`components/schedule/month-grid.tsx`): six Monday-first weeks. Each day shows its classes as dots in the subjects' colours (up to four, then "+n"), exams as red diamonds and pending deadlines as ticks; a legend says which is which, and every cell has a spoken label ("Saturday 28 November: 4 classes, 2 deadlines"). The dots come from the real expanded occurrences, so skipped classes drop out and moved and extra ones show. **A click opens that day in Week** (its column marked and scrolled into view); **Enter or Space** (or a **long press** on touch) opens a **day popover** listing the day's classes (linked to the subject), exams and deadlines, with "Open in Week"; Escape closes it and focus returns to the cell. Arrow keys, Home and End move between days with one tab stop (a roving grid).
+
+**The stepper.** `PeriodStepper` moves the visible week or month, with "This week" / "This month" to return and ←/→ while focused. It sits in the top bar from tablet up, in the page on a phone, and shows with the Calendar tab only. This is the date stepper T12 deferred.
+
+**Navigation (A8).** The sidebar gets **Calendar** (`/schedule?tab=calendar&view=month`) between Schedule and Analytics; it and Schedule share a route and are told apart by the view, so exactly one is current. The phone's More menu gets Calendar.
+
+**Tests**: unit 505 (new `tests/calendar.test.ts`, 9: parsing, the query, stepping, labels, the 42-day grid, dots, spoken labels, holidays). New `e2e/calendar.spec.ts` (15): defaults and real column dates, the now line (and its absence next week and out of hours), the stepper both ways, Month's structure, click to Week, Enter and the popover with focus return, arrow keys, long press, the sidebar pair, the URL tab, phone (stepper in the page, Calendar in More, cells at least 44 px), an empty timetable, axe in light and dark for Week, Month and the popover. `shell` expects the seven-item sidebar.
+
+**Checks**: typecheck, lint, unit tests, production build, the new and touched specs. Full `e2e:all` is the checkpoint's.
+
+## ★ Checkpoint 6 (after T13): the whole app on three devices (Sonnet 5.5, High). 2026-11-28
+
+**Pictures** (`docs/v3/cp6/index.html`, 49 PNGs): Today, a read-only day, Subjects, a subject, Schedule in Week, Month and Exams, Analytics, Pulse and Focus at desktop (light and dark), tablet (light) and phone (light and dark), on the busy demo with a month of study. The capture logs any page that scrolls sideways: none did. One frame is missing (Focus, phone, dark: the harness killed the browser). Study is not in this set (see `docs/v3/cp1`).
+
+**Full `npm run e2e:all`**: 32 spec files. After the retries two files were left: `progress` (⌘K finds Analytics, passes alone: a harness browser kill) and `palettes` (dusk). The second was the old Pulse flake, now properly fixed: the Pulse's 6-second nudge fades its buttons, and axe read a half-faded Dismiss button as low contrast (it failed twice in a row here). The spec now waits out the nudge before auditing (only when one is showing, so the file stays short enough to avoid the harness's browser kills). Palettes then passed four of four, three runs in a row. No product defect in this checkpoint.

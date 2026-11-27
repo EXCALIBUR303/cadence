@@ -1,5 +1,6 @@
 "use client";
 
+import { addDays, format, isSameDay } from "date-fns";
 import { animate } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@/components/shell/icons";
@@ -18,7 +19,9 @@ import {
   toMinutes,
   visibleDays,
 } from "@/lib/schedule/grid";
+import { isCurrentWeek } from "@/lib/schedule/calendar";
 import { PhotoError, prepareTracePhoto } from "@/lib/schedule/photo";
+import { weekTypeFor } from "@/lib/schedule/recurrence";
 import { fitTrace, parseTrace, traceKey, zoomTrace, type TraceTransform } from "@/lib/schedule/trace";
 import type { ScheduleData } from "@/lib/schedule/use-schedule-data";
 import { useMotionAllowed } from "@/lib/use-motion-allowed";
@@ -57,7 +60,7 @@ type Drag = {
  * class; click one to edit; drag to move, drag the bottom edge to resize. With a
  * timetable photo behind it, you trace the photo.
  */
-export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
+export function WeekEditor({ data, now, weekStart, selected }: { data: ScheduleData; now: number; weekStart: number; selected?: number }) {
   const { semester, subjects, slots } = data;
   const rotating = semester.weekRotation === "AB";
 
@@ -93,6 +96,15 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
   const height = hours * PX_PER_HOUR;
   const subjectById = useMemo(() => new Map(subjects.map((s) => [s.id, s])), [subjects]);
   const todayDow = new Date(now).getDay();
+  // the week the stepper shows: each column is a real date, and the now line belongs to this week only
+  const colDate = (dow: number) => addDays(weekStart, (dow + 6) % 7);
+  const currentWeek = isCurrentWeek(weekStart, now);
+  const weekType = rotating ? weekTypeFor(new Date(weekStart), semester) : undefined;
+  const selectedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // arriving from the Month grid: bring that day's column into view (a narrow screen scrolls sideways)
+    selectedRef.current?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [selected, weekStart]);
 
   useEffect(() => {
     const el = colsRef.current;
@@ -268,6 +280,12 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
       })()
     : null;
 
+  // a red line across today's column, only in the week that holds today and only inside the grid's hours
+  const nowMin = new Date(now).getHours() * 60 + new Date(now).getMinutes();
+  const nowCol = days.indexOf(todayDow);
+  const nowY = minutesToY(nowMin, range, PX_PER_HOUR);
+  const nowLine = currentWeek && nowCol >= 0 && nowMin >= range.startMin && nowMin <= range.endMin ? { col: nowCol, y: nowY } : null;
+
   const hourLabels = Array.from({ length: hours + 1 }, (_, i) => range.startMin / 60 + i);
   const cols = `repeat(${days.length}, minmax(0, 1fr))`;
   const empty = slots.length === 0;
@@ -280,6 +298,11 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
         <button type="button" onClick={openAdd} disabled={subjects.length === 0} className={`${ghostBtn} inline-flex items-center gap-2`}>
           <PlusIcon width={15} height={15} /> Add class
         </button>
+        {weekType && (
+          <span data-week-type={weekType} className="type-label">
+            {currentWeek ? "This week" : "This view"} is week {weekType}
+          </span>
+        )}
         {rotating && (
           <Segmented label="Show weeks" options={["all", "A", "B"] as const} value={view} onChange={setView} format={(v) => (v === "all" ? "All weeks" : `Week ${v}`)} />
         )}
@@ -415,13 +438,27 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
         <div style={{ minWidth: 560 + days.length * 40 }}>
           <div className="grid border-b border-border" style={{ gridTemplateColumns: `${GUTTER}px ${cols}` }}>
             <span />
-            {days.map((d) => (
-              <div key={d} className="px-2 py-2.5 text-center text-xs" style={{ color: d === todayDow ? "var(--accent)" : "var(--text-muted)" }}>
-                <span aria-hidden>{DAY_SHORT[d]}</span>
-                <span className="sr-only">{DAY_LONG[d]}</span>
-                {d === todayDow && <span role="img" className="ml-1.5 inline-block size-1.5 rounded-pill bg-accent align-middle" aria-label="today" />}
-              </div>
-            ))}
+            {days.map((d) => {
+              const date = colDate(d);
+              const isToday = isSameDay(date, now);
+              const isSelected = selected !== undefined && isSameDay(date, selected);
+              return (
+                <div
+                  key={d}
+                  ref={isSelected ? selectedRef : undefined}
+                  data-col-date={format(date, "yyyy-MM-dd")}
+                  data-selected={isSelected ? "" : undefined}
+                  aria-current={isToday ? "date" : undefined}
+                  className="px-2 py-2.5 text-center text-xs"
+                  style={{ color: isToday ? "var(--accent)" : "var(--text-muted)", boxShadow: isSelected ? "inset 0 -2px 0 var(--accent)" : undefined }}
+                >
+                  <span aria-hidden>{DAY_SHORT[d]}</span>
+                  <span className="sr-only">{`${DAY_LONG[d]} ${format(date, "d MMMM")}`}</span>
+                  <span aria-hidden className="tabular ml-1 text-text-faint">{format(date, "d")}</span>
+                  {isToday && <span role="img" className="ml-1.5 inline-block size-1.5 rounded-pill bg-accent align-middle" aria-label="today" />}
+                </div>
+              );
+            })}
           </div>
 
           <div className="relative flex" style={{ height }}>
@@ -451,6 +488,15 @@ export function WeekEditor({ data, now }: { data: ScheduleData; now: number }) {
                 aria-hidden
                 style={{ backgroundImage: "repeating-linear-gradient(to bottom, var(--border) 0, var(--border) 1px, transparent 1px, transparent " + PX_PER_HOUR + "px)" }}
               />
+              {nowLine && (
+                <div aria-hidden data-now-line className="pointer-events-none absolute inset-y-0 z-[2]" style={{ left: `${(nowLine.col / days.length) * 100}%`, width: `${100 / days.length}%` }}>
+                  {/* moved once a minute, by transform only */}
+                  <div className="absolute inset-x-0 top-0" style={{ transform: `translateY(${nowLine.y}px)` }}>
+                    <span className="absolute -left-1 -top-[3px] size-[7px] rounded-pill" style={{ background: "var(--urgency-now)" }} />
+                    <div className="h-px w-full" style={{ background: "var(--urgency-now)" }} />
+                  </div>
+                </div>
+              )}
               <div className="relative z-[1] grid h-full" style={{ gridTemplateColumns: cols }}>
                 {days.map((d) => {
                   const placed = layoutDay(shown.filter((s) => s.dayOfWeek === d));

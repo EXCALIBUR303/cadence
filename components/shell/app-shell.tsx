@@ -13,6 +13,7 @@ import { usePrefs, type ThemeMode } from "@/lib/prefs";
 import { formatClock } from "@/lib/schedule/format";
 import { NAV, isActive, isChromeHidden, useShell, type QuickAddKind } from "@/lib/shell";
 import { useTransition } from "@/lib/use-transition";
+import { PeriodStepper } from "@/components/schedule/period-stepper";
 import { DateStepper } from "@/components/today/date-stepper";
 import { FocusTicker } from "./focus-ticker";
 import { BackupDialog } from "./backup-dialog";
@@ -21,7 +22,7 @@ import { QuickAddHost } from "./quick-add-host";
 import { Shortcuts } from "./shortcuts";
 import { ThemeToggle } from "./theme-toggle";
 import { StorageBadge } from "./storage-badge";
-import { CheckIcon, GearIcon, MoreIcon, NavAnalyticsIcon, NavPulseIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
+import { CheckIcon, GearIcon, MoreIcon, NavAnalyticsIcon, NavCalendarIcon, NavPulseIcon, NavScheduleIcon, NavStudyIcon, NavSubjectsIcon, NavTodayIcon, PlusIcon, SearchIcon } from "./icons";
 import { Sidebar } from "./sidebar";
 import { Wordmark } from "./wordmark";
 import { useStudyLink } from "@/lib/study/use-study-link";
@@ -194,6 +195,14 @@ function Settings({ more = false }: { more?: boolean }) {
                 </Link>
               </Dropdown.Item>
               <Dropdown.Item asChild className={menuItem}>
+                <Link href="/schedule?tab=calendar&view=month">
+                  <span className="flex items-center gap-2.5">
+                    <NavCalendarIcon width={15} height={15} />
+                    Calendar
+                  </span>
+                </Link>
+              </Dropdown.Item>
+              <Dropdown.Item asChild className={menuItem}>
                 <Link href="/pulse">
                   <span className="flex items-center gap-2.5">
                     <NavPulseIcon width={15} height={15} />
@@ -312,6 +321,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {isActive(pathname, "/today") && (
                   <Suspense fallback={null}>
                     <DateStepper className="hidden md:flex" />
+                  </Suspense>
+                )}
+                {/* Schedule's stepper moves the visible week or month; it shows with the Calendar tab only */}
+                {isActive(pathname, "/schedule") && (
+                  <Suspense fallback={null}>
+                    <PeriodStepper className="hidden md:flex" />
                   </Suspense>
                 )}
               </div>
