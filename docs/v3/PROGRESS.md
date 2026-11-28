@@ -549,3 +549,31 @@ Scene 2 is now complete (`semester-stage.tsx`). After the drawing (step 2):
 **MotionScore (static)**: A. With steps 1 to 3 the page has 51 animations: 7 S, 38 A, 6 C. The new parts are GSAP transforms and opacity (A): the stones' turn, the drawing's move onto the 3D view, the fades, the poster push. The 3D scene reads a GSAP-owned object, as on the Campus Gate. The 6 C are the one-time line drawings (lamp, doodle, arches, path, compass).
 
 **Tests**: `e2e/desk-gate-stage.spec.ts` (2: the whole sequence with the stones and the 3D gate into onboarding; `?gate=poster` pushes the engraving through), `e2e/desk-gate-stage-more.spec.ts` (4: the header button and Esc, reduced motion, a returning device into Today, the JavaScript budget). The stage tests were split in two because the harness kills a browser about 30 s into a file.
+
+
+## Production landing, step 4: polish (Opus 5.5, High). 2026-11-28
+
+On Sid's "Looks right, step 4". Checked what steps 1–3 had not: dark theme and tablet for the desk, accessibility, coming back to a kept-alive page, no JavaScript, and a runtime MotionScore.
+
+**Fixed**
+- **Keyboard order** followed the layers (pencil, page, sticky note, lamp), not the desk. The layers are now ordered so Tab goes lamp → sticky note → page → pencil, left to right as it is read.
+- **Clicks blocked**: after that reorder the front layer's empty box covered the lamp (the new test caught it). The layer boxes now let clicks through, and only the things on the desk take them.
+- **Sticky note, axe**:
+  - **Contrast:** the hidden back face still counted for contrast. Each face is now hidden from the midpoint of the flip.
+  - **Name:** the button's name didn't contain what it shows. It is now its own visible text with real spaces ("Sat 28 Nov") plus ", sticky note: show the next deadline".
+  - **Live region:** moved out of the button so it doesn't join the name.
+- **Coming back** to the page kept alive after entering the app: the stage closes and the desk is whole again (the clearing timeline is reverted).
+- **No JavaScript**: the lamp is drawn by the stylesheet instead of staying undrawn.
+- **Runtime MotionScore** (`npx motionscore`, production build): the paper grain's fade-in and the back layer's dim repainted the whole desk (C, about 660k px²), so both are now still. The lamp light and the lamp get their own layer during the intro only.
+
+**Runtime MotionScore, production build**:
+- **Desk → Gate:** A (80/100), A on desktop and A on mobile. The old Desk scores B (68).
+- **Thrashing:** "thrash C" appears on both pages. Its sources are mostly the shared sections below the hero (the sky panel, the exam bars), which every concept has, plus Motion's drag on the pencil.
+- **Remaining C:** the lamp light's fade, the one big surface the intro is about.
+- **Not covered:** the audit sees the first screen only, not the click sequence (statically A).
+
+**Checked and fine**: the desk in dark theme (lamplight, cream lines) and at 834 px (scaled, no sideways scroll).
+
+**Tests**:
+- **New:** `e2e/desk-gate-a11y.spec.ts` (3): axe in light and dark, the keyboard order with visible focus.
+- **Split:** the phone and gallery tests moved from `desk-gate.spec.ts` into `desk-gate-phone.spec.ts` (the harness's ~30 s per file).

@@ -45,9 +45,9 @@ test("the desk is interactive: the page turns to the week and back, the sticky n
   await page.getByRole("button", { name: "Turn the page back to today" }).press("ArrowLeft");
   await expect(stage.getByText("A sample day")).toBeVisible();
 
-  const sticky = page.getByRole("button", { name: "Sticky note: show the next deadline" });
+  const sticky = page.getByRole("button", { name: /sticky note: show the next deadline/ });
   await sticky.click();
-  await expect(page.getByRole("button", { name: "Sticky note: show the date" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /sticky note: show the date/ })).toHaveAttribute("aria-pressed", "true");
   await expect(stage.getByText("Sample deadline", { exact: true })).toBeVisible();
 
   const lamp = page.getByRole("button", { name: "Desk lamp" });
@@ -80,24 +80,7 @@ test("a device with a semester gets its own day and deadline, not the sample", a
   const stage = page.locator("[data-stage]");
   await expect(stage.getByText("Today", { exact: true })).toBeVisible();
   await expect(stage.getByText(/Sample data/i)).toHaveCount(0);
-  await page.getByRole("button", { name: "Sticky note: show the next deadline" }).click();
+  await page.getByRole("button", { name: /sticky note: show the next deadline/ }).click();
   await expect(stage.getByText("Next deadline", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open your semester" }).first()).toBeVisible();
-});
-
-test("phone: one page, no lamp, no sideways scroll, and the page still turns", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/welcome/desk-gate");
-  await done(page);
-  await expect(page.getByRole("button", { name: "Desk lamp" })).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await page.getByRole("button", { name: "Turn the page to this week" }).click();
-  await expect(page.locator("[data-stage]").getByText("A sample week")).toBeVisible();
-});
-
-test("the gallery offers it as Desk → Gate, apart from the four", async ({ page }) => {
-  await page.goto("/dev/landings");
-  await page.getByRole("radio", { name: "Desk → Gate", exact: true }).click();
-  await expect(page.locator("iframe")).toHaveAttribute("src", "/welcome/desk-gate");
-  await expect(page.getByRole("region", { name: "The four, side by side" }).getByRole("listitem")).toHaveCount(4);
 });

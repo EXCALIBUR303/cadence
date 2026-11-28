@@ -81,6 +81,17 @@ function HeroBody({ phone, now }: { phone: boolean; now: number }) {
   const { enter } = useEntryCurtain();
   const [sheet, setSheet] = useState<StageFrom | null>(null);
   const went = useRef(false);
+  const clearing = useRef<gsap.core.Timeline | null>(null);
+
+  // If the route keeps this page alive (hidden) and the visitor comes back from the app, the desk
+  // is whole again: effects re-run when a hidden page is shown, which is exactly when this is needed.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting local state when the page is shown again
+    setSheet(null);
+    went.current = false;
+    clearing.current?.revert();
+    clearing.current = null;
+  }, []);
   const fine = useMediaQuery("(hover: hover) and (pointer: fine) and (min-width: 768px)");
   const parallax = useParallax(scope, fine && !reduced && done && !phone);
   const c = conceptById("desk-gate");
@@ -105,6 +116,7 @@ function HeroBody({ phone, now }: { phone: boolean; now: number }) {
     const from = seen ? { top: nb.top, left: nb.left, width: nb.width, height: nb.height } : { top: origin.y - 22, left: origin.x - 22, width: 44, height: 44 };
     if (!reduced) {
       const tl = gsap.timeline();
+      clearing.current = tl;
       tl.to("[data-desk='books']", { x: 96, opacity: 0, duration: 0.45, ease: gsapEase.in }, 0);
       tl.to("[data-desk='pencil']", { y: 48, opacity: 0, duration: 0.45, ease: gsapEase.in }, 0);
       tl.to("[data-desk='sticky']", { y: -48, opacity: 0, duration: 0.45, ease: gsapEase.in }, 0);

@@ -385,36 +385,40 @@ function Sticky({ s, now, deadline, real }: { s: number; now: number; deadline?:
   const [back, setBack] = useState(false);
   const when = deadline ? (format(deadline.at, "yyyy-MM-dd") === format(now, "yyyy-MM-dd") ? `today ${format(deadline.at, "HH:mm")}` : format(deadline.at, "EEE d MMM, HH:mm")) : "";
   return (
+    <>
+    <span className="sr-only" aria-live="polite">
+      {back ? (deadline ? `Next deadline: ${deadline.title}, ${when}` : "Nothing due") : ""}
+    </span>
     <button
       type="button"
       data-desk-control="sticky"
       aria-pressed={back}
-      aria-label={back ? "Sticky note: show the date" : "Sticky note: show the next deadline"}
       onClick={() => setBack((b) => !b)}
       className="group relative block size-full text-left outline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
       style={{ perspective: 800 }}
     >
       <span aria-hidden className="absolute inset-0 translate-x-1.5 translate-y-2" style={{ background: "color-mix(in oklab, var(--text) 10%, transparent)" }} />
       <motion.span className="absolute inset-0 block" style={{ transformStyle: "preserve-3d" }} animate={{ rotateY: back ? 180 : 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
-        <span className="absolute inset-0 flex flex-col justify-between p-3" style={{ backfaceVisibility: "hidden", background: "color-mix(in oklab, var(--urgency-near) 26%, var(--surface-1))" }}>
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">{format(now, "EEE")}</span>
+        <span className="absolute inset-0 flex flex-col justify-between p-3" style={{ backfaceVisibility: "hidden", background: "color-mix(in oklab, var(--urgency-near) 26%, var(--surface-1))", visibility: back ? "hidden" : "visible", transition: "visibility 0s linear 0.2s" }}>
+          {/* the spaces between the lines are real text, so the note's name reads "Sat 28 Nov" */}
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">{format(now, "EEE")}</span>{" "}
           <span className="font-display leading-none" style={{ fontWeight: 420, fontSize: s * 0.3 }}>
             {format(now, "d")}
-          </span>
+          </span>{" "}
           <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">{format(now, "MMM")}</span>
+          <span className="sr-only">, sticky note: show the next deadline</span>
           {/* the corner lifts on hover */}
           <span aria-hidden className="absolute bottom-0 right-0 size-5 origin-bottom-right scale-0 transition-transform duration-200 group-hover:scale-100" style={{ background: "linear-gradient(135deg, color-mix(in oklab, var(--urgency-near) 40%, var(--surface-2)) 50%, var(--surface-0) 50%)" }} />
         </span>
-        <span className="absolute inset-0 flex flex-col justify-between p-3" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", background: "color-mix(in oklab, var(--urgency-near) 18%, var(--surface-2))" }}>
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">{real ? "Next deadline" : "Sample deadline"}</span>
-          <span className="text-sm font-medium leading-snug">{deadline ? deadline.title : "Nothing due"}</span>
+        <span className="absolute inset-0 flex flex-col justify-between p-3" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", background: "color-mix(in oklab, var(--urgency-near) 18%, var(--surface-2))", visibility: back ? "visible" : "hidden", transition: "visibility 0s linear 0.2s" }}>
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">{real ? "Next deadline" : "Sample deadline"}</span>{" "}
+          <span className="text-sm font-medium leading-snug">{deadline ? deadline.title : "Nothing due"}</span>{" "}
           <span className="tabular text-xs text-text-muted">{when}</span>
+          <span className="sr-only">, sticky note: show the date</span>
         </span>
       </motion.span>
-      <span className="sr-only" aria-live="polite">
-        {back ? (deadline ? `Next deadline: ${deadline.title}, ${when}` : "Nothing due") : ""}
-      </span>
     </button>
+    </>
   );
 }
 
@@ -424,7 +428,7 @@ function Layer({ name, amp, sx, sy, children }: { name: string; amp: number; sx:
   const x = useTransform(sx, (v) => v * amp);
   const y = useTransform(sy, (v) => v * amp);
   return (
-    <motion.div data-parallax={name} className="absolute inset-0" style={{ x, y }}>
+    <motion.div data-parallax={name} className="pointer-events-none absolute inset-0" style={{ x, y }}>
       {children}
     </motion.div>
   );
@@ -433,7 +437,8 @@ function Layer({ name, amp, sx, sy, children }: { name: string; amp: number; sx:
 /** A plain absolute box at design coordinates. */
 function At({ x, y, w, h, children, ...rest }: { x: number; y: number; w?: number; h?: number; children: ReactNode } & Record<`data-${string}`, string | boolean | undefined>) {
   return (
-    <div className="absolute" style={{ left: x, top: y, width: w, height: h }} {...rest}>
+    // the layers let clicks through; only the things on the desk take them
+    <div className="pointer-events-auto absolute" style={{ left: x, top: y, width: w, height: h }} {...rest}>
       {children}
     </div>
   );
@@ -482,7 +487,7 @@ export function SquareDesk({
           style={{ width: layout.w, height: layout.h, transform: `scale(${scale})`, transformOrigin: "top left", background: "var(--surface-0)" }}
         >
           {/* back: the lamp's light, the paper grain, the lamp, the mug */}
-          <div data-layer="back" data-engine="gsap" className="absolute inset-0">
+          <div data-layer="back" className="pointer-events-none absolute inset-0" style={{ opacity: 0.85 }}>
             <Layer name="back" amp={2} sx={parallax.sx} sy={parallax.sy}>
               <div data-light data-dg-hide data-engine="gsap" className="absolute inset-0">
                 <div
@@ -490,10 +495,9 @@ export function SquareDesk({
                   style={{ opacity: lamp ? 1 : 0.15, background: `radial-gradient(ellipse 62% 78% at ${layout.lamp ? "16% 39%" : "50% 0%"}, color-mix(in oklab, var(--sunlight) 42%, transparent), transparent 70%)` }}
                 />
               </div>
+              {/* the paper grain: still (fading it in repainted the whole desk every frame) */}
               <div
                 data-grain
-                data-dg-hide
-                data-engine="gsap"
                 className="absolute inset-0 mix-blend-multiply"
                 style={{ backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .32  0 0 0 0 .22  0 0 0 .5 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>\")", opacity: 0.5 }}
               />
@@ -505,14 +509,39 @@ export function SquareDesk({
             </Layer>
           </div>
 
-          {/* middle: books and pencil */}
-          <div data-layer="mid" className="absolute inset-0">
+          {/* The layers below are also the keyboard's order, which follows the desk as it is read:
+              the lamp, then the sticky note, the notebook and the pencil, left to right. */}
+          {/* the lamp, on its own shallow layer (not dimmed with the back one) */}
+          {layout.lamp && (
+            <div className="pointer-events-none absolute inset-0">
+              <Layer name="lamp" amp={2} sx={parallax.sx} sy={parallax.sy}>
+                <At x={layout.lamp.x} y={layout.lamp.y} data-desk="lamp" data-dg-hide data-engine="gsap">
+                  <Lamp on={lamp} onToggle={() => setLamp((v) => !v)} />
+                </At>
+              </Layer>
+            </div>
+          )}
+
+          {/* middle: the books */}
+          <div data-layer="mid" className="pointer-events-none absolute inset-0">
             <Layer name="mid" amp={4} sx={parallax.sx} sy={parallax.sy}>
               {layout.books && (
                 <At x={layout.books.x} y={layout.books.y} w={layout.books.w} data-desk="books" data-dg-hide data-engine="gsap">
                   <Books w={layout.books.w} names={data?.subjects ?? []} />
                 </At>
               )}
+            </Layer>
+          </div>
+
+          {/* front: the sticky note, the notebook, the pencil */}
+          <div className="pointer-events-none absolute inset-0">
+            <Layer name="front" amp={6} sx={parallax.sx} sy={parallax.sy}>
+              <At x={layout.sticky.x} y={layout.sticky.y} w={layout.sticky.s} h={layout.sticky.s} data-desk="sticky" data-dg-hide data-engine="gsap">
+                {ready && <Sticky s={layout.sticky.s} now={now} deadline={data!.deadline} real={data!.real} />}
+              </At>
+              <At x={n.x} y={n.y} w={n.w} h={n.h} data-desk="notebook" data-dg-hide data-engine="gsap">
+                {ready && <Notebook data={data!} now={now} layout={layout} reduced={reduced} />}
+              </At>
               <At x={layout.pencil.x} y={layout.pencil.y} w={layout.pencil.w + layout.pencil.travel} data-desk="pencil" data-dg-hide data-engine="gsap">
                 {layout.pencil.travel > 0 ? (
                   <motion.div
@@ -540,23 +569,6 @@ export function SquareDesk({
               </At>
             </Layer>
           </div>
-
-          {/* front: the lamp (its arm reaches over the desk), the notebook, the sticky note */}
-          <div className="absolute inset-0">
-            <Layer name="front" amp={6} sx={parallax.sx} sy={parallax.sy}>
-              <At x={n.x} y={n.y} w={n.w} h={n.h} data-desk="notebook" data-dg-hide data-engine="gsap">
-                {ready && <Notebook data={data!} now={now} layout={layout} reduced={reduced} />}
-              </At>
-              <At x={layout.sticky.x} y={layout.sticky.y} w={layout.sticky.s} h={layout.sticky.s} data-desk="sticky" data-dg-hide data-engine="gsap">
-                {ready && <Sticky s={layout.sticky.s} now={now} deadline={data!.deadline} real={data!.real} />}
-              </At>
-              {layout.lamp && (
-                <At x={layout.lamp.x} y={layout.lamp.y} data-desk="lamp" data-dg-hide data-engine="gsap">
-                  <Lamp on={lamp} onToggle={() => setLamp((v) => !v)} />
-                </At>
-              )}
-            </Layer>
-          </div>
         </div>
       </MotionConfig>
     </div>
@@ -576,7 +588,6 @@ export function SquareDesk({
  */
 export function squareDeskIn({ tl, phone }: Pick<TimelineBuild, "tl" | "phone">, layout: SquareLayout, at = 0): number {
   tl.fromTo("[data-light]", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "none" }, at);
-  tl.fromTo("[data-grain]", { opacity: 0 }, { opacity: 0.5, duration: 0.8, ease: "none" }, at);
   if (layout.lamp) tl.fromTo("[data-desk='lamp']", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, at + 0.2);
   if (!phone && layout.lamp) tl.fromTo("[data-lamp] [data-draw]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.1, stagger: 0.06, ease: gsapEase.out }, at + 0.2);
   if (layout.mug) tl.fromTo("[data-mug]", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "none" }, at + 0.4);
@@ -586,7 +597,6 @@ export function squareDeskIn({ tl, phone }: Pick<TimelineBuild, "tl" | "phone">,
   tl.fromTo("[data-desk='pencil']", { x: 120, opacity: 0 }, { x: 0, opacity: 1, duration: 1.0, ease: gsapEase.out }, at + 0.8);
   tl.fromTo("[data-desk='sticky']", { y: -16, rotation: -3, opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: 0.6, ease: gsapEase.out }, at + 1.2);
 
-  tl.fromTo("[data-layer='back']", { opacity: 1 }, { opacity: 0.85, duration: 0.8, ease: "none" }, at + 1.8);
 
   tl.fromTo("[data-ink]", { scaleX: 0 }, { scaleX: 1, duration: 0.6, stagger: 0.45, ease: gsapEase.inOut }, at + 2.6);
   tl.fromTo("[data-line]", { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.14, ease: gsapEase.out }, at + 2.6);

@@ -1279,9 +1279,17 @@ html[data-motion="reduced"] .backdrop-img {
 [data-landing="desk-gate"][data-intro="playing"] [data-dg-hide] {
   opacity: 0;
 }
+/* the lamp light and the lamp fade in over the whole desk: their own GPU layer, for the intro only */
+[data-landing="desk-gate"][data-intro="playing"] :is([data-light], [data-desk="lamp"]) {
+  will-change: opacity;
+}
 @media (scripting: none) {
   [data-landing="desk-gate"] [data-dg-hide] {
     opacity: 1 !important;
+  }
+  /* the lamp is drawn by the intro; without a script it is simply there */
+  [data-landing="desk-gate"] [data-lamp] [data-draw] {
+    stroke-dashoffset: 0;
   }
 }
 
