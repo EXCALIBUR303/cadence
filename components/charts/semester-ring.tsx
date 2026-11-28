@@ -5,6 +5,7 @@ import { ratio, type SemesterProgress, type Tally } from "@/lib/analytics";
 import { tweens } from "@/lib/motion";
 import { ChartFrame, useChartMotion, type LegendItem } from "./chart-frame";
 import { pct } from "./format";
+import { semesterSummary } from "@/lib/analytics/summary";
 
 const R_OUT = 84;
 const R_IN = 62;
@@ -46,6 +47,7 @@ export function SemesterRing({ time, revision, testId = "semester-ring" }: { tim
       testId={testId}
       title="Semester"
       description="Time against revision"
+      summary={semesterSummary(time, revision)}
       legend={legend}
       table={{
         columns: ["Measure", "Value"],

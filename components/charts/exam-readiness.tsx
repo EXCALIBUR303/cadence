@@ -5,6 +5,7 @@ import { ProgressRule } from "@/components/ds/progress-rule";
 import type { ExamReadiness } from "@/lib/analytics";
 import { ChartFrame } from "./chart-frame";
 import { pct } from "./format";
+import { examReadinessSummary } from "@/lib/analytics/summary";
 
 /** Per upcoming exam: days left and how much of its syllabus is revised, as a rule cut into the exam's units. */
 export function ExamReadinessChart({ exams, testId = "exam-readiness" }: { exams: ExamReadiness[]; testId?: string }) {
@@ -13,6 +14,7 @@ export function ExamReadinessChart({ exams, testId = "exam-readiness" }: { exams
       testId={testId}
       title="Exam readiness"
       description="How much of each exam's syllabus is revised"
+      summary={examReadinessSummary(exams)}
       empty={exams.length === 0 ? "Add an exam in Schedule, choose its units, and its readiness appears here." : undefined}
       table={{
         columns: ["Exam", "Date", "Days left", "Revised", "Total", "Readiness"],

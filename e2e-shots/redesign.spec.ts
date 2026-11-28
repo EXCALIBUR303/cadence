@@ -33,7 +33,10 @@ async function session(width = 1440, height = 900) {
   const setTheme = (theme: Theme) => page.evaluate((t) => localStorage.setItem("cadence:prefs", JSON.stringify({ theme: t, reducedMotion: false, accent: "iris" })), theme);
   const seed = async (label: string) => {
     await go("/dev/pulse", 500);
-    await page.getByRole("button", { name: "Wipe all data" }).click();
+    await page.getByRole("button", { name: "Hold to wipe all data" }).focus();
+    await page.keyboard.down(" ");
+    await page.waitForTimeout(1300);
+    await page.keyboard.up(" ");
     await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: label }).click();
     await expect(page.getByText(`Seeded: ${label}`)).toBeVisible();
@@ -129,7 +132,10 @@ for (const theme of THEMES) {
     const { page } = s;
     await s.go("/dev/pulse", 400);
     await s.setTheme(theme);
-    await page.getByRole("button", { name: "Wipe all data" }).click();
+    await page.getByRole("button", { name: "Hold to wipe all data" }).focus();
+    await page.keyboard.down(" ");
+    await page.waitForTimeout(1300);
+    await page.keyboard.up(" ");
     await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
     await page.goto("/onboarding"); // a new device's "/" is the landing page (stage 3L)
     await page.waitForURL("**/onboarding");
@@ -149,7 +155,10 @@ for (const theme of THEMES) {
     const { page } = s;
     await s.go("/dev/pulse", 400);
     await s.setTheme(theme);
-    await page.getByRole("button", { name: "Wipe all data" }).click();
+    await page.getByRole("button", { name: "Hold to wipe all data" }).focus();
+    await page.keyboard.down(" ");
+    await page.waitForTimeout(1300);
+    await page.keyboard.up(" ");
     await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
     await page.goto("/onboarding"); // a new device's "/" is the landing page (stage 3L)
     await page.waitForURL("**/onboarding");

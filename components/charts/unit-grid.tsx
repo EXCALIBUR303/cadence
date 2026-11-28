@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { ratio, type SubjectProgress } from "@/lib/analytics";
 import { chart } from "@/lib/motion";
 import { ChartFrame, useChartMotion, type LegendItem } from "./chart-frame";
+import { unitSummary } from "@/lib/analytics/summary";
 
 const LEGEND: LegendItem[] = [
   { label: "Unit revised", color: "var(--accent)" },
@@ -20,6 +21,7 @@ export function UnitGrid({ subjects, testId = "unit-grid" }: { subjects: Subject
       testId={testId}
       title="Units"
       description="Each cell is a unit, filled by how much of it is revised"
+      summary={unitSummary(subjects)}
       legend={LEGEND}
       empty={rows.length === 0 ? "Group a subject's PDFs into units and each unit shows up here." : undefined}
       table={{

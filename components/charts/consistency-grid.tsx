@@ -3,6 +3,7 @@
 import { ACTIVE_MINUTES, type Consistency } from "@/lib/analytics";
 import { ChartFrame, type LegendItem } from "./chart-frame";
 import { dayLabel, minutesLabel } from "./format";
+import { consistencySummary } from "@/lib/analytics/summary";
 
 const LEGEND: LegendItem[] = [
   { label: `Studied (${ACTIVE_MINUTES}+ min)`, color: "var(--accent)" },
@@ -24,6 +25,7 @@ export function ConsistencyGrid({ data, testId = "consistency" }: { data: Consis
       testId={testId}
       title="Consistency"
       description={`The last ${data.grid.length} weeks: a day counts from ${ACTIVE_MINUTES} minutes of reading`}
+      summary={consistencySummary(data)}
       legend={LEGEND}
       empty={empty ? "Read a PDF in Study and each day you study fills in here." : undefined}
       table={{

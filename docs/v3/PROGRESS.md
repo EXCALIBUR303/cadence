@@ -478,3 +478,12 @@ Reviewed the rest of the reference pack: Schedule (Week, Exams, Semester, Deadli
 **Checked and left**: the Subject page lists each unit as its own wide section with one narrow card, so a subject with one PDF per unit scrolls long with empty space to the right. Re-laying out the sortable board is a structural change, so it is not done here; noted for Sid.
 
 **Checks**: typecheck, lint. e2e: `schedule`, `responsive-390`, `responsive-834` pass (two tests hit the old harness browser kill in the batch and pass alone on the retry).
+
+
+## Phase 5: Final audit (Opus 5.5, High). 2026-11-28
+
+Report: `docs/v3/AUDIT.md`. Verdict: V3 meets the brief; every gate passes. Two findings were fixed after the audit on Sid's "Fix both":
+1. **The dev page could wipe a device by a link** (from V2): `/dev/pulse?demo=` now asks (hold to confirm) when the device has data, Wipe all data needs a hold, and `?go=` only follows paths on this site (`lib/dev/safe-path.ts`). New `e2e/dev-guard.spec.ts`, `tests/safe-path.test.ts`.
+2. **Charts had no one-sentence summary** (§7): `lib/analytics/summary.ts` writes one per chart from the same result it draws; `ChartFrame` shows it and uses it as the chart's description. New `tests/analytics-summary.test.ts`, `e2e/chart-summary.spec.ts`.
+
+Gates after the fixes: typecheck, lint, 521 unit tests, contrast, build, OCR bundle, `e2e:all` (47 files) all pass. Open for Sid: choose the production landing concept.

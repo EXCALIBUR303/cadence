@@ -10,3 +10,4 @@ export { examReadiness, type ExamReadiness, type ExamUnitReadiness } from "./rea
 export { ratio, revisionProgress, type RevisionProgress, type SubjectProgress, type Tally, type UnitProgress } from "./revision";
 export { semesterProgress, type SemesterProgress } from "./semester";
 export { SESSION_CAP_MS, dayKey, lastDays, sessionMs } from "./time";
+export { activitySummary, consistencySummary, deadlineSummary, examReadinessSummary, semesterSummary, subjectProgressSummary, unitSummary } from "./summary";

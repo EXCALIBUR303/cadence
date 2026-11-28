@@ -29,7 +29,11 @@ test("export a backup, lose the data, and restore it", async ({ page }) => {
   // wipe, then restore the real one
   await dialog.getByRole("button", { name: "Close" }).click();
   await page.goto("/dev/pulse");
-  await page.getByRole("button", { name: "Wipe all data" }).click();
+  const wipe = page.getByRole("button", { name: "Hold to wipe all data" });
+  await wipe.focus();
+  await page.keyboard.down(" "); // a hold, not a click: the wipe asks for it
+  await page.waitForTimeout(1300);
+  await page.keyboard.up(" ");
   await expect(page.getByText("Wiped", { exact: true })).toBeVisible(); // the wipe is async: wait for it
   await page.goto("/subjects");
   await expect(page.locator('main a[href^="/subjects/"]')).toHaveCount(0); // nothing left

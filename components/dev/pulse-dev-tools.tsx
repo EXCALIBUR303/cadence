@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HoldToConfirm } from "@/components/ds/hold-to-confirm";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { useClock } from "@/lib/clock";
+import { safeAppPath } from "@/lib/dev/safe-path";
+import { readHasUser } from "@/lib/landing/destination";
 import { addAlarmIn, addClassIn, addDeadlineIn, addExamIn, clearAll, ensureDemoBase, noonToday, seedStudyDemo, seedTodayDemo, type TodayDemoOptions } from "@/lib/dev/demo";
 import { makeSamplePdf } from "@/lib/dev/sample-pdf";
 import { indexPdfText } from "@/lib/materials/page-text";
@@ -12,6 +15,8 @@ import { useRouter } from "next/navigation";
 import { useFocus } from "@/lib/focus";
 import { getRepositories } from "@/lib/repositories";
 import { formatClock, formatUntil } from "@/lib/schedule/format";
+
+type DemoLink = { demo: "busy" | "study"; history: number; go: string };
 
 /** App time (real time + dev offset), read at click time. */
 const now = () => Date.now() + useClock.getState().offsetMs;
@@ -47,8 +52,24 @@ export function PulseDevTools() {
   };
   const repos = () => getRepositories();
 
-  // /dev/pulse?demo=busy&go=/today seeds the busy demo and moves on: lets an auditor with a fresh browser land on a populated screen
+  // /dev/pulse?demo=busy&go=/today seeds the busy demo and moves on: lets an auditor with a fresh browser land on a populated screen.
+  // Seeding replaces everything on the device, and this page is in every build, so a link alone never does it to a
+  // device that already has a semester: that asks first (hold to confirm). `go` only ever leads to a page of this site.
   const seeded = useRef(false);
+  const [pendingDemo, setPendingDemo] = useState<DemoLink | null>(null);
+  const seedFromLink = async (link: DemoLink) => {
+    const noon = noonToday(Date.now());
+    useClock.getState().setOffset(noon - Date.now());
+    await seedTodayDemo(getRepositories(), noon, { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true, history: link.history });
+    if (link.demo === "study") {
+      // ?demo=study also adds a 100-page PDF and opens it in Study Mode (the stage 12 audit of Study)
+      const pdf = makeSamplePdf({ title: "Unit 4 - Entropy", pages: 100, prose: true });
+      const ids = await seedStudyDemo(getRepositories(), noon, pdf);
+      router.replace(studyHref(ids.subjectId, ids.materialId));
+      return;
+    }
+    router.replace(link.go);
+  };
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const demo = q.get("demo");
@@ -56,21 +77,13 @@ export function PulseDevTools() {
     // React's development double-run of effects would seed twice (and Dexie reports duplicate keys)
     if (seeded.current) return;
     seeded.current = true;
+    // &history=28 adds 28 days of study sessions and focus blocks (for the Progress charts)
+    const link: DemoLink = { demo, history: Number(q.get("history") ?? 0) || 0, go: safeAppPath(q.get("go")) };
     void (async () => {
-      const noon = noonToday(Date.now());
-      useClock.getState().setOffset(noon - Date.now());
-      // &history=28 adds 28 days of study sessions and focus blocks (for the Progress charts)
-      const history = Number(q.get("history") ?? 0) || 0;
-      await seedTodayDemo(getRepositories(), noon, { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true, history });
-      if (demo === "study") {
-        // ?demo=study also adds a 100-page PDF and opens it in Study Mode (the stage 12 audit of Study)
-        const pdf = makeSamplePdf({ title: "Unit 4 - Entropy", pages: 100, prose: true });
-        const ids = await seedStudyDemo(getRepositories(), noon, pdf);
-        router.replace(studyHref(ids.subjectId, ids.materialId));
-        return;
-      }
-      router.replace(q.get("go") ?? "/today");
+      if (await readHasUser(getRepositories)) setPendingDemo(link);
+      else await seedFromLink(link);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per visit; seedFromLink only closes over the router
   }, [router]);
 
   return (
@@ -80,11 +93,26 @@ export function PulseDevTools() {
         <h1 className="font-display text-4xl">Pulse tools</h1>
         <p className="mt-2 max-w-xl text-sm text-text-muted">
           Writes demo data into this browser&apos;s real local database and shifts the app clock so you can watch
-          reminders fire. Nothing here ships to production.
+          reminders fire. This page is in every build but linked from nowhere; the demo buttons below replace
+          everything on this device.
         </p>
       </header>
 
-      <Group title="Today demo (sets the app clock to 12:00 today)">
+      {pendingDemo && (
+        <section role="alertdialog" aria-labelledby="demo-confirm-title" aria-describedby="demo-confirm-body" className="flex flex-col gap-3 rounded-card border border-border-strong bg-surface-1 p-5" data-demo-confirm>
+          <h2 id="demo-confirm-title" className="font-display text-2xl">Replace your data with the demo?</h2>
+          <p id="demo-confirm-body" className="max-w-xl text-sm text-text-muted">
+            This link loads a demo semester. This device already has your own, and the demo deletes it first: every
+            subject, PDF, note, exam and deadline. It can&apos;t be undone, unless you have a backup.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <HoldToConfirm label="Hold to replace my data" onConfirm={() => { const link = pendingDemo; setPendingDemo(null); void run("Seeded from link", () => seedFromLink(link))(); }} />
+            <button type="button" className={btn} onClick={() => router.replace("/today")}>Keep my data</button>
+          </div>
+        </section>
+      )}
+
+      <Group title="Today demo (replaces everything on this device; sets the app clock to 12:00 today)">
         {(
           [
             ["8 subjects · 3 exams", { subjects: 8, exams: 3, timetable: true, materials: true, deadlines: true }],
@@ -128,7 +156,7 @@ export function PulseDevTools() {
         >
           Study demo: 100-page PDF
         </button>
-        <button className={btn} onClick={run("Wiped", () => clearAll(repos()))}>Wipe all data</button>
+        <HoldToConfirm label="Hold to wipe all data" holdingLabel="Keep holding to wipe…" onConfirm={() => void run("Wiped", () => clearAll(repos()))()} />
       </Group>
 
       <Group title="Add a class that starts in…">

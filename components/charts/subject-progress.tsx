@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { ratio, type SubjectProgress } from "@/lib/analytics";
 import { ChartFrame, ChartTooltip, type LegendItem } from "./chart-frame";
 import { pct } from "./format";
+import { subjectProgressSummary } from "@/lib/analytics/summary";
 
 const LEGEND: LegendItem[] = [
   { label: "Revised", color: "var(--accent)" },
@@ -25,6 +26,7 @@ export function SubjectProgressChart({ subjects, hrefFor, testId = "subject-prog
       testId={testId}
       title="Subject progress"
       description="PDFs revised in each subject"
+      summary={subjectProgressSummary(subjects)}
       legend={LEGEND}
       empty={withPdfs.length === 0 ? "Add lecture PDFs to a subject and mark them revised, and each subject's progress appears here." : undefined}
       table={{

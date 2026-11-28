@@ -18,7 +18,13 @@ const sidebar = (page: Page) => page.locator("aside[data-theme=dark]");
 test("desktop: the sidebar is dark in both themes, 232 px, and lists Today, Subjects, Study, Schedule, Calendar, Analytics, Pulse", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const theme of ["light", "dark"] as const) {
-    await seed(page, theme);
+    if (theme === "light") await seed(page, theme);
+    else {
+      // seed once: a second demo link on a device that now has data asks before replacing it (e2e/dev-guard)
+      await page.addInitScript(() => localStorage.setItem("cadence:prefs", JSON.stringify({ theme: "dark", reducedMotion: true, accent: "iris" })));
+      await page.goto("/today");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
     const box = (await sidebar(page).boundingBox())!;
     expect(Math.round(box.width)).toBe(232);
     const bg = await sidebar(page).evaluate((el) => getComputedStyle(el).backgroundColor);

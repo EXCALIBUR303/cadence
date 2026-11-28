@@ -6,6 +6,7 @@ import { Segmented } from "@/components/ds/segmented";
 import type { DayActivity, DayFocus } from "@/lib/analytics";
 import { ChartFrame, ChartTooltip, type LegendItem } from "./chart-frame";
 import { dayLabel, minutesLabel } from "./format";
+import { activitySummary } from "@/lib/analytics/summary";
 
 const LEGEND: LegendItem[] = [
   { label: "Minutes read", color: "var(--accent)" },
@@ -31,6 +32,7 @@ export function WeeklyActivityChart({ activity, focus, testId = "weekly-activity
       testId={testId}
       title="Weekly activity"
       description="Reading time in Study, day by day"
+      summary={activitySummary(days, focus)}
       legend={LEGEND}
       empty={empty ? "Read a PDF in Study and your reading time appears here." : undefined}
       table={{ columns: ["Day", "Minutes read", "Focus blocks"], rows: data.map((d) => [d.full, d.minutes, d.blocks]) }}

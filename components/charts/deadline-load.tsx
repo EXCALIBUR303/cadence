@@ -3,6 +3,7 @@
 import type { DeadlineLoad } from "@/lib/analytics";
 import { ChartFrame, type LegendItem } from "./chart-frame";
 import { dayLabel } from "./format";
+import { deadlineSummary } from "@/lib/analytics/summary";
 
 const LEGEND: LegendItem[] = [
   { label: "Due", color: "var(--accent)" },
@@ -27,6 +28,7 @@ export function DeadlineLoadChart({ load, testId = "deadline-load" }: { load: De
       testId={testId}
       title="Deadline load"
       description={`Due in the next ${load.days.length} days`}
+      summary={deadlineSummary(load)}
       legend={LEGEND}
       empty={total === 0 ? "Add a deadline in Schedule and it lands on this ruler." : undefined}
       table={{

@@ -25,6 +25,7 @@ export function ChartFrame({
   description,
   legend,
   table,
+  summary,
   empty,
   emptyTitle = "Nothing to show yet",
   className,
@@ -35,6 +36,8 @@ export function ChartFrame({
   description?: string;
   legend?: LegendItem[];
   table: ChartTable;
+  /** the chart's answer in one sentence, from `lib/analytics/summary` (§7); shown under the description and read as the chart's description */
+  summary?: string;
   /** when set, the chart is replaced by an empty state with this sentence */
   empty?: string;
   emptyTitle?: string;
@@ -46,7 +49,7 @@ export function ChartFrame({
   const animate = useMotionAllowed();
   const [asTable, setAsTable] = useState(false);
   return (
-    <Surface as="section" level={2} radius="panel" aria-labelledby={`${id}-t`} data-chart={testId} className={cx("flex min-w-0 flex-col gap-3 p-4 sm:p-5", className)}>
+    <Surface as="section" level={2} radius="panel" aria-labelledby={`${id}-t`} aria-describedby={summary && !empty ? `${id}-s` : undefined} data-chart={testId} className={cx("flex min-w-0 flex-col gap-3 p-4 sm:p-5", className)}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h3 id={`${id}-t`} className="type-label">
@@ -65,6 +68,12 @@ export function ChartFrame({
           </button>
         )}
       </header>
+      {/* below the header, not in it: a long sentence must not push the table switch off its corner */}
+      {summary && !empty && (
+        <p id={`${id}-s`} data-chart-summary className="-mt-1 max-w-prose text-sm text-text">
+          {summary}
+        </p>
+      )}
       {empty ? (
         <EmptyState title={emptyTitle} className="py-8">
           {empty}

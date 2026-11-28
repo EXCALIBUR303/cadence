@@ -52,7 +52,10 @@ async function session(opts: { video?: boolean; width?: number; height?: number 
     page.evaluate((t) => localStorage.setItem("cadence:prefs", JSON.stringify({ theme: t, reducedMotion: false, accent: "iris" })), theme);
   const seed = async (label: string) => {
     await go("/dev/pulse", 500);
-    await page.getByRole("button", { name: "Wipe all data" }).click();
+    await page.getByRole("button", { name: "Hold to wipe all data" }).focus();
+    await page.keyboard.down(" ");
+    await page.waitForTimeout(1300);
+    await page.keyboard.up(" ");
     await expect(page.getByText("Wiped", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: label }).click();
     await expect(page.getByText(`Seeded: ${label}`)).toBeVisible();
