@@ -6,7 +6,7 @@ import { useEntryCurtain } from "@/components/motion/entry-curtain";
 import { useNow } from "@/lib/clock";
 import { gsapEase, stage } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { useParallax } from "../desk/desk-scene";
+import { useParallax } from "../shared/use-parallax";
 import { conceptById } from "../concepts";
 import { EnterButton, LandingFrame } from "../shared/landing-frame";
 import { useLanding } from "../shared/landing-context";
@@ -14,7 +14,8 @@ import { LandingSections } from "../shared/landing-sections";
 import { Tagline, taglineIn } from "../shared/tagline";
 import { useLandingTimeline } from "../shared/use-landing-timeline";
 import { useDestination } from "../shared/use-destination";
-import { SemesterStage, type StageFrom } from "./semester-stage";
+import { useOrbitModules } from "../orbit/use-orbit-data";
+import { SemesterStage, preloadGate, type StageFrom } from "./semester-stage";
 import { SQUARE_DESKTOP, SQUARE_PHONE, SquareDesk, squareDeskIn } from "./square-desk";
 import { useDeskData } from "./use-desk-data";
 
@@ -74,6 +75,7 @@ function HeroBody({ phone, now }: { phone: boolean; now: number }) {
   const scope = useRef<HTMLElement>(null);
   const layout = phone ? SQUARE_PHONE : SQUARE_DESKTOP;
   const data = useDeskData(now);
+  const modules = useOrbitModules(now);
   const { reduced, done, controls, entry: entryRef } = useLanding();
   const { href } = useDestination();
   const { enter } = useEntryCurtain();
@@ -111,6 +113,18 @@ function HeroBody({ phone, now }: { phone: boolean; now: number }) {
     setSheet(from);
   }, [controls, reduced, sheet]);
 
+  // once the desk has settled, fetch the 3D gate's code while the visitor reads (no WebGL yet)
+  useEffect(() => {
+    if (!done || reduced) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+    if (typeof w.requestIdleCallback === "function") {
+      const t = w.requestIdleCallback(preloadGate, { timeout: 2000 });
+      return () => w.cancelIdleCallback?.(t);
+    }
+    const t = window.setTimeout(preloadGate, 800);
+    return () => window.clearTimeout(t);
+  }, [done, reduced]);
+
   useEffect(() => {
     entryRef.current = (origin) => begin(origin);
     return () => {
@@ -140,7 +154,7 @@ function HeroBody({ phone, now }: { phone: boolean; now: number }) {
       </div>
       <SquareDesk layout={layout} data={data} now={now} parallax={parallax} reduced={reduced} />
       {/* in the tree, not a portal: if the route keeps this page alive but hidden, the stage is hidden with it */}
-      {sheet && <SemesterStage from={sheet} reduced={reduced} phone={phone} onDone={go} />}
+      {sheet && <SemesterStage from={sheet} reduced={reduced} phone={phone} modules={modules} onDone={go} />}
       <p className="sr-only" aria-live="polite">
         {sheet ? "Opening your semester" : ""}
       </p>

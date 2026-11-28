@@ -532,3 +532,20 @@ Step 3 replaces that last hand-off with the Orbit stones and the 3D gate. The dr
 **MotionScore (static)**: A for the page as a whole (desk and stage together: 44 animations, 7 S, 31 A, 6 C). The stage's 4 C are the arches, the path and the compass arc drawn by `stroke-dashoffset`: one time each, and curved lines have no cheaper honest way to be drawn. The straight lines all extend by `scale`.
 
 **Tests**: new `e2e/desk-gate-stage.spec.ts` (4: the full sequence into onboarding, the header button and Esc, reduced motion, a returning device into Today).
+
+
+## Production landing, step 3: the Orbit stones and the 3D gate (Opus 5.5, High). 2026-11-28
+
+Scene 2 is now complete (`semester-stage.tsx`). After the drawing (step 2):
+- **1.6–2.5 s, the Orbit:** four stones (three on a phone) fly out of the arch, circle it once and settle over it. They are Subjects, Schedule, Exams and Progress, from the Orbit's own `useOrbitModules`, so a returning device shows its own numbers and a new one shows what each part does. The ring shrinks so no stone leaves a narrow screen; on a phone a stone shows its name only.
+- **2.5 s on, the 3D Campus Gate:**
+  - **Hand-over:** it fades in over the drawing. The drawing is moved and scaled onto the 3D camera's first view (`matchTo3d`, from the scene's own wall and camera numbers), so the drawn arch's opening lands on the 3D opening, within a few px at 1440 × 900.
+  - **Then:** the light rises, the haze thins, the stones fall away, the camera dollies through the middle arch, and the frame fills with the page colour into the iris.
+- **Loading:** the 3D code is fetched while the desk is idle (no WebGL until the click), and the scene is mounted when the stage starts. If it is not ready when the drawing is done, the stage waits at most 1.5 s.
+- **Without 3D:** with reduced motion, no WebGL, low memory, a slow device or `?gate=poster`, the engraving itself is pushed through the arch instead (a scale) and fills.
+
+**Budget**: the page's own JavaScript before any 3D is 56.8 KB compressed (budget 60). It was 62.3 KB until `useParallax` moved to `shared/use-parallax.ts`, because importing it from the Desk's scene file had pulled in DrawSVG and the old art. The 3D chunk is the Campus Gate's own (its 220 KB budget is tested in `gate.spec.ts`).
+
+**MotionScore (static)**: A. With steps 1 to 3 the page has 51 animations: 7 S, 38 A, 6 C. The new parts are GSAP transforms and opacity (A): the stones' turn, the drawing's move onto the 3D view, the fades, the poster push. The 3D scene reads a GSAP-owned object, as on the Campus Gate. The 6 C are the one-time line drawings (lamp, doodle, arches, path, compass).
+
+**Tests**: `e2e/desk-gate-stage.spec.ts` (2: the whole sequence with the stones and the 3D gate into onboarding; `?gate=poster` pushes the engraving through), `e2e/desk-gate-stage-more.spec.ts` (4: the header button and Esc, reduced motion, a returning device into Today, the JavaScript budget). The stage tests were split in two because the harness kills a browser about 30 s into a file.

@@ -2,61 +2,146 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import { Arch } from "@/components/art/arch";
-import { GatePoster } from "../gate/gate-poster";
+import { GATE, gateCapability } from "@/lib/landing/gate";
+import type { OrbitModule } from "@/lib/landing/orbit";
 import { gsapEase } from "@/lib/motion";
+import { GatePoster } from "../gate/gate-poster";
+import type { GateState } from "../gate/gate-scene";
 import { registerGsapPlugins } from "../shared/use-landing-timeline";
 
 registerGsapPlugins();
 
-/** The drawing's own box: the Gate poster's viewBox, so the drawing lands exactly on the poster (and, in step 3, on the 3D view). */
+/** The 3D Campus Gate: its own chunk, fetched after the desk has settled (`preloadGate`), mounted when the stage starts. */
+const GateCanvas = dynamic(() => import("../gate/gate-canvas"), { ssr: false });
+/** Warm the 3D chunk's download (no WebGL yet): called once the desk is idle. */
+export const preloadGate = () => void import("../gate/gate-canvas");
+
+/** The drawing's own box: the Gate poster's viewBox, so the drawing lands exactly on the poster and on the 3D camera's first view. */
 const W = 1200;
 const H = 675;
 /** where the front arch's springing circle sits in that box (Arch is 240 × 300, placed at 420, 64 at 1.5×) */
 const ARCH = { cx: 600, cy: 244, r: 144 } as const;
 const HORIZON = 428;
+/** the middle of the front arch's opening: what the dolly (or the poster's push) goes through */
+const THROUGH = { x: 600, y: 380 } as const;
+/** how long a click may wait for the 3D scene once the drawing is done, before the poster carries on alone */
+export const WAIT_FOR_3D_MS = 1500;
 
 export type StageFrom = { top: number; left: number; width: number; height: number };
 
+/** A point in the drawing's box, in viewport pixels: the drawing is `xMidYMax slice`, like the poster. */
+function toScreen(x: number, y: number) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const s = Math.max(vw / W, vh / H);
+  return { x: (vw - W * s) / 2 + x * s, y: vh - H * s + y * s, s };
+}
+
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Scene 2, the first half (docs/v3/LANDING-DESK-GATE.md, step 2). Seconds after "Start your
- * semester":
+ * Where the 3D scene's first frame puts the front arch's opening, and how to move the drawing so
+ * its inner ring lands there: a scale about the drawn ring's centre, then a shift. The 3D numbers
+ * are the scene's own (gate-scene: a 9 × 7 wall, opening radius 1.8 springing at 3.8, front face
+ * 0.55 in front of `archZ[0]`), seen from `GATE.camera` with a vertical field of view.
+ */
+function matchTo3d() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const d = GATE.camera.startZ - (GATE.archZ[0] + 0.55);
+  const ppu = vh / 2 / (Math.tan((GATE.camera.fov / 2) * (Math.PI / 180)) * d);
+  const target = { x: vw / 2, y: vh / 2 - (3.8 - GATE.camera.height) * ppu, r: 1.8 * ppu };
+  const c = toScreen(ARCH.cx, ARCH.cy);
+  const k = target.r / (64 * 1.5 * c.s);
+  return { k, cx: c.x, cy: c.y, dx: target.x - c.x, dy: target.y - c.y };
+}
+
+/** The stones' places on the arch: degrees, counter-clockwise from the right, over the top of the outer ring. */
+const STONE_ANGLES = { desktop: [160, 120, 60, 20], phone: [140, 90, 40] } as const;
+
+/**
+ * Scene 2 (docs/v3/LANDING-DESK-GATE.md, steps 2 and 3). Seconds after "Start your semester":
  *
  *   0.0 – 0.6  the notebook's page opens out into a sheet of drafting paper that fills the screen
  *              (a clip-path from the notebook's own box)
  *   0.4 – 1.0  the Blueprint's grid: major lines extend (a scale, not a dash), the minor grid fades in
  *   0.8 – 1.4  construction: the horizon, the centre line, the springing line, the compass sweep
  *   1.1 – 2.1  the gate is drawn: the front arch, then the two behind it, the path, the roofline
- *   2.0 – 2.5  hatch and paper: the finished engraving (the Gate's poster) fades up over the drawing,
- *              and the construction lines fall back
+ *   1.6 – 2.5  the Orbit: four modules (three on a phone) fly out of the arch, circle it once and
+ *              settle as stones over it (the visitor's own numbers, or what each part does)
+ *   2.0 – 2.5  hatch and paper: the Campus Gate's engraving fades up over the drawing
+ *   2.5 –      the 3D gate (if this device runs it, and it is ready, waiting at most 1.5 s): it fades
+ *              in from the same view, the light rises and the haze thins, the stones fall away, the
+ *              camera dollies through the middle arch and the frame fills with the page colour
+ *              (about 1.6 s), then `onDone` (the iris). Otherwise the engraving itself is pushed
+ *              through the arch (a scale) and fills, then `onDone`.
  *
- * Then `onDone` (step 3 will carry on from here into the Orbit stones and the 3D gate). Esc jumps
- * to the end. Reduced motion: the finished drawing fades in (0.2 s), holds 0.4 s, and goes on.
- * Decorative throughout: the page says "Opening your semester" to assistive technology.
+ * Esc jumps to `onDone`. Reduced motion: the finished drawing with its stones fades in (0.2 s),
+ * holds 0.4 s, then `onDone`; no 3D. Decorative throughout ("Opening your semester" is announced).
  */
-export function SemesterStage({ from, reduced, phone, onDone }: { from: StageFrom; reduced: boolean; phone: boolean; onDone: () => void }) {
+export function SemesterStage({ from, reduced, phone, modules, onDone }: { from: StageFrom; reduced: boolean; phone: boolean; modules: OrbitModule[]; onDone: () => void }) {
   const scope = useRef<HTMLDivElement>(null);
-  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const tls = useRef<gsap.core.Animation[]>([]);
   const done = useRef(false);
   const finish = useRef(onDone);
+  const ready3d = useRef(false);
+  const failed3d = useRef(false);
+  const state = useRef<GateState>({ light: 0, fog: GATE.fog.start, z: GATE.camera.startZ, fov: GATE.camera.fov, drift: 0, lookX: 0, lookY: 0 });
+  // decided once, on the client, when the stage mounts
+  const [run3d] = useState(() => {
+    if (reduced || typeof window === "undefined") return false;
+    const q = new URLSearchParams(window.location.search).get("gate");
+    return gateCapability({
+      reduced,
+      webgl: hasWebGL(),
+      deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      force: q === "poster" || q === "3d" ? q : null,
+    }).run3d;
+  });
+  const stones = modules.filter((m) => m.id !== "study").slice(0, phone ? 3 : 4);
   useEffect(() => {
     finish.current = onDone;
   }, [onDone]);
 
+  const end = () => {
+    if (done.current) return;
+    done.current = true;
+    for (const t of tls.current) t.kill();
+    finish.current();
+  };
+
   useGSAP(
     () => {
-      const end = () => {
-        if (done.current) return;
-        done.current = true;
-        finish.current();
-      };
-      const tl = gsap.timeline({ onComplete: end });
-      tlRef.current = tl;
+      const tl = gsap.timeline();
+      tls.current.push(tl);
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const inset = `inset(${from.top}px ${Math.max(0, vw - from.left - from.width)}px ${Math.max(0, vh - from.top - from.height)}px ${from.left}px round 10px)`;
       const start = (_i: number, el: Element) => `${el.getAttribute("x1")} ${el.getAttribute("y1")}`;
+      const centre = toScreen(ARCH.cx, ARCH.cy);
+      const angles = phone ? STONE_ANGLES.phone : STONE_ANGLES.desktop;
+      const stoneEls = gsap.utils.toArray<HTMLElement>("[data-stone]");
+      // the ring the stones settle on: just outside the arch, but never so wide that a stone leaves the screen
+      // (one read of the stones' widths, before anything moves)
+      const widths = stoneEls.map((el) => (el.querySelector("[data-stone-card]") as HTMLElement | null)?.offsetWidth ?? 120);
+      const R = Math.min(
+        (ARCH.r + 44) * centre.s,
+        ...angles.map((a, i) => {
+          const c = Math.abs(Math.cos((a * Math.PI) / 180));
+          return c < 0.05 ? Infinity : (Math.min(centre.x, vw - centre.x) - (widths[i] ?? 120) / 2 - 8) / c;
+        }),
+      );
+      gsap.set("[data-stones]", { left: centre.x, top: centre.y });
 
       if (reduced) {
         tl.fromTo("[data-stage-sheet]", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" });
@@ -65,7 +150,14 @@ export function SemesterStage({ from, reduced, phone, onDone }: { from: StageFro
         tl.set("[data-stage-construct-group]", { opacity: 0.35 }, 0);
         tl.set("[data-stage-part]", { opacity: 1 }, 0);
         tl.set("[data-stage-minor], [data-stage-poster], [data-stage-title]", { opacity: 1 }, 0);
+        stoneEls.forEach((el, i) => {
+          const phi = -angles[i];
+          tl.set(el, { rotation: phi, opacity: 1 }, 0);
+          tl.set(el.firstElementChild, { x: R, rotation: -phi }, 0);
+        });
+        tl.fromTo("[data-stones]", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0);
         tl.to({}, { duration: 0.4 });
+        tl.eventCallback("onComplete", end);
         return;
       }
 
@@ -88,9 +180,58 @@ export function SemesterStage({ from, reduced, phone, onDone }: { from: StageFro
       tl.fromTo("[data-arch='1'] [data-draw], [data-arch='2'] [data-draw]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45, stagger: 0.03, ease: gsapEase.out }, 1.45);
       tl.fromTo("[data-stage-path] [data-draw]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, stagger: 0.04, ease: gsapEase.out }, 1.6);
       if (!phone) tl.fromTo("[data-stage-title]", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 1.6);
+      // the Orbit: out of the arch, once round it, settled as stones over it (outer turns, inner faces the reader)
+      stoneEls.forEach((el, i) => {
+        const phi = -angles[i];
+        const at = 1.6 + i * 0.08;
+        tl.fromTo(el, { rotation: phi + 360, opacity: 0 }, { rotation: phi, opacity: 1, duration: 0.85, ease: gsapEase.out }, at);
+        tl.fromTo(el.firstElementChild, { x: 0, rotation: -(phi + 360) }, { x: R, rotation: -phi, duration: 0.85, ease: gsapEase.out }, at);
+      });
       // hatch and paper: the finished engraving, and the construction falls back
       tl.fromTo("[data-stage-poster]", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "none" }, 2.0);
       tl.fromTo("[data-stage-construct-group]", { opacity: 1 }, { opacity: 0.35, duration: 0.5, ease: "none", immediateRender: false }, 2.0);
+
+      // then the gate itself
+      const through3d = () => {
+        const s = state.current;
+        const t = gsap.timeline({ onComplete: end });
+        tls.current.push(t);
+        // the drawing grows onto the 3D gate's first view as that fades in, so the arches meet
+        const m = matchTo3d();
+        t.to("[data-stage-sheet]", { x: m.dx, y: m.dy, scale: m.k, transformOrigin: `${m.cx}px ${m.cy}px`, duration: 0.6, ease: gsapEase.inOut }, 0);
+        t.to("[data-stones]", { x: m.dx, y: m.dy, duration: 0.6, ease: gsapEase.inOut }, 0);
+        t.fromTo("[data-stage-3d]", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "none" }, 0.1);
+        t.fromTo(s, { light: 0 }, { light: GATE.light.noon, duration: 1.0, ease: gsapEase.out }, 0);
+        t.fromTo(s, { fog: GATE.fog.start }, { fog: GATE.fog.end, duration: 1.0, ease: gsapEase.out, immediateRender: false }, 0);
+        t.to("[data-stones]", { opacity: 0, scale: 0.92, duration: 0.4, ease: "none" }, 0.3);
+        t.to(s, { z: GATE.camera.throughZ, fov: GATE.camera.throughFov, duration: 1.4, ease: gsapEase.inOut }, 0.6);
+        t.fromTo("[data-stage-fill]", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 1.6);
+        t.to({}, { duration: 0 }, 1.8);
+      };
+      const throughPoster = () => {
+        const o = toScreen(THROUGH.x, THROUGH.y);
+        const t = gsap.timeline({ onComplete: end });
+        tls.current.push(t);
+        t.to("[data-stones]", { opacity: 0, duration: 0.3, ease: "none" }, 0);
+        t.to("[data-stage-sheet]", { scale: 2.6, transformOrigin: `${o.x}px ${o.y}px`, duration: 1.2, ease: gsapEase.inOut }, 0);
+        t.fromTo("[data-stage-fill]", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "none" }, 0.85);
+      };
+      tl.eventCallback("onComplete", () => {
+        if (done.current) return;
+        if (!run3d || failed3d.current) return throughPoster();
+        if (ready3d.current) return through3d();
+        const t0 = performance.now();
+        const poll = window.setInterval(() => {
+          if (done.current) return window.clearInterval(poll);
+          if (ready3d.current && !failed3d.current) {
+            window.clearInterval(poll);
+            through3d();
+          } else if (failed3d.current || performance.now() - t0 > WAIT_FOR_3D_MS) {
+            window.clearInterval(poll);
+            throughPoster();
+          }
+        }, 50);
+      });
     },
     { scope, dependencies: [] },
   );
@@ -100,7 +241,7 @@ export function SemesterStage({ from, reduced, phone, onDone }: { from: StageFro
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
-      tlRef.current?.progress(1);
+      end();
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
@@ -175,6 +316,41 @@ export function SemesterStage({ from, reduced, phone, onDone }: { from: StageFro
           <GatePoster className="absolute inset-0 size-full" />
         </div>
       </div>
+
+      {/* the 3D gate: mounted at once so it is warm by the time the drawing is done */}
+      {run3d && (
+        <div data-stage-3d data-engine="gsap" className="absolute inset-0" style={{ opacity: 0 }}>
+          <GateCanvas
+            stateRef={state}
+            phone={phone}
+            running
+            onReady={() => {
+              ready3d.current = true;
+            }}
+            onSlow={() => {
+              failed3d.current = true;
+            }}
+            onStats={() => {}}
+          />
+        </div>
+      )}
+
+      {/* the Orbit's stones, over the arch */}
+      <div data-stones data-engine="gsap" className="absolute size-0">
+        {stones.map((m) => (
+          <div key={m.id} data-stone data-engine="gsap" className="absolute left-0 top-0 size-0" style={{ opacity: 0 }}>
+            <div data-engine="gsap" className="absolute left-0 top-0 size-0">
+              <div data-stone-card className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[6px] border border-stone px-3 py-1.5 text-center shadow-elev-2" style={{ background: "var(--surface-2)" }}>
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-muted">{m.name}</p>
+                {!phone && <p className="max-w-[18ch] truncate text-xs font-medium text-text">{m.headline}</p>}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* the page colour, for the hand-off to the iris */}
+      <div data-stage-fill data-engine="gsap" className="pointer-events-none absolute inset-0 bg-bg" style={{ opacity: 0 }} />
     </div>
   );
 }

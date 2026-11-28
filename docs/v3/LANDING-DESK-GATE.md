@@ -1,6 +1,6 @@
 # The production landing: Desk → Gate
 
-Opus 5.5, effort High. 2026-11-28. Status: **approved with the 3D gate. Steps 1 (the square Desk) and 2 (the gate drawn) are built**; step 3 (the Orbit stones, the 3D gate, the hand-off) is next, then Sid's live review. The log is in `PROGRESS.md`.
+Opus 5.5, effort High. 2026-11-28. Status: **approved with the 3D gate. Steps 1–3 are built** (the square Desk; the gate drawn; the Orbit stones and the 3D gate) **and waiting for Sid's live review**. Steps 4 (polish, phone, dark) and 5 (swap into production) are not started. The log is in `PROGRESS.md`.
 
 Built in step 1, with differences from the plan below:
 - **Books:** they are not a control. Their spines name subjects but don't lift on hover, because a control that does nothing is noise. The four interactions are the lamp, the page, the sticky note and the pencil.
