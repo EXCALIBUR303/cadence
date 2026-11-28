@@ -14,6 +14,11 @@ type Landing = {
   setDone: (done: boolean) => void;
   register: (controls: TimelineControls | null) => void;
   controls: { current: TimelineControls | null };
+  /**
+   * A landing that plays its own hand-off (the Desk → Gate) puts it here; every Enter button on
+   * the page then runs it on a plain click instead of the iris alone. Null: the iris, as before.
+   */
+  entry: { current: ((origin: { x: number; y: number }) => void) | null };
 };
 
 const Ctx = createContext<Landing | null>(null);
@@ -33,11 +38,12 @@ export function LandingProvider({ children }: { children: ReactNode }) {
   const queryReduced = useQueryReduced();
   const [done, setDone] = useState(false);
   const controls = useRef<TimelineControls | null>(null);
+  const entry = useRef<((origin: { x: number; y: number }) => void) | null>(null);
   // stable: effects that register controls must not re-run just because `done` changed
   const register = useCallback((c: TimelineControls | null) => {
     controls.current = c;
   }, []);
-  const value = useMemo<Landing>(() => ({ reduced: !allowed || queryReduced, done, setDone, register, controls }), [allowed, queryReduced, done, register]);
+  const value = useMemo<Landing>(() => ({ reduced: !allowed || queryReduced, done, setDone, register, controls, entry }), [allowed, queryReduced, done, register]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

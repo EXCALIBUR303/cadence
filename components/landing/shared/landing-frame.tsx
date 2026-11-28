@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { EnterLink } from "@/components/motion/entry-curtain";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { cx } from "@/lib/cx";
@@ -26,9 +26,19 @@ function Mark() {
 /** The one primary action of a landing: a real link to onboarding or Today, with the iris curtain on a plain click. */
 export function EnterButton({ className, size = "md" }: { className?: string; size?: "md" | "lg" }) {
   const { href, hasUser } = useDestination();
+  const { entry } = useLanding();
+  // a landing with its own hand-off takes the plain click; anything else stays the link's own
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    const run = entry.current;
+    if (!run || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect();
+    run(e.detail === 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: e.clientX, y: e.clientY });
+  };
   return (
     <EnterLink
       href={href}
+      onClick={onClick}
       data-enter
       className={cx(
         "inline-flex items-center justify-center whitespace-nowrap rounded-pill font-medium shadow-elev-2 transition-[filter,transform] hover:brightness-105 active:scale-[0.98]",

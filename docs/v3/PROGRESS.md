@@ -505,3 +505,30 @@ Sid chose the landing: the Desk first, then "Start your semester" opens into the
 **MotionScore (static, methodology from the Motion+ server)**: A. 27 animations: 7 S (the page turn, the sticky flip, every hover and switch), 18 A (the GSAP intro and the pointer parallax, the pencil drag), 2 C (the lamp and the doodle are drawn with `stroke-dashoffset`, one time each, on small SVGs). Fixed during the audit: the page corner and the sticky note's corner grew by `width`/`height` (D, now `scale`); the lamp switch changed `background-color` (C, now an opacity crossfade); the pencil facets moved SVG line attributes (C, now a transform); the ruled lines were drawn with `stroke-dashoffset` (C, now `scaleX`).
 
 **Tests**: new `e2e/desk-gate.spec.ts` (6: square at rest, the four interactions, reduced motion with the tagline regression, real data, phone, the gallery); `/welcome/desk-gate` added to `e2e/hydration.spec.ts`.
+
+
+## Production landing, step 2: the gate is drawn (Opus 5.5, High). 2026-11-28
+
+On Sid's "Looks right, step 2". `components/landing/desk-gate/semester-stage.tsx`.
+
+**What "Start your semester" does now** (any Enter on the page: the hero, the header, the sections below), seconds after the click:
+- 0–0.45: the desk clears: the books slide right, the pencil drops, the sticky note lifts, and the lamp, mug, tagline and button fade.
+- 0–0.6: the notebook's page opens out into a sheet of drafting paper that fills the screen (a clip-path from the notebook's own box; from the pressed button when the notebook is off screen).
+- 0.4–1.0: the Blueprint grid. Major lines extend (scaled, as on the Blueprint), and the minor grid fades in.
+- 0.8–1.4: construction: the horizon, the springing line, the centre line, and a compass sweep for the arch.
+- 1.1–2.1: the gate is drawn front to back (three arches), then the path and the roofline, plus a title block in the corner.
+- 2.0–2.5: the Campus Gate's engraving (its poster, with the low sun) fades up over the drawing, which lines up with it exactly (same viewBox), and the construction lines fall back.
+- Then the iris, from the middle of the gate, into onboarding or Today.
+
+Step 3 replaces that last hand-off with the Orbit stones and the 3D gate. The drawing is in the poster's (and so the 3D camera's) own view, so that hand-over is a crossfade.
+
+**Also**:
+- **Esc:** jumps to the end and goes in.
+- **Reduced motion:** the finished drawing fades in (0.2 s), holds 0.4 s, and goes in.
+- **Screen readers:** "Opening your semester" is announced.
+- **Modified clicks:** stay the link's own.
+- **Other landings:** the landing context has an `entry` hook, so a landing can play its own hand-off from every Enter button. The other four concepts don't set it and are unchanged.
+
+**MotionScore (static)**: A for the page as a whole (desk and stage together: 44 animations, 7 S, 31 A, 6 C). The stage's 4 C are the arches, the path and the compass arc drawn by `stroke-dashoffset`: one time each, and curved lines have no cheaper honest way to be drawn. The straight lines all extend by `scale`.
+
+**Tests**: new `e2e/desk-gate-stage.spec.ts` (4: the full sequence into onboarding, the header button and Esc, reduced motion, a returning device into Today).
