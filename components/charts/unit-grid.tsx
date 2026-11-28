@@ -30,7 +30,7 @@ export function UnitGrid({ subjects, testId = "unit-grid" }: { subjects: Subject
       <ul className="flex flex-col gap-2">
         {rows.map((s, r) => (
           <li key={s.subjectId} className="flex items-center gap-3">
-            <span className="w-28 shrink-0 truncate text-sm" title={s.name}>
+            <span className="w-36 shrink-0 truncate text-sm" title={s.name}>
               {s.name}
             </span>
             <ul className="flex flex-wrap gap-1" aria-label={`${s.name} units`}>

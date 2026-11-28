@@ -34,11 +34,12 @@ export function Until({ target, now, className = "", fixed = false }: { target: 
   if (p.now) return <span className={`${fixed ? "inline-block sm:min-w-[4.8em] text-left" : ""} ${className}`}>now</span>;
   return (
     <span className={`inline-flex items-baseline gap-[0.15em] ${fixed ? "tabular sm:min-w-[4.8em]" : ""} ${className}`}>
-      <RollingNumber value={p.value} fixedWidth={fixed} />
+      {/* mono digits only in the capsule; in running text they take the line's own font ("4h 00m", not a slashed zero among sans letters) */}
+      <RollingNumber value={p.value} fixedWidth={fixed} mono={fixed} />
       <span>{p.unit === "min" ? "min" : p.unit}</span>
       {p.rest !== undefined && (
         <span className="inline-flex items-baseline gap-[0.1em] pl-1 opacity-80">
-          <RollingNumber value={p.rest} minDigits={2} fixedWidth={fixed} />
+          <RollingNumber value={p.rest} minDigits={2} fixedWidth={fixed} mono={fixed} />
           <span>m</span>
         </span>
       )}

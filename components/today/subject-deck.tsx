@@ -177,7 +177,8 @@ function RegisterRow({
           )}
           {s.units.length === 0 && s.coverage === null && !readOnly && (
             <p className="relative pb-3.5 pl-5 pr-4 text-xs text-text-faint" data-register-empty>
-              No materials yet. <button type="button" onClick={() => useShell.getState().setQuickAdd("upload")} className="relative z-10 text-accent underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">Add PDFs</button>
+              {/* the line above already says "No materials yet"; this row is only the way out of it */}
+              <button type="button" onClick={() => useShell.getState().setQuickAdd("upload")} className="relative z-10 text-accent underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">Add the first PDF</button>
             </p>
           )}
           <div className="absolute inset-x-0 bottom-0 h-[2px] bg-border" aria-hidden>

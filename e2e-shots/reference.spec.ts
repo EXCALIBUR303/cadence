@@ -128,6 +128,8 @@ for (const theme of ["light", "dark"] as const) {
       await s.step("today", () => s.shot(`screen-today-${tag}`, true));
       await s.step("subjects", async () => {
         await page.goto("/subjects");
+        // wait for the cards themselves: a bare timeout once caught the page with only its heading
+        await page.locator('main a[href^="/subjects/"]').first().waitFor();
         await s.settle(1600);
         await s.shot(`screen-subjects-${tag}`, true);
       });

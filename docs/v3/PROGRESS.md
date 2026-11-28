@@ -449,3 +449,18 @@ The usual first-run failures on `blueprint`, `desk`, `gate`, `landings`, `orbit`
 **Known and left**: Blueprint scores C and Desk and Orbit B on MotionScore (above); Study's phone score is limited by pdf.js's text layer (the viewer was out of scope). The `docs/reference` pack is on disk but not in git (114 MB of media).
 
 **Next (Sid's call):** Phase 4, refinement, on Sonnet 5.5 High, then Phase 5, the final audit, on Opus 5.5 High. Each starts only when Sid has switched the model and confirmed.
+
+
+## Phase 4: Refinement, round 1 (Sonnet 5.5, High). 2026-11-28
+
+Model and effort checked at the start (`get_session`: claude-sonnet-5-5, high). Phase 4 has no list of its own in `TASKS.md`, so the scope was taken to be: look at every screen in the re-recorded reference pack (light and dark, desktop and phone), fix what is rough, add nothing new, remove nothing that works.
+
+**Fixed**
+- **Today, subject cards with no PDFs** said "No materials yet" twice (the card's line, then the row under it). The row is now only the way out: "Add the first PDF".
+- **Analytics, Units chart**: subject names were cut off ("Engineering Mat…") with plenty of room in the card. The name column is 9 rem instead of 7.
+- **Pulse, running text**: "in 4h 00m" mixed a mono digit set (with a slashed zero) into sans text. Mono digits are now only in the Pulse capsule; lines of text use the line's own font.
+- **Reference pack capture**: the Subjects frame had come out with only the heading (a bare timeout). The spec now waits for the first subject card. Checked on the production build: all 8 cards render, so it was the capture and not the page.
+
+**Checks**: typecheck, lint, 505 unit tests, production build. e2e: `pulse-inbox`, `today-tiles`, `progress-axe`, `today`, `progress` pass (one `today` test hit the old harness browser kill and passed alone on the retry).
+
+**Not changed, still open** (each is a judgement call, listed for Sid): Blueprint C, Desk B, Orbit B on MotionScore (the stroke drawing and ink are those concepts); Study phone A (pdf.js's text layer, the viewer is out of scope); the reference pack has not been re-recorded for these small changes.
