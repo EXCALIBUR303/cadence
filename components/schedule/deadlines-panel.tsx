@@ -37,7 +37,7 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
           <span className="size-2 shrink-0 rounded-pill" style={{ background: subject ? `var(--${subject.color})` : "var(--text-faint)" }} aria-hidden />
           <span className="min-w-0 flex-1">
             <span className={`block truncate text-sm ${d.done ? "text-text-faint line-through" : "font-medium"}`}>{d.title}</span>
-            <span className="tabular block truncate text-xs text-text-muted">
+            <span className="tabular block text-xs text-text-muted sm:truncate">
               {KIND_LABEL[d.kind]}
               {subject ? ` · ${subject.name}` : ""}
               {d.notes ? ` · ${d.notes}` : ""}
@@ -53,7 +53,7 @@ export function DeadlinesPanel({ data, now }: { data: ScheduleData; now: number 
 
   return (
     <section className="flex flex-col gap-6" aria-label="Deadlines">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <p className="max-w-xl text-sm text-text-muted">Assignments, lab records, submissions. They land on Today’s timeline and nudge you a day and two hours before.</p>
         <button type="button" onClick={() => setEditing({ mode: "new" })} className={`${ghostBtn} inline-flex shrink-0 items-center gap-2`}>
           <PlusIcon width={15} height={15} /> Add deadline

@@ -144,6 +144,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.getByRole("textbox", { name: /^Notes for / })).toBeVisible();
         await page.getByRole("textbox", { name: /^Notes for / }).click();
         await page.keyboard.type("Second law: entropy of an isolated system never decreases.");
+        // the PDF list beside the page loads after the editor does: wait for it, or the frame shows an empty panel
+        await expect(page.getByText("Unit 1.pdf").first()).toBeVisible();
         await s.settle(900);
         await s.shot(`screen-subject-notes-${tag}`, true);
       });

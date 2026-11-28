@@ -31,7 +31,7 @@ export function ExamsPanel({ data, now }: { data: ScheduleData; now: number }) {
 
   return (
     <section className="flex flex-col gap-6" aria-label="Exams">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <p className="max-w-xl text-sm text-text-muted">
           Exams count down on Today and the Pulse. Pick which units each one covers and your coverage ring tells the truth.
         </p>

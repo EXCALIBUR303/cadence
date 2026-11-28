@@ -464,3 +464,17 @@ Model and effort checked at the start (`get_session`: claude-sonnet-5-5, high). 
 **Checks**: typecheck, lint, 505 unit tests, production build. e2e: `pulse-inbox`, `today-tiles`, `progress-axe`, `today`, `progress` pass (one `today` test hit the old harness browser kill and passed alone on the retry).
 
 **Not changed, still open** (each is a judgement call, listed for Sid): Blueprint C, Desk B, Orbit B on MotionScore (the stroke drawing and ink are those concepts); Study phone A (pdf.js's text layer, the viewer is out of scope); the reference pack has not been re-recorded for these small changes.
+
+
+## Phase 4: Refinement, round 2 (Sonnet 5.5, High). 2026-11-28
+
+Reviewed the rest of the reference pack: Schedule (Week, Exams, Semester, Deadlines, desktop and phone), Subject, Subject notes, Study, Pulse.
+
+**Fixed**
+- **Schedule, Deadlines and Exams on a phone**: the intro text was squeezed into a narrow column (five lines) beside the Add button. On a phone the button now sits under the text; from `sm` up it is as before.
+- **Deadline rows on a phone** cut the subject off ("Signals & S…") when the due time took the width. The second line wraps on a phone and still truncates from `sm` up.
+- **Reference pack capture**: the Subject notes frame had been taken before the "PDFs in this subject" list loaded (an empty panel). Checked live on the production build: the list is there (six PDFs, with "Link p.1" each). The spec now waits for it. Same class of cause as round 1's Subjects frame: a capture taken too early, not a page fault.
+
+**Checked and left**: the Subject page lists each unit as its own wide section with one narrow card, so a subject with one PDF per unit scrolls long with empty space to the right. Re-laying out the sortable board is a structural change, so it is not done here; noted for Sid.
+
+**Checks**: typecheck, lint. e2e: `schedule`, `responsive-390`, `responsive-834` pass (two tests hit the old harness browser kill in the batch and pass alone on the retry).
