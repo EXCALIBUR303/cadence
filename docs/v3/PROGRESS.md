@@ -590,3 +590,14 @@ On Sid's "Yes, step 5".
   - The root-flow tests now expect the Desk → Gate.
   - `route-motion` and `welcome` unit tests have the new rule.
   - `hydration` covers `/welcome/v2` as well.
+
+
+## Import from laptop (Opus 5.5, High). 2026-11-28
+
+On Sid's "Yes, build it" (design: `docs/v3/IMPORT-FLOW.md`). The file-import workflow the brief held back is now built.
+- **The flow**: one dialog, three steps. Choose files (picker or drop; each is checked and read at once, nothing saved yet) → subject and unit (existing units, Unsorted, or a new unit made on import; a new name that matches an existing unit reuses it) → details (thumbnail, editable title, pages and size, per-file unit, remove). Import saves through the same path as uploads (file, thumbnail, ⌘K text in the background). Cancel writes nothing.
+- **Where**: Quick add and ⌘K entries renamed **Import PDFs** (they open the new flow instead of the one-step upload dialog); the subject page gets **Import into a unit…** beside the unchanged **Add PDFs**.
+- **Tests**: `tests/import-plan.test.ts` (9); e2e `import.spec.ts`, `import-more.spec.ts` (Cancel writes nothing; Quick add with another subject and Back), `import-a11y.spec.ts` (axe on all three steps).
+- **No schema change.**
+- **Gates**: typecheck, lint (0 errors), 532 unit tests, `e2e:all` all 55 files green (retries only for the harness's ~30 s browser kill in long files).
+- **Found by the suite**: importing the dialog into the shell made every page's start-up heavier, and "⌘K finds Analytics" pressed ⌘K before Today hydrated. The dialog now loads on first open (`next/dynamic`), and the test waits for the heading like its neighbours.

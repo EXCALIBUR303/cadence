@@ -166,7 +166,7 @@ export function CommandPalette() {
     { id: "add-exam", group: "Quick add", label: "Add exam", hint: "Midsem, final, quiz", keywords: "new create test midsem viva", run: quick("exam") },
     { id: "add-extra", group: "Quick add", label: "Extra class…", hint: "A one-off class", keywords: "new create extra additional makeup make-up class lecture lab one-off", run: quick("extra") },
     { id: "add-subject", group: "Quick add", label: "Add subject", hint: "New course", keywords: "new create course", run: quick("subject") },
-    { id: "add-pdf", group: "Quick add", label: "Upload PDFs", hint: "Into a subject", keywords: "add material file notes slides", run: quick("upload") },
+    { id: "add-pdf", group: "Quick add", label: "Import PDFs", hint: "Into a subject and unit", keywords: "upload add material file notes slides laptop", run: quick("upload") },
     { id: "backup", group: "Your data", label: "Back up & storage…", hint: "Export or restore", keywords: "backup export import restore save download zip storage", run: () => { close(); useShell.getState().setBackupOpen(true); } },
     {
       id: "pref-theme",

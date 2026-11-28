@@ -40,6 +40,7 @@ import { useTransition } from "@/lib/use-transition";
 import { MaterialCardView, type MaterialCardActions } from "./material-card";
 import { SortableUnitSection, UnitSection } from "./unit-section";
 import { useUploads } from "./use-uploads";
+import { useShell } from "@/lib/shell";
 
 /** "group:abc" (sortable unit) and "abc" (its drop area) both mean unit abc. */
 const norm = (id: UniqueIdentifier) => String(id).replace(/^group:/, "");
@@ -217,6 +218,9 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
         <Button variant="primary" onClick={() => fileInput.current?.click()}>
           Add PDFs
         </Button>
+        <Button variant="quiet" onClick={() => useShell.getState().setQuickAdd("upload")}>
+          Import into a unit…
+        </Button>
         <input
           ref={fileInput}
           type="file"
@@ -229,7 +233,7 @@ export function MaterialsBoard({ subject, groups, materials }: { subject: Subjec
             e.target.value = "";
           }}
         />
-        <p className="text-sm text-text-muted">or drag PDFs anywhere on this page. They land in Unsorted until you file them.</p>
+        <p className="text-sm text-text-muted">or drag PDFs anywhere on this page (they land in Unsorted). Import picks the unit and titles first.</p>
         {process.env.NODE_ENV !== "production" && (
           <Button
             size="sm"

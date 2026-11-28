@@ -74,7 +74,7 @@ function QuickAdd() {
     { label: "Deadline", kind: "deadline" },
     { label: "Exam", kind: "exam" },
     { label: "Extra class", kind: "extra" },
-    { label: "Upload PDFs", kind: "upload" },
+    { label: "Import PDFs", kind: "upload" },
     { label: "Subject", kind: "subject" },
   ];
   const open = useShell((s) => s.quickAddMenuOpen);

@@ -1,18 +1,21 @@
 "use client";
 
 import { useParams, usePathname, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { DeadlineDialog } from "@/components/schedule/deadlines-panel";
 import { ExtraClassDialog } from "@/components/schedule/extra-class-dialog";
 import { ExamDialog } from "@/components/schedule/exams-panel";
-import { Field, FormDialog, SubjectSelect, inputCls } from "@/components/schedule/form-ui";
-import { useUploads } from "@/components/subjects/use-uploads";
+import { Field, FormDialog, inputCls } from "@/components/schedule/form-ui";
 import { getRepositories } from "@/lib/repositories";
 import { subjectHref } from "@/lib/routes";
 import { subjectColorAt } from "@/lib/seeds/catalog";
 import { useScheduleData, type ScheduleData } from "@/lib/schedule/use-schedule-data";
 import { useShell } from "@/lib/shell";
+
+// the import dialog loads only when it is opened, so the shell stays light on every page
+const ImportDialog = dynamic(() => import("@/components/materials/import-dialog").then((m) => m.ImportDialog), { ssr: false });
 
 /**
  * Renders whichever quick-add dialog is open (header "+" menu or ⌘K). Mounted only
@@ -108,70 +111,12 @@ function SubjectDialog({ data, onClose }: { data: ScheduleData; onClose: () => v
 }
 
 function UploadDialog({ data, defaultSubjectId, onClose }: { data: ScheduleData; defaultSubjectId?: string; onClose: () => void }) {
-  const uid = useId();
-  const router = useRouter();
-  const [subjectId, setSubjectId] = useState(defaultSubjectId ?? data.subjects[0]?.id ?? "");
-  const { pending, messages, upload, dismiss } = useUploads(subjectId);
-  const [done, setDone] = useState(0);
-  const busy = pending.length > 0;
-
   if (data.subjects.length === 0) {
     return (
-      <FormDialog open onOpenChange={(o) => !o && onClose()} title="Upload PDFs" submitLabel="Add a subject first" onSubmit={() => useShell.getState().setQuickAdd("subject")}>
-        <p className="text-sm text-text-muted">PDFs live inside a subject. Add one first and then drop your files in.</p>
+      <FormDialog open onOpenChange={(o) => !o && onClose()} title="Import PDFs" submitLabel="Add a subject first" onSubmit={() => useShell.getState().setQuickAdd("subject")}>
+        <p className="text-sm text-text-muted">PDFs live inside a subject. Add one first and then import your files.</p>
       </FormDialog>
     );
   }
-
-  return (
-    <FormDialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title="Upload PDFs"
-      description="They land in Unsorted inside the subject; you can file them into units there."
-      submitLabel={done > 0 && !busy ? "Open subject" : busy ? "Reading…" : "Done"}
-      busy={busy}
-      onSubmit={() => {
-        onClose();
-        if (done > 0) router.push(subjectHref(subjectId));
-      }}
-    >
-      <Field label="Subject" htmlFor={`${uid}-subject`}>
-        <SubjectSelect id={`${uid}-subject`} value={subjectId} onChange={setSubjectId} subjects={data.subjects} />
-      </Field>
-      <Field label="PDF files" htmlFor={`${uid}-files`} hint="Up to 50 MB each is comfortable; the file stays on this device.">
-        <input
-          id={`${uid}-files`}
-          type="file"
-          accept="application/pdf,.pdf"
-          multiple
-          disabled={busy}
-          className="text-sm text-text-muted file:mr-3 file:rounded-pill file:border file:border-border-strong file:bg-surface-1 file:px-4 file:py-2 file:text-sm file:text-text"
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])];
-            e.target.value = "";
-            if (files.length) void upload(files).then((added) => setDone((n) => n + added));
-          }}
-        />
-      </Field>
-      {pending.map((p) => (
-        <p key={p.key} className="text-sm text-text-muted" role="status">
-          Reading {p.name}…
-        </p>
-      ))}
-      {messages.map((m) => (
-        <p key={m.id} role="alert" className="flex items-start justify-between gap-3 text-sm" style={{ color: m.kind === "error" ? "var(--urgency-now)" : "var(--urgency-near)" }}>
-          <span>{m.text}</span>
-          <button type="button" onClick={() => dismiss(m.id)} className="shrink-0 text-text-faint hover:text-text" aria-label="Dismiss message">
-            ✕
-          </button>
-        </p>
-      ))}
-      {done > 0 && !busy && (
-        <p role="status" className="text-sm text-text-muted">
-          {done === 1 ? "1 file added." : `${done} files added.`}
-        </p>
-      )}
-    </FormDialog>
-  );
+  return <ImportDialog subjects={data.subjects} groupsBySubject={data.groupsBySubject} defaultSubjectId={defaultSubjectId} onClose={onClose} />;
 }

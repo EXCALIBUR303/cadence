@@ -46,6 +46,7 @@ test("⌘K finds Analytics", async ({ page }) => {
   await fixClock(page, 12);
   await seedFreshSemester(page);
   await page.goto("/today");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox").fill("analytics");
   await page.getByRole("option", { name: /Analytics/ }).first().click();

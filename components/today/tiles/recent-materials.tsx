@@ -8,7 +8,7 @@ import type { RecentMaterial } from "@/lib/today/tiles";
 
 /**
  * Recent materials: up to three PDFs most recently opened, then Add material, which runs the
- * existing upload action (Quick add, Upload PDFs) unchanged. It is not the future import flow.
+ * Quick add action (Import PDFs, docs/v3/IMPORT-FLOW.md).
  * On a phone the row scrolls sideways inside itself, never the page.
  */
 export function RecentMaterials({ items, hasSubjects, readOnly = false }: { items: RecentMaterial[]; hasSubjects: boolean; readOnly?: boolean }) {
