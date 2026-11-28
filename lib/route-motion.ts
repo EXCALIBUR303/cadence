@@ -7,9 +7,9 @@
  *   side     between the top-level tabs (Today / Subjects / Schedule): a crossfade
  *   study-in the page dims to the paper, then the PDF fades up. No slide
  *   study-out the reverse: the PDF fades down, then the page comes back up
- *   none     onboarding's hand-off, the root gate's redirect, a concept landing into the app
- *            (EntryCurtain covers the screen): an instant swap
- *   (the landing page crossfades in and out: "side")
+ *   none     onboarding's hand-off, the root gate's redirect, the landing (or a concept) into the
+ *            app (EntryCurtain covers the screen): an instant swap
+ *   (into the landing, and the V2 landing in and out: a crossfade, "side")
  *
  * Pure apart from `playRoute`, which only touches the snapshots it is given. Reduced motion is
  * the caller's job (it skips `playRoute`, so the swap is instant).
@@ -34,10 +34,14 @@ export function placeOf(pathname: string): Place {
   return { kind: "other", depth: Math.max(0, parts.length - 1) };
 }
 
-/** One of the four landing concepts (`/welcome/gate` …), as opposed to the V2 landing at `/welcome`. */
+/**
+ * A landing that hands over to the app through EntryCurtain: the landing at `/welcome` (the
+ * Desk → Gate since V3) and the concepts (`/welcome/gate` …). Not the V2 landing, kept at
+ * `/welcome/v2`, which crossfades into onboarding.
+ */
 export function isConceptPath(pathname: string): boolean {
   const parts = pathname.split("?")[0].split("/").filter(Boolean);
-  return parts[0] === "welcome" && parts.length >= 2;
+  return parts[0] === "welcome" && parts[1] !== "v2";
 }
 
 export function routeMove(from: string, to: string): RouteMove {

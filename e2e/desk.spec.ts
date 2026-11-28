@@ -182,7 +182,7 @@ test("budget: the Desk's own JavaScript, GSAP and DrawSVG included, is under 60 
     await ctx.close();
     return loaded;
   };
-  const base = await sizes("/welcome");
+  const base = await sizes("/welcome/v2"); // the V2 landing: the baseline these budgets were set against
   const desk = await sizes("/welcome/desk");
   let own = 0;
   for (const [url, size] of desk) if (!base.has(url)) own += size;

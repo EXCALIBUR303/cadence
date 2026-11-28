@@ -149,8 +149,8 @@ for (const hour of [12, 22]) {
   });
 }
 
-test("the V2 landing at /welcome is untouched: still its own page, still crossfades into onboarding", async ({ page }) => {
-  await page.goto("/welcome");
+test("the V2 landing is kept at /welcome/v2: still its own page, still into onboarding", async ({ page }) => {
+  await page.goto("/welcome/v2");
   await expect(page.getByRole("heading", { level: 1, name: "Your semester, on one clock." })).toBeVisible();
   await page.getByRole("link", { name: "Start your semester" }).first().click();
   await page.waitForURL("**/onboarding");

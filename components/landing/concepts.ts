@@ -1,7 +1,7 @@
 /**
  * The four landing concepts (docs/v3/ARCHITECTURE.md §5), and the one Sid chose to build from
- * them: the Desk that hands over to the Gate (docs/v3/LANDING-DESK-GATE.md, `candidate`). The V2
- * page at /welcome stays production until Sid says to swap it.
+ * them: the Desk that hands over to the Gate (docs/v3/LANDING-DESK-GATE.md, `candidate`), which is
+ * the landing at /welcome since 2026-11-28 (and also here, at /welcome/desk-gate, for the gallery).
  */
 export const CONCEPTS = [
   { id: "gate", name: "The Campus Gate", tagline: "Your semester, in flow.", route: "/welcome/gate", task: "Task 7", candidate: false },

@@ -235,7 +235,7 @@ test("budget: the 3D scene's own JavaScript is at most 220 KB compressed; the po
     await ctx.close();
     return loaded;
   };
-  const base = await sizes("/welcome");
+  const base = await sizes("/welcome/v2"); // the V2 landing: the baseline these budgets were set against
   const poster = await sizes("/welcome/gate?gate=poster");
   const full = await sizes("/welcome/gate?gate=3d");
   let ownPoster = 0;

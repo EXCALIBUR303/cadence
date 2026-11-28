@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fixClock } from "./helpers";
 
-/** The landing page, /welcome (PLAN_V2_MOTION §5, stage 3L). */
+/**
+ * The root flow into the landing (/welcome, the Desk → Gate since V3), and the V2 landing it
+ * replaced, kept at /welcome/v2 (PLAN_V2_MOTION §5, stage 3L).
+ */
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 async function seed(page: Page) {
@@ -22,15 +25,23 @@ async function walk(page: Page, check: (y: number) => Promise<void>, steps = 12)
   }
 }
 
-test("a new device at / lands on the landing page, and Start leads into onboarding", async ({ page }) => {
+test("a new device at / lands on the Desk → Gate, and Start leads into onboarding", async ({ page }) => {
   await page.goto("/");
   await page.waitForURL("**/welcome");
+  await expect(page.locator('[data-landing="desk-gate"]')).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "A focused semester." })).toBeVisible();
+  // straight in (Esc skips the gate's sequence; it is tested in desk-gate-stage*.spec.ts)
+  await page.getByRole("link", { name: "Start your semester" }).first().click();
+  await page.keyboard.press("Escape");
+  await page.waitForURL("**/onboarding", { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Begin" })).toBeVisible();
+});
+
+test("the V2 landing is still whole at /welcome/v2", async ({ page }) => {
+  await page.goto("/welcome/v2");
   await expect(page.getByRole("heading", { level: 1, name: "Your semester, on one clock." })).toBeVisible();
   // the dial draws itself on the visitor's clock
   await expect(page.getByRole("figure", { name: "Today as a 24-hour dial" })).toBeVisible();
-  await page.getByRole("link", { name: "Start your semester" }).first().click();
-  await page.waitForURL("**/onboarding");
-  await expect(page.getByRole("button", { name: "Begin" })).toBeVisible();
 });
 
 test("a device with a semester skips the landing page; About Cadence still opens it", async ({ page }) => {
@@ -48,7 +59,7 @@ test("a device with a semester skips the landing page; About Cadence still opens
 for (const width of [375, 768, 1440]) {
   test(`no sideways scroll at ${width}px, top to bottom`, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 });
-    await page.goto("/welcome");
+    await page.goto("/welcome/v2");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await walk(page, async (y) => {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -58,7 +69,7 @@ for (const width of [375, 768, 1440]) {
 }
 
 test("the sky section scrubs the day: light at noon, dark at night", async ({ page }) => {
-  await page.goto("/welcome");
+  await page.goto("/welcome/v2");
   const section = page.locator('section[aria-labelledby="sky-title"]');
   const panel = page.locator("[data-sky-panel]");
   const scrollTo = (f: number) =>
@@ -77,7 +88,7 @@ test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("plain text, finished pictures, nothing pinned", async ({ page }) => {
-    await page.goto("/welcome");
+    await page.goto("/welcome/v2");
     // the headline and the typed line are plain text at once
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your semester, on one clock.");
     await expect(page.getByText("Classes, exams, PDFs and notes — offline, on this device.")).toBeVisible();
@@ -91,7 +102,7 @@ test.describe("reduced motion", () => {
 });
 
 test("the largest paint lands within 2 s", async ({ page }) => {
-  await page.goto("/welcome");
+  await page.goto("/welcome/v2");
   await page.waitForTimeout(2500);
   const lcp = await page.evaluate(
     () =>
@@ -109,7 +120,7 @@ for (const hour of [12, 22]) {
   test(`axe: no WCAG A/AA violations at ${hour}:00 (${hour === 12 ? "light" : "dark"})`, async ({ page }) => {
     await fixClock(page, hour);
     await page.emulateMedia({ reducedMotion: "reduce" }); // every section in its finished state
-    await page.goto("/welcome");
+    await page.goto("/welcome/v2");
     await expect(page.locator("html")).toHaveAttribute("data-theme", hour === 12 ? "light" : "dark");
     await page.evaluate(axeSource);
     const found = await page.evaluate(async () => {

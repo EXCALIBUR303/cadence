@@ -88,10 +88,12 @@ describe("the dot field's glow", () => {
 });
 
 describe("route moves around the landing page", () => {
-  it("crossfades into and out of /welcome; the root gate's redirect is instant", () => {
-    expect(routeMove("/welcome", "/onboarding")).toBe("side");
+  it("crossfades into the landing and in and out of the V2 one; the landing's own hand-off and the root gate's redirect are instant", () => {
     expect(routeMove("/today", "/welcome")).toBe("side");
-    expect(routeMove("/welcome", "/today")).toBe("side");
+    expect(routeMove("/welcome", "/onboarding")).toBe("none"); // the Desk → Gate hands over through EntryCurtain
+    expect(routeMove("/welcome", "/today")).toBe("none");
+    expect(routeMove("/welcome/v2", "/onboarding")).toBe("side");
+    expect(routeMove("/today", "/welcome/v2")).toBe("side");
     expect(routeMove("/", "/welcome")).toBe("none");
     expect(routeMove("/", "/today")).toBe("none");
   });

@@ -141,7 +141,7 @@ test("budget: the Blueprint's own JavaScript, GSAP and its plugins included, is 
     return loaded;
   };
   void page;
-  const base = await sizes("/welcome");
+  const base = await sizes("/welcome/v2"); // the V2 landing: the baseline these budgets were set against
   const blueprint = await sizes("/welcome/blueprint");
   let own = 0;
   for (const [url, size] of blueprint) if (!base.has(url)) own += size;

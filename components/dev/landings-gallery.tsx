@@ -42,8 +42,8 @@ export function LandingsGallery() {
         <p className="type-label">Dev · landing concepts</p>
         <h1 className="type-section">Landing gallery</h1>
         <p className="max-w-[60ch] text-sm text-text-muted">
-          One concept at a time, at a real device size. This page never chooses the production landing page; <code className="tabular">/welcome</code> is
-          unchanged.
+          One concept at a time, at a real device size. The landing at <code className="tabular">/welcome</code> is the Desk → Gate; the V2 landing is
+          at <code className="tabular">/welcome/v2</code>.
         </p>
       </header>
 

@@ -36,9 +36,12 @@ describe("which way a navigation moves", () => {
     ["/welcome/orbit", "/onboarding", "none"],
     ["/welcome/blueprint", "/today", "none"],
     ["/welcome/desk", "/onboarding", "none"],
-    // ...but the V2 landing still crossfades, and the gallery moves like any page
-    ["/welcome", "/onboarding", "side"],
-    ["/welcome", "/today", "side"],
+    // ...and so does the landing itself, the Desk → Gate at /welcome
+    ["/welcome", "/onboarding", "none"],
+    ["/welcome", "/today", "none"],
+    // the V2 landing (kept at /welcome/v2) still crossfades, and the gallery moves like any page
+    ["/welcome/v2", "/onboarding", "side"],
+    ["/welcome/v2", "/today", "side"],
     ["/dev/landings", "/welcome/gate", "side"],
   ])("%s → %s is %s", (from, to, move) => {
     expect(routeMove(from, to)).toBe(move);

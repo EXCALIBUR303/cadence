@@ -577,3 +577,16 @@ On Sid's "Looks right, step 4". Checked what steps 1–3 had not: dark theme and
 **Tests**:
 - **New:** `e2e/desk-gate-a11y.spec.ts` (3): axe in light and dark, the keyboard order with visible focus.
 - **Split:** the phone and gallery tests moved from `desk-gate.spec.ts` into `desk-gate-phone.spec.ts` (the harness's ~30 s per file).
+
+
+## Production landing, step 5: the Desk → Gate is the landing (Opus 5.5, High). 2026-11-28
+
+On Sid's "Yes, step 5".
+- **`/welcome`** now renders the Desk → Gate, with indexable metadata ("Cadence — a focused semester"). `/` still sends a new device there and a returning one to Today. "About Cadence" still opens it, and there it offers "Open your semester".
+- **The V2 landing** is kept whole at `/welcome/v2` (no-index, linked from nowhere). Nothing was deleted: the four concepts stay in `/dev/landings`, and `/welcome/desk-gate` stays there as the gallery's copy.
+- **Route motion**: `/welcome` now hands over through the iris, like the concepts, so its route move into the app is "none" (`isConceptPath` covers every `/welcome` path except `/welcome/v2`). Into the landing it is still a crossfade.
+- **Tests**:
+  - Moved to `/welcome/v2`: the V2 tests (scroll, sky, reduced motion, LCP, axe) and the JavaScript budgets' baseline.
+  - The root-flow tests now expect the Desk → Gate.
+  - `route-motion` and `welcome` unit tests have the new rule.
+  - `hydration` covers `/welcome/v2` as well.

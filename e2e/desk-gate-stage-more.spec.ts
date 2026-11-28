@@ -58,7 +58,7 @@ test("budget: the page's own JavaScript before the 3D gate is under 60 KB compre
     await ctx.close();
     return loaded;
   };
-  const base = await sizes("/welcome");
+  const base = await sizes("/welcome/v2"); // the V2 landing: the baseline these budgets were set against
   const desk = await sizes("/welcome/desk-gate?motion=reduced");
   let own = 0;
   for (const [u, s] of desk) if (!base.has(u)) own += s;

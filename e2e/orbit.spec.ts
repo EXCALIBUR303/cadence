@@ -268,7 +268,7 @@ test("budget: the Orbit's own JavaScript is under 20 KB compressed over the V2 l
     await ctx.close();
     return loaded;
   };
-  const base = await sizes("/welcome");
+  const base = await sizes("/welcome/v2"); // the V2 landing: the baseline these budgets were set against
   const orbit = await sizes("/welcome/orbit");
   let own = 0;
   for (const [url, size] of orbit) if (!base.has(url)) own += size;
