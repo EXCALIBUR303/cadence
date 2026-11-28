@@ -80,7 +80,7 @@ export function LandingsGallery() {
           The four, side by side
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {CONCEPTS.map((c) => (
+          {CONCEPTS.filter((c) => !c.candidate).map((c) => (
             <li key={c.id} className="min-w-0">
               <Surface level={2} className="flex h-full flex-col gap-1 overflow-hidden">
                 {/* the finished first screen of each concept (public/dev/posters, made by e2e-shots/posters.spec.ts) */}

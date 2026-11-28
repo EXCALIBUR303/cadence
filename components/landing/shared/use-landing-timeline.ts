@@ -3,7 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
-import type { RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { useLanding } from "./landing-context";
 
 /**
@@ -52,9 +52,17 @@ export type TimelineBuild = {
 export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: (b: TimelineBuild) => void, opts: { onSkip?: () => void } = {}) {
   const { reduced, register: registerControls, setDone } = useLanding();
   register();
+  // Build once the page has mounted. During hydration `reduced` is still the server's answer
+  // (false); building then and again a moment later left the second build recording the first
+  // one's half-rendered start state, which a revert later put back (the tagline stuck 70 % low
+  // under reduced motion). Until then the parts are hidden by the stylesheet, as while playing.
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- one render after hydration, on purpose
+  useEffect(() => setMounted(true), []);
 
   useGSAP(
     () => {
+      if (!mounted) return;
       const mm = gsap.matchMedia();
       // matchMedia only runs the function when at least one named condition matches, so `all`
       // keeps it running on a desktop; `phone` changes re-run it
@@ -86,6 +94,6 @@ export function useLandingTimeline(scope: RefObject<HTMLElement | null>, build: 
       });
       return () => mm.revert();
     },
-    { scope, dependencies: [reduced], revertOnUpdate: true },
+    { scope, dependencies: [reduced, mounted], revertOnUpdate: true },
   );
 }

@@ -487,3 +487,21 @@ Report: `docs/v3/AUDIT.md`. Verdict: V3 meets the brief; every gate passes. Two 
 2. **Charts had no one-sentence summary** (§7): `lib/analytics/summary.ts` writes one per chart from the same result it draws; `ChartFrame` shows it and uses it as the chart's description. New `tests/analytics-summary.test.ts`, `e2e/chart-summary.spec.ts`.
 
 Gates after the fixes: typecheck, lint, 521 unit tests, contrast, build, OCR bundle, `e2e:all` (47 files) all pass. Open for Sid: choose the production landing concept.
+
+
+## Production landing, step 1: the square Desk (Opus 5.5, High). 2026-11-28
+
+Sid chose the landing: the Desk first, then "Start your semester" opens into the 3D Campus Gate, with Blueprint and Orbit moments in between. Design: `docs/v3/LANDING-DESK-GATE.md` (approved with the 3D gate). Step 1 is the Desk alone; the hand-off is still the plain iris until step 3.
+
+**Built** (`/welcome/desk-gate`, a fifth entry in `/dev/landings` as "Desk → Gate"; the four concepts and `/welcome` are untouched):
+- **A square desk**: every object at 0° on an 8 px grid; the notebook centred, the pencil parallel to its bottom edge, the books square to the right edge. The intro still settles objects in with a little rotation, but it always ends at exactly 0°.
+- **Redrawn art**: a lamp from straight above (round base, straight arms, true-circle joints, twelve straight ribs on the shade); a complete mug rim; ruled ink lines instead of wobbly ones; flat shadows instead of `drop-shadow` filters; no blur.
+- **Interactive**: the lamp switch (light on and off); the notebook page turns between Today and This week (click or drag the corner, or ← / →), with exams ahead; the sticky note flips to the next deadline; the pencil rolls (drag or ← / →, its facets turn as it rolls). Each one is a labelled control.
+- **Idle doodle**: after 8 s with no input, an arch is drawn once in the notebook's corner, hinting at the gate. The page never moves on by itself.
+- **Real data**: the visitor's own day, week, exams, next deadline and subject names; otherwise the labelled sample (`components/landing/desk-gate/use-desk-data.ts`).
+
+**Fixed on the way (also affects the existing Desk)**: under reduced motion, the tagline's words stayed 70 % low and cut off. Cause: the landing timeline was built during hydration, before reduced motion was known, and again right after, and the second build recorded the first one's half-drawn start. `useLandingTimeline` now builds once after mount. Checked: Desk, Desk → Gate and Blueprint end with the tagline in place under reduced motion; the full intros are unchanged.
+
+**MotionScore (static, methodology from the Motion+ server)**: A. 27 animations: 7 S (the page turn, the sticky flip, every hover and switch), 18 A (the GSAP intro and the pointer parallax, the pencil drag), 2 C (the lamp and the doodle are drawn with `stroke-dashoffset`, one time each, on small SVGs). Fixed during the audit: the page corner and the sticky note's corner grew by `width`/`height` (D, now `scale`); the lamp switch changed `background-color` (C, now an opacity crossfade); the pencil facets moved SVG line attributes (C, now a transform); the ruled lines were drawn with `stroke-dashoffset` (C, now `scaleX`).
+
+**Tests**: new `e2e/desk-gate.spec.ts` (6: square at rest, the four interactions, reduced motion with the tagline regression, real data, phone, the gallery); `/welcome/desk-gate` added to `e2e/hydration.spec.ts`.

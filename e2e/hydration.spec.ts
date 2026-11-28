@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
  * server's transform with 4 decimals and the client's with full precision). That one was found and
  * verified in the dev build (a console sweep of 15 routes, clean now); this spec guards the rest.
  */
-for (const path of ["/welcome", "/welcome/blueprint", "/welcome/desk", "/welcome/orbit", "/welcome/gate"]) {
+for (const path of ["/welcome", "/welcome/blueprint", "/welcome/desk", "/welcome/orbit", "/welcome/gate", "/welcome/desk-gate"]) {
   test(`${path} hydrates without a mismatch`, async ({ page }) => {
     const bad: string[] = [];
     page.on("console", (m) => {

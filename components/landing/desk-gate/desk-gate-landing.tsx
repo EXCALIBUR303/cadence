@@ -1,0 +1,114 @@
+"use client";
+
+import gsap from "gsap";
+import { useEffect, useRef } from "react";
+import { useNow } from "@/lib/clock";
+import { gsapEase, stage } from "@/lib/motion";
+import { useMediaQuery } from "@/lib/use-media-query";
+import { useParallax } from "../desk/desk-scene";
+import { conceptById } from "../concepts";
+import { EnterButton, LandingFrame } from "../shared/landing-frame";
+import { useLanding } from "../shared/landing-context";
+import { LandingSections } from "../shared/landing-sections";
+import { Tagline, taglineIn } from "../shared/tagline";
+import { useLandingTimeline } from "../shared/use-landing-timeline";
+import { SQUARE_DESKTOP, SQUARE_PHONE, SquareDesk, squareDeskIn } from "./square-desk";
+import { useDeskData } from "./use-desk-data";
+
+/** How long the desk waits, with no input, before the arch is doodled in the margin. */
+export const DOODLE_AFTER_MS = 8000;
+
+/**
+ * The idle hint (LANDING-DESK-GATE.md, scene 1): once the intro is over and nobody has touched the
+ * page for a while, an arch is drawn once in the notebook's margin. It never moves the page on.
+ * Reduced motion: it is simply there.
+ */
+function useDoodle(scope: React.RefObject<HTMLElement | null>, ready: boolean) {
+  const { reduced, done } = useLanding();
+  useEffect(() => {
+    const root = scope.current;
+    if (!root || !ready) return;
+    const lines = () => root.querySelectorAll<SVGPathElement>("[data-doodle-line]");
+    if (reduced) {
+      gsap.set(lines(), { strokeDashoffset: 0 });
+      return;
+    }
+    if (!done) return;
+    let t = 0;
+    let drawn = false;
+    const draw = () => {
+      if (drawn) return;
+      drawn = true;
+      gsap.fromTo(lines(), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, stagger: 0.25, ease: gsapEase.inOut });
+      stop();
+    };
+    const arm = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(draw, DOODLE_AFTER_MS);
+    };
+    const events = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
+    const stop = () => {
+      window.clearTimeout(t);
+      for (const e of events) window.removeEventListener(e, arm);
+    };
+    for (const e of events) window.addEventListener(e, arm, { passive: true });
+    arm();
+    return stop;
+  }, [scope, ready, reduced, done]);
+}
+
+/**
+ * The hero. It waits for the clock to be known (the first client render) before it builds its
+ * timeline, so every element the timeline writes already exists; until then the same stage is
+ * painted empty, with everything still hidden, at the same size.
+ */
+function DeskGateHero({ phone }: { phone: boolean }) {
+  const now = useNow();
+  return <HeroBody key={now ? "ready" : "waiting"} phone={phone} now={now} />;
+}
+
+function HeroBody({ phone, now }: { phone: boolean; now: number }) {
+  const scope = useRef<HTMLElement>(null);
+  const layout = phone ? SQUARE_PHONE : SQUARE_DESKTOP;
+  const data = useDeskData(now);
+  const { reduced, done } = useLanding();
+  const fine = useMediaQuery("(hover: hover) and (pointer: fine) and (min-width: 768px)");
+  const parallax = useParallax(scope, fine && !reduced && done && !phone);
+  const c = conceptById("desk-gate");
+  const ready = !!(now && data);
+  useDoodle(scope, ready);
+
+  useLandingTimeline(scope, (b) => {
+    taglineIn(b, 0);
+    squareDeskIn(b, layout, 0);
+    b.tl.fromTo("[data-dg-cta]", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: stage.phrase, ease: gsapEase.out }, 3.8);
+  });
+
+  return (
+    <section ref={scope} aria-labelledby="concept-title" className="relative mx-auto flex w-full max-w-[1180px] flex-col gap-8 px-5 pb-16 pt-6 sm:px-8 md:pt-10">
+      <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="relative flex flex-col gap-3">
+          <Tagline text={c.tagline} className="max-w-[16ch]" />
+        </div>
+        <div data-dg-cta data-dg-hide data-engine="gsap" className="relative flex flex-wrap items-center gap-x-6 gap-y-3 md:pb-3">
+          {/* step 1: the iris straight into the app; scene 2 (the gate) replaces this hand-off */}
+          <EnterButton size="lg" />
+          <a href="#week" className="py-2 text-sm text-text-muted underline-offset-4 transition-colors hover:text-text hover:underline">
+            How it works ↓
+          </a>
+        </div>
+      </div>
+      <SquareDesk layout={layout} data={data} now={now} parallax={parallax} reduced={reduced} />
+    </section>
+  );
+}
+
+export function DeskGateLanding() {
+  const phone = useMediaQuery("(max-width: 767px)");
+  return (
+    <LandingFrame concept="desk-gate">
+      <DeskGateHero key={phone ? "phone" : "desktop"} phone={phone} />
+      <LandingSections />
+    </LandingFrame>
+  );
+}

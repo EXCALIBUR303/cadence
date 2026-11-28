@@ -1275,6 +1275,16 @@ html[data-motion="reduced"] .backdrop-img {
   }
 }
 
+/* ---- Desk → Gate landing (docs/v3/LANDING-DESK-GATE.md): the same rule as the Desk ---- */
+[data-landing="desk-gate"][data-intro="playing"] [data-dg-hide] {
+  opacity: 0;
+}
+@media (scripting: none) {
+  [data-landing="desk-gate"] [data-dg-hide] {
+    opacity: 1 !important;
+  }
+}
+
 /* ---- Gate landing ---- */
 .gate-poster path,
 .gate-poster circle {

@@ -15,7 +15,7 @@ import { useLandingTimeline } from "./use-landing-timeline";
  * hand-off are the real ones, and the tagline arrives on a real GSAP timeline, so the foundation
  * can be tested before any concept's scene exists. Each concept task replaces its stub's hero.
  */
-function StubHero({ concept }: { concept: ConceptId }) {
+function StubHero({ concept }: { concept: Exclude<ConceptId, "desk-gate"> }) {
   const c = conceptById(concept);
   const scope = useRef<HTMLElement>(null);
 
@@ -44,7 +44,7 @@ function StubHero({ concept }: { concept: ConceptId }) {
   );
 }
 
-export function ConceptStub({ concept }: { concept: ConceptId }) {
+export function ConceptStub({ concept }: { concept: Exclude<ConceptId, "desk-gate"> }) {
   return (
     <LandingFrame concept={concept}>
       <StubHero concept={concept} />
