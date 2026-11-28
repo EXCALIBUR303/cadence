@@ -1,7 +1,8 @@
 "use client";
 
 import type { JSONContent } from "@tiptap/react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useRouteIds } from "@/lib/use-route-ids";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { Group, Panel, Separator, type GroupImperativeHandle, type Layout, type PanelImperativeHandle } from "react-resizable-panels";
@@ -52,7 +53,7 @@ type Loaded = { blob: Blob | null; note: Note | null };
  * design — the only motion is direct feedback (bar in/out, nudges, the divider).
  */
 export function StudyScreen() {
-  const { subjectId, materialId } = useParams<{ subjectId: string; materialId: string }>();
+  const { subjectId = "", materialId = "" } = useRouteIds();
   const router = useRouter();
   const feed = useReminderFeed();
 

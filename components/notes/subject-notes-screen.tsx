@@ -6,7 +6,8 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ds/button";
 import { Card } from "@/components/ds/card";
 import { Kbd } from "@/components/ds/kbd";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useRouteIds } from "@/lib/use-route-ids";
 import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StaggerItem, StaggerList } from "@/components/motion/stagger";
 import { PlusIcon } from "@/components/shell/icons";
@@ -35,7 +36,7 @@ function orderedPdfs(materials: Material[], groups: MaterialGroup[]): Material[]
  * of the subject's PDFs, and those links open Study Mode at that page.
  */
 export function SubjectNotesScreen() {
-  const { subjectId } = useParams<{ subjectId: string }>();
+  const { subjectId = "" } = useRouteIds();
   const data = useSubjectsData();
 
   // the saved note is read once: the editor owns the document after that

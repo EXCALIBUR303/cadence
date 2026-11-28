@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { parseRouteIds } from "@/lib/use-route-ids";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
@@ -38,7 +39,7 @@ function Host({ kind, editDeadlineId }: { kind: NonNullable<ReturnType<typeof us
   const data = useScheduleData();
   const { now } = useReminderFeed();
   const pathname = usePathname();
-  const params = useParams<{ subjectId?: string }>();
+  const params = parseRouteIds(pathname);
   // on a subject's page (or in its Study Mode) the new item belongs to that subject
   const subjectId = pathname.startsWith("/subjects/") ? params.subjectId : undefined;
 

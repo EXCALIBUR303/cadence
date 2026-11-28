@@ -2,7 +2,8 @@
 
 import { format } from "date-fns";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useRouteIds } from "@/lib/use-route-ids";
 import { ViewTransition, useMemo } from "react";
 import { useReminderFeed } from "@/components/pulse/reminder-provider";
 import { ButtonLink } from "@/components/ds/button";
@@ -24,7 +25,7 @@ import { SubjectSide } from "./subject-side";
 export { subjectTransitionName };
 
 export function SubjectScreen() {
-  const { subjectId } = useParams<{ subjectId: string }>();
+  const { subjectId = "" } = useRouteIds();
   const router = useRouter();
   const data = useSubjectsData();
   const feed = useReminderFeed();
